@@ -59,7 +59,7 @@ access:
   username: admin
 authentik:
   http_port: 9000
-  image: ghcr.io/goauthentik/server:2026.2.7
+  image: ghcr.io/goauthentik/server:2026.11.1
   ldap_metrics_port: 9302
   ldap_outpost_environment_file: /var/lib/private/authentik-ldap.env
   ldap_port: 3389

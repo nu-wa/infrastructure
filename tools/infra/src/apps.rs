@@ -914,7 +914,8 @@ pub fn verify() -> Result<()> {
     let group = groups.join(", ");
     let python = format!(
         "import sys; from authentik.core.models import User, Group; u = User.objects.get(username='akadmin'); \
-         p = sys.stdin.readline().strip(); (u.password and u.has_usable_password()) or u.set_password(p); u.save(); \
+         from authentik.stages.password import models as pm; d = getattr(pm, 'PasswordDevice', None); \
+         p = sys.stdin.readline().strip(); (u.password and u.has_usable_password()) or (d.set_password(u, p) if d else u.set_password(p)); u.save(); \
          [g.users.add(u) for g in Group.objects.filter(name__in={groups:?})]"
     );
     root(
@@ -1018,10 +1019,16 @@ pub fn directory() -> Result<()> {
 from authentik.core.models import User, Group
 from authentik.outposts.models import Outpost
 from authentik.stages.authenticator_totp.models import TOTPDevice
-r = User.objects.get(username={reader:?}); r.set_password(input()); r.save()
+from authentik.stages.password import models as password_models
+def set_password(user, value):
+    # 2026.11 keeps passwords in a device of their own and refuses the old call.
+    device = getattr(password_models, "PasswordDevice", None)
+    device.set_password(user, value) if device else user.set_password(value)
+    user.save()
+r = User.objects.get(username={reader:?}); set_password(r, input())
 u, _ = User.objects.get_or_create(username={username:?}, defaults={{"name": {name:?}, "email": {email:?}}})
 password, key = input(), input()
-if not (u.password and u.has_usable_password()): u.set_password(password); u.save()
+if not (u.password and u.has_usable_password()): set_password(u, password)
 for g in ({g0:?}, {g1:?}):
     Group.objects.get(name=g).users.add(u)
 
@@ -2634,11 +2641,17 @@ pub fn access_matrix() -> Result<()> {
 import json
 from authentik.core.models import User, Group
 from authentik.stages.authenticator_totp.models import TOTPDevice
+from authentik.stages.password import models as password_models
+def set_password(user, value):
+    # 2026.11 keeps passwords in a device of their own and refuses the old call.
+    device = getattr(password_models, "PasswordDevice", None)
+    device.set_password(user, value) if device else user.set_password(value)
+    user.save()
 password, key, spec = input(), input(), json.loads(input())
 for item in spec:
     u, _ = User.objects.get_or_create(username=item["name"], defaults={"name": item["name"], "email": item["name"] + "@lab.test"})
     u.is_active = True
-    u.set_password(password)
+    set_password(u, password)
     u.save()
     gs = [Group.objects.get_or_create(name=g)[0] for g in item["groups"]]
     u.ak_groups.set(gs)

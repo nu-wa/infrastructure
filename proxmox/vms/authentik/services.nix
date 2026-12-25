@@ -16,10 +16,15 @@ let
       AUTHENTIK_POSTGRESQL__USER = "authentik";
       AUTHENTIK_POSTGRESQL__PASSWORD = "file:///run/authentik-secrets/database-password";
       AUTHENTIK_SECRET_KEY = "file:///run/authentik-secrets/secret-key";
-      AUTHENTIK_LISTEN__HTTP = "${address}:${toString infra.authentik.http_port}";
+      # From 2026.5 the worker opens this port too, on the same network as the server.
+      AUTHENTIK_LISTEN__HTTP =
+        if command == "worker" then "127.0.0.1:9001" else "${address}:${toString infra.authentik.http_port}";
       AUTHENTIK_LISTEN__HTTPS = "";
+      # Required from 2026.11.
+      AUTHENTIK_WEB__BASE_URL = "https://${infra.authentik.public_hostname}";
       AUTHENTIK_LISTEN__METRICS = "${address}:${toString (if command == "worker" then infra.authentik.worker_metrics_port else infra.authentik.server_metrics_port)}";
-      AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS = builtins.toJSON [ "${infra.caddy.address}/32" ];
+      # Bare addresses, comma-separated: from 2026.5 a JSON list stops the worker.
+      AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS = "${infra.caddy.address}/32";
       AUTHENTIK_OUTPOSTS__DISCOVER = "false";
       AUTHENTIK_LOG_LEVEL = "info";
       AUTHENTIK_ERROR_REPORTING__ENABLED = "false";

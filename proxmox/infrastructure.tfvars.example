@@ -254,7 +254,7 @@ router = {
 
 authentik = {
   "public_hostname"             = "authentik.example.com"
-  "image"                       = "ghcr.io/goauthentik/server:2026.2.7"
+  "image"                       = "ghcr.io/goauthentik/server:2026.11.1"
   "service_uid"                 = 4000
   "service_gid"                 = 4000
   "http_port"                   = 9000
