@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The look: theme/apps/jellyfin.css. The file is read-only, so Dashboard > Branding cannot save. -->
+<BrandingOptions>
+  <CustomCss>@import url("ksbh.css");</CustomCss>
+</BrandingOptions>

@@ -31,7 +31,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: bazarr
-          image: ghcr.io/hotio/bazarr:latest
+          image: ghcr.io/hotio/bazarr:release-1.6.3@sha256:501bb269764e1a1aead03c259f143b5868188843e79fe659680c2f8accbad0e8
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -53,11 +53,22 @@ spec:
                   name: media-keys
                   key: BAZARR_API_KEY
           volumeMounts:
+            - name: theme
+              mountPath: /theme
+              readOnly: true
+            - name: theme
+              mountPath: /etc/cont-init.d/99-theme
+              subPath: hotio.sh
+              readOnly: true
             - name: config
               mountPath: /config
             - name: data
               mountPath: /data
       volumes:
+        - name: theme
+          configMap:
+            name: theme-bazarr
+            defaultMode: 0755
         - name: config
           persistentVolumeClaim:
             claimName: bazarr-config

@@ -1,0 +1,227 @@
+/* out: proxmox/vms/forgejo/custom/public/assets/css/theme-forgejo-auto.css
+   asset: glow > proxmox/vms/forgejo/custom/public/assets/js/glow.js
+   Forgejo loads this in place of its default theme, after its own stylesheet. */
+@import url("theme-forgejo-dark.css");
+@theme fonts;
+@theme tokens;
+@theme sky;
+
+:root {
+  /* Forgejo's greys, from black to text. */
+  --steel-900: var(--k-bg);
+  --steel-850: var(--k-bg);
+  --steel-800: var(--k-bg);
+  --steel-750: var(--k-bg);
+  --steel-700: var(--k-raised);
+  --steel-650: var(--k-raised-2);
+  --steel-600: var(--k-line);
+  --steel-550: var(--k-line-field);
+  --steel-500: var(--k-line-strong);
+  --steel-450: var(--k-underline);
+  --steel-400: var(--k-faint);
+  --steel-350: var(--k-faint);
+  --steel-300: var(--k-muted);
+  --steel-250: var(--k-muted);
+  --steel-200: var(--k-muted);
+  --steel-150: var(--k-text);
+  --steel-100: var(--k-text);
+
+  /* "dark" is the lighter side in a dark theme. */
+  --color-primary: #ffb732;
+  --color-primary-contrast: #000;
+  --color-primary-dark-1: #ffc65c;
+  --color-primary-dark-2: #ffd48a;
+  --color-primary-dark-3: #ffdda3;
+  --color-primary-dark-4: #ffe5ba;
+  --color-primary-dark-5: #ffedd0;
+  --color-primary-dark-6: #fff4e2;
+  --color-primary-dark-7: #fffaf2;
+  --color-primary-light-1: #e6a32a;
+  --color-primary-light-2: #c98d22;
+  --color-primary-light-3: #a8751b;
+  --color-primary-light-4: #865d15;
+  --color-primary-light-5: #66460f;
+  --color-primary-light-6: #48310a;
+  --color-primary-light-7: #2e1f06;
+  --color-primary-alpha-10: #ffb73219;
+  --color-primary-alpha-20: #ffb73233;
+  --color-primary-alpha-30: #ffb7324b;
+  --color-primary-alpha-40: #ffb73266;
+  --color-primary-alpha-50: #ffb73280;
+  --color-primary-alpha-60: #ffb73299;
+  --color-primary-alpha-70: #ffb732b3;
+  --color-primary-alpha-80: #ffb732cc;
+  --color-primary-alpha-90: #ffb732e1;
+  --color-primary-hover: var(--k-accent-hover);
+  --color-primary-active: var(--k-accent-hover);
+  --color-accent: var(--k-accent);
+  --color-small-accent: var(--color-primary-light-7);
+  --color-highlight-fg: var(--k-accent);
+
+  /* Rules and frames. */
+  --color-secondary: var(--k-line);
+  --color-secondary-light-1: var(--k-line);
+  --color-secondary-light-2: var(--k-raised-2);
+  --color-secondary-light-3: var(--k-raised);
+  --color-secondary-light-4: var(--k-raised);
+  --color-secondary-alpha-10: #ffffff08;
+  --color-secondary-alpha-20: #ffffff10;
+  --color-secondary-alpha-30: #ffffff14;
+  --color-secondary-alpha-40: #ffffff1c;
+  --color-secondary-alpha-50: #ffffff22;
+  --color-secondary-alpha-60: #ffffff28;
+  --color-secondary-alpha-70: #ffffff30;
+  --color-secondary-alpha-80: #ffffff36;
+  --color-secondary-alpha-90: #ffffff3c;
+  --color-light: #ffffff0d;
+  --color-light-border: var(--k-line-strong);
+  --color-timeline: var(--k-line);
+  --color-shadow: transparent;
+  --color-overlay-backdrop: #000000c0;
+
+  /* Surfaces: black, and one grey under the pointer. */
+  --color-box-header: var(--k-bg);
+  --color-box-body-highlight: var(--k-raised);
+  --color-menu: var(--k-field);
+  --color-card: var(--k-bg);
+  --fancy-card-bg: var(--k-bg);
+  --fancy-card-border: var(--k-line);
+  --color-secondary-bg: var(--k-bg);
+  --color-hover: var(--k-raised);
+  --color-active: var(--k-raised);
+  --color-nav-hover-bg: var(--k-raised);
+  --color-button: var(--k-bg);
+  --color-input-background: var(--k-field);
+  --color-input-toggle-background: var(--k-raised-2);
+  --color-input-border: var(--k-line-strong);
+  --color-input-border-hover: var(--k-faint);
+  --color-markup-code-block: var(--k-field);
+  --color-markup-code-inline: var(--k-raised);
+  --color-markup-table-row: transparent;
+  --color-expand-button: var(--k-raised);
+  --color-editor-line-highlight: var(--k-field);
+  --color-project-board-bg: var(--k-field);
+  --color-tooltip-bg: var(--k-raised-2);
+  --color-label-bg: var(--k-raised-2);
+  --color-label-hover-bg: var(--k-line);
+  --color-label-active-bg: var(--k-line-field);
+  --color-selection-bg: var(--k-accent);
+  --color-selection-fg: #000;
+  --color-caret: var(--k-accent);
+  --color-grey: #6b6b6b;
+  --color-grey-light: var(--k-muted);
+
+  /* Log of an Actions run. */
+  --color-console-fg: var(--k-text);
+  --color-console-fg-subtle: var(--k-muted);
+  --color-console-bg: var(--k-bg);
+  --color-console-border: var(--k-line);
+  --color-console-active-bg: var(--k-raised-2);
+  --color-console-menu-bg: var(--k-field);
+  --color-console-menu-border: var(--k-line);
+  --color-ansi-black: #5a5a5a;
+  --color-ansi-red: #ff6b5e;
+  --color-ansi-green: #5cc8a7;
+  --color-ansi-yellow: #ffb732;
+  --color-ansi-blue: #9db4ff;
+  --color-ansi-magenta: #e79ad0;
+  --color-ansi-cyan: #7fd3e6;
+  --color-ansi-bright-black: #8c8c8c;
+  --color-ansi-bright-red: #ff9489;
+  --color-ansi-bright-green: #8fe0c6;
+  --color-ansi-bright-yellow: #ffd48a;
+  --color-ansi-bright-blue: #c9d4ff;
+  --color-ansi-bright-magenta: #f3bfe3;
+  --color-ansi-bright-cyan: #b0e6f2;
+
+  /* Failed and done. Blue-green against red, and lighter, so that they differ without colour vision too. */
+  --color-red: #e5281b;
+  --color-red-light: #ff6b5e;
+  --color-red-dark-1: #c92115;
+  --color-red-dark-2: #ab1b11;
+  --color-red-badge: #ff6b5e;
+  --color-red-badge-bg: #ff6b5e22;
+  --color-red-badge-hover-bg: #ff6b5e44;
+  --color-green: #18856e;
+  --color-green-light: #2fae91;
+  --color-green-dark-1: #136b59;
+  --color-green-dark-2: #0f5748;
+  --color-green-badge: #5cc8a7;
+  --color-green-badge-bg: #5cc8a722;
+  --color-green-badge-hover-bg: #5cc8a744;
+  --color-diff-removed-row-bg: #35100c;
+  --color-diff-removed-row-border: #7c2015;
+  --color-diff-removed-word-bg: #7c2015;
+  --color-diff-added-row-bg: #06282f;
+  --color-diff-added-row-border: #0d5866;
+  --color-diff-added-word-bg: #0d5866;
+  --color-diff-moved-row-bg: #2e1f06;
+  --color-diff-moved-row-border: #66460f;
+  --color-diff-inactive: var(--k-field);
+  --color-error-bg: #250a07;
+  --color-error-bg-active: #35100c;
+  --color-error-bg-hover: #35100c;
+  --color-error-border: #7c2015;
+  --color-success-bg: #06211b;
+  --color-success-border: #17806a;
+  --color-warning-bg: #1f1504;
+  --color-warning-border: #66460f;
+  --color-warning-text: #ffd48a;
+  --color-info-bg: var(--k-field);
+  --color-info-border: var(--k-line-strong);
+
+  --fonts-proportional: var(--k-sans);
+  --fonts-monospace: var(--k-mono);
+  --font-weight-medium: 600;
+  --border-radius: var(--k-radius);
+}
+
+/* The full sky is for signing in and for pages with nothing on them. Elsewhere a few stars stay, beside the text. */
+body { background: none; }
+html:not(:has(.page-content:is(.home, .signin, .signup, .link-account, .forgot, .reset, .activate, .status-page-500, .oauth2-authorize-application-box), .error-code)) {
+  &::after, body::before, body::after { content: none; }
+  .page-content > * { background: var(--k-bg); }
+  /* Black around the text too, but not over what stands above it. */
+  #navbar { box-shadow: 0 var(--page-spacing) #000; }
+  .page-content > :not(.divider) { box-shadow: 0 var(--page-spacing) 0 var(--page-spacing) #000; }
+}
+
+h1, h2, .markup :is(h1, h2, h3, h4), .ui.modal > .header {
+  font-family: var(--k-display);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--k-ink);
+}
+.markup :is(h1, h2) { border-bottom: 0; padding-bottom: 0; }
+.markup a { color: var(--k-ink); text-decoration: underline; text-decoration-color: var(--k-underline); text-underline-offset: .25em; }
+.markup a:hover { text-decoration-color: var(--k-accent); }
+
+h1.error-code { background: none; color: var(--k-ink); font-size: clamp(6rem, 28vw, 15rem); }
+.error-code ~ p { width: fit-content; margin-inline: auto; padding: .5rem 1rem; background: #000; }
+.error-code ~ .divider { display: none; }
+
+/* Current is amber. */
+.ui.menu .active.item, .ui.menu .active.item:hover,
+.ui.secondary.menu .active.item, .ui.secondary.menu .active.item:hover,
+.ui.vertical.menu .active.item, .ui.vertical.menu .active.item:hover,
+.ui.secondary.pointing.menu .active.item, .ui.secondary.pointing.menu .active.item:hover,
+.switch > .active.item { color: var(--k-accent); }
+
+.ui.button:not(.primary, .red, .green, .basic.red):hover { border-color: var(--k-accent); color: var(--k-accent); }
+.ui.primary.button, .button.primary { font-weight: 600; }
+.ui.button.oauth-login-link { border: 2px solid var(--k-accent); color: var(--k-accent); font-weight: 600; }
+.ui.button.oauth-login-link:hover { background: var(--k-accent); color: #000; }
+.ui.primary.label, .ui.primary.labels .label { background: var(--k-accent) !important; color: #000 !important; }
+.ui.red.label.notification_count { background: var(--k-accent) !important; color: #000; }
+/* No shadows, so what lies over the page has an edge. */
+.ui.modal, dialog, .tippy-box:not([data-theme=bare]) { border: 1px solid var(--k-line-field); border-radius: var(--k-radius-frame); }
+.ui.dropdown .menu, details.dropdown > .content { border: 1px solid var(--k-line-field); }
+:focus-visible { outline: 2px solid var(--k-accent); outline-offset: 3px; }
+
+/* Code: names white, keywords amber, values blue, the rest grey. */
+.chroma, .chroma [class] { color: var(--k-ink); }
+.chroma :is(.k, .kc, .kd, .kn, .kp, .kr, .ow, .nt) { color: var(--k-accent); }
+.chroma :is(.s, .s1, .s2, .sa, .sb, .sc, .se, .sh, .si, .sr, .ss, .sx, .dl, .m, .mb, .mf, .mh, .mi, .mo, .il, .no) { color: var(--k-info); }
+.chroma :is(.c, .c1, .ch, .cm, .sd, .cp, .cpf, .cs, .o, .p, .w, .go, .gp) { color: var(--k-faint); }
+/* Grey and blue are too dark on the marked words of a diff. */
+.chroma :is(.added-code, .removed-code), .chroma :is(.added-code, .removed-code) * { color: var(--k-ink); }

@@ -1,0 +1,263 @@
+/* out: flux/media/theme/arr.css
+   Sonarr, Radarr and Prowlarr: one interface with small differences. They write their colours on <html>
+   at run time, so these need !important; Settings > UI > Theme no longer changes anything.
+   Class names end in a checksum that changes with the app: [class*="Card-card-"] matches without it. */
+@theme tokens;
+@theme fonts;
+@theme apps/_night.css;
+
+:root {
+  color-scheme: dark;
+
+  /* What is interactive or current */
+  --themeBlue: var(--k-accent) !important;
+  --themeAlternateBlue: var(--k-accent) !important;
+  --themeAlternateYellow: var(--k-accent) !important;
+  --sonarrBlue: var(--k-accent) !important;
+  --radarrYellow: var(--k-accent) !important;
+  --prowlarrOrange: var(--k-accent) !important;
+  --selectedColor: var(--k-accent) !important;
+  --sliderAccentColor: var(--k-accent) !important;
+  --linkColor: var(--k-ink) !important;
+  --linkHoverColor: var(--k-accent) !important;
+  --defaultLinkHoverColor: var(--k-accent) !important;
+  --iconButtonHoverColor: var(--k-accent) !important;
+  --iconButtonHoverLightColor: var(--k-accent) !important;
+  --menuItemHoverColor: var(--k-accent) !important;
+  --modalCloseButtonHoverColor: var(--k-ink) !important;
+  --toobarButtonHoverColor: var(--k-accent) !important;
+  --toobarButtonSelectedColor: var(--k-accent) !important;
+
+  /* States: green is there, blue is there and goes on, red and orange are missing, purple is on its way */
+  --successColor: #5fc873 !important;
+  --primaryColor: var(--k-info) !important;
+  --infoColor: var(--k-info) !important;
+  --infoTextColor: #000 !important;
+  --dangerColor: var(--k-danger-text) !important;
+  --warningColor: #ff8c1a !important;
+  --advancedFormLabelColor: #ff8c1a !important;
+  --purple: #d08bff !important;
+  --queueColor: #d08bff !important;
+  --pink: #ff8ac4 !important;
+  --themeRed: var(--k-danger-text) !important;
+  --torrentColor: #5fc873 !important;
+  --usenetColor: #7fd3e6 !important;
+
+  /* Text */
+  --textColor: var(--k-text) !important;
+  --defaultColor: var(--k-text) !important;
+  --disabledColor: var(--k-faint) !important;
+  --dimColor: var(--k-faint) !important;
+  --helpTextColor: var(--k-muted) !important;
+  --gray: var(--k-muted) !important;
+  --darkGray: var(--k-faint) !important;
+  --mediumGray: var(--k-muted) !important;
+  --lightGray: var(--k-line) !important;
+  --disabledInputColor: var(--k-faint) !important;
+  --iconButtonDisabledColor: var(--k-line-strong) !important;
+  --menuItemColor: var(--k-text) !important;
+  --sidebarColor: var(--k-text) !important;
+  --toolbarColor: var(--k-text) !important;
+  --toolbarLabelColor: var(--k-muted) !important;
+  --calendarTextDim: var(--k-muted) !important;
+  --calendarTextDimAlternate: var(--k-ink) !important;
+  --progressBarFrontTextColor: #000 !important;
+  --progressBarBackTextColor: var(--k-ink) !important;
+
+  /* Surfaces */
+  --pageBackground: transparent !important;
+  --pageHeaderBackgroundColor: var(--k-bg) !important;
+  --pageFooterBackground: var(--k-bg) !important;
+  --pageFooterBackgroud: var(--k-bg) !important;
+  --sidebarBackgroundColor: transparent !important;
+  --sidebarActiveBackgroundColor: var(--k-bg) !important;
+  --toolbarBackgroundColor: var(--k-bg) !important;
+  --toolbarMenuItemBackgroundColor: var(--k-field) !important;
+  --toolbarMenuItemHoverBackgroundColor: var(--k-raised-2) !important;
+  --menuItemHoverBackgroundColor: var(--k-raised-2) !important;
+  --modalBackgroundColor: var(--k-bg) !important;
+  --modalBackdropBackgroundColor: rgb(0 0 0 / 80%) !important;
+  --cardBackgroundColor: var(--k-bg) !important;
+  --cardAlternateBackgroundColor: var(--k-bg) !important;
+  --cardCenterBackgroundColor: var(--k-bg) !important;
+  --cardShadowColor: transparent !important;
+  --addSeriesBackgroundColor: var(--k-bg) !important;
+  --addMovieBackgroundColor: var(--k-bg) !important;
+  --seriesBackgroundColor: var(--k-bg) !important;
+  --movieBackgroundColor: var(--k-bg) !important;
+  --seasonBackgroundColor: var(--k-bg) !important;
+  --episodesBackgroundColor: var(--k-bg) !important;
+  --collapseButtonBackgroundColor: var(--k-bg) !important;
+  --searchIconContainerBackgroundColor: var(--k-field) !important;
+  --logEventsBackgroundColor: var(--k-field) !important;
+  --chartBackgroundColor: var(--k-bg) !important;
+  --progressBarBackgroundColor: var(--k-line) !important;
+  --tableRowHoverBackgroundColor: var(--k-raised) !important;
+  --themeDarkColor: var(--k-field) !important;
+  --themeLightColor: var(--k-line) !important;
+  --disabledLabelColor: var(--k-bg) !important;
+  --inverseLabelColor: var(--k-line) !important;
+  --inverseLabelTextColor: var(--k-text) !important;
+  --scrollbarBackgroundColor: var(--k-line-strong) !important;
+  --scrollbarHoverBackgroundColor: var(--k-faint) !important;
+  --calendarBackgroundColor: var(--k-bg) !important;
+  --calendarTodayBackgroundColor: var(--k-raised) !important;
+  --calendarBorderColor: var(--k-line) !important;
+  --popoverTitleBackgroundColor: var(--k-field) !important;
+  --popoverTitleBorderColor: var(--k-line-field) !important;
+  --popoverBodyBackgroundColor: var(--k-field) !important;
+  --popoverArrowBorderColor: var(--k-line-field) !important;
+  --popoverShadowColor: transparent !important;
+  --popoverTitleBackgroundInverseColor: var(--k-raised-2) !important;
+  --popoverTitleBorderInverseColor: var(--k-raised) !important;
+  --popoverArrowBorderInverseColor: var(--k-line-field) !important;
+  --popoverShadowInverseColor: transparent !important;
+
+  /* Lines and fields */
+  --borderColor: var(--k-line) !important;
+  --inputBackground: var(--k-field) !important;
+  --inputBackgroundColor: var(--k-field) !important;
+  --inputIconContainerBackgroundColor: var(--k-field) !important;
+  --inputReadOnlyBackgroundColor: var(--k-bg) !important;
+  --inputHoverBackgroundColor: var(--k-raised-2) !important;
+  --inputSelectedBackgroundColor: var(--k-raised) !important;
+  --inputBorderColor: var(--k-line-strong) !important;
+  --inputBoxShadowColor: transparent !important;
+  --inputFocusBorderColor: var(--k-accent) !important;
+  --inputFocusBoxShadowColor: transparent !important;
+  --inputErrorBorderColor: var(--k-danger-text) !important;
+  --inputErrorBoxShadowColor: transparent !important;
+  --inputWarningBorderColor: #ff8c1a !important;
+  --inputWarningBoxShadowColor: transparent !important;
+  --disabledCheckInputColor: var(--k-line-strong) !important;
+
+  /* Buttons */
+  --defaultButtonTextColor: var(--k-accent) !important;
+  --defaultButtonBackgroundColor: var(--k-bg) !important;
+  --defaultBackgroundColor: var(--k-bg) !important;
+  --defaultBorderColor: var(--k-accent) !important;
+  --defaultHoverBackgroundColor: var(--k-accent) !important;
+  --defaultHoverBorderColor: var(--k-accent) !important;
+  --primaryBackgroundColor: var(--k-accent) !important;
+  --primaryBorderColor: var(--k-accent) !important;
+  --primaryHoverBackgroundColor: var(--k-accent-hover) !important;
+  --primaryHoverBorderColor: var(--k-accent-hover) !important;
+  --successBackgroundColor: var(--k-accent) !important;
+  --successBorderColor: var(--k-accent) !important;
+  --successHoverBackgroundColor: var(--k-accent-hover) !important;
+  --successHoverBorderColor: var(--k-accent-hover) !important;
+  --warningBackgroundColor: #ff8c1a !important;
+  --warningBorderColor: #ff8c1a !important;
+  --warningHoverBackgroundColor: #ffa64d !important;
+  --warningHoverBorderColor: #ffa64d !important;
+  --dangerBackgroundColor: var(--k-danger) !important;
+  --dangerBorderColor: var(--k-danger) !important;
+  --dangerHoverBackgroundColor: #c81f13 !important;
+  --dangerHoverBorderColor: #c81f13 !important;
+
+  /* Notices */
+  --alertDangerBackgroundColor: var(--k-bg) !important;
+  --alertDangerBorderColor: var(--k-danger-text) !important;
+  --alertDangerColor: var(--k-text) !important;
+  --alertInfoBackgroundColor: var(--k-bg) !important;
+  --alertInfoBorderColor: var(--k-info) !important;
+  --alertInfoColor: var(--k-text) !important;
+  --alertSuccessBackgroundColor: var(--k-bg) !important;
+  --alertSuccessBorderColor: #5fc873 !important;
+  --alertSuccessColor: var(--k-text) !important;
+  --alertWarningBackgroundColor: var(--k-bg) !important;
+  --alertWarningBorderColor: #ff8c1a !important;
+  --alertWarningColor: var(--k-text) !important;
+}
+
+/* The city: below the menu, and across the page where a list is still empty. */
+body::before {
+  content: "";
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  z-index: -2;
+  width: 210px;
+  height: 320px;
+  pointer-events: none;
+  background: theme-url(city) 81% 100% / 1000px auto no-repeat;
+}
+body:has([class*="NoSeries-message-"], [class*="NoMovie-message-"], [class*="NoIndexer-message-"])::before {
+  width: 100%;
+  height: 100%;
+  background-size: max(100%, 1200px) auto;
+}
+@media (max-width: 768px) {
+  body::before { display: none; }
+  body:has([class*="NoSeries-message-"], [class*="NoMovie-message-"], [class*="NoIndexer-message-"])::before { display: block; }
+}
+
+:root {
+  body, button, input, select, textarea { font-family: var(--k-sans); }
+  pre, code { font-family: var(--k-mono); }
+  h1, h2, h3, [class*="FieldSet-legend-"], [class*="ModalHeader-modalHeader-"], [class*="Details-title-"],
+  [class*="Overview-title-"], [class*="SearchResult-title-"], [class*="Settings-link-"], [class*="SeasonNumber-"], [class*="SeriesDetailsSeason-seasonNumber-"] {
+    color: var(--k-ink);
+    font-family: var(--k-display);
+    font-weight: 800;
+    letter-spacing: -.02em;
+  }
+  & ::selection { background: var(--k-accent); color: #000; }
+  & :focus-visible { outline: 2px solid var(--k-accent); outline-offset: 3px; }
+
+  /* Text never stands on the stars. They show below the content, between posters and between seasons. */
+  [class*="PageContentBody-innerContentBody-"]:not([class*="-postersInnerContentBody-"], [class*="Details-innerContentBody-"]),
+  [class*="Details-innerContentBody-"] :is(fieldset, legend), [class*="Overview-content-"], [class*="IndexFooter-footer-"], [class*="PageJumpBar-jumpBar-"],
+  [class*="PageSidebarItem-item-"], [class*="Message-message-"], [class*="NoSeries-message-"], [class*="NoMovie-message-"] { background-color: var(--k-bg); }
+
+  /* Edges instead of grey surfaces */
+  [class*="PageHeader-header-"] { border-bottom: 1px solid var(--k-line); box-shadow: none; }
+  [class*="PageToolbar-toolbar-"] { border-bottom: 1px solid var(--k-line); }
+  [class*="PageContentFooter-contentFooter-"] { border-top: 1px solid var(--k-line); }
+  [class*="PageSidebar-sidebarContainer-"] { border-right: 1px solid var(--k-line); }
+  [class*="PageToolbarSeparator-separator-"], [class*="FieldSet-legend-"], [class*="Settings-link-"], [class*="Updates-info-"] { border-color: var(--k-line); }
+  [class*="Card-card-"], [class*="ModalContent-modalContent-"], [class*="MenuContent-menuContent-"], [class*="Popover-tooltip"],
+  [class*="Tooltip-tooltip-"] {
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius-frame);
+    box-shadow: none;
+  }
+  [class*="Poster-content-"] { outline: 1px solid var(--k-line); box-shadow: none; }
+  @media (max-width: 768px) {
+    [class*="PageSidebar-sidebarContainer-"], [class*="PageSidebar-sidebar-"] { background-color: var(--k-bg); }
+  }
+
+  /* Text on a colour is black, only on red it is white. */
+  :is([class^="Label-label-"], [class*=" Label-label-"]):not([class*="Label-outline-"], [class*="Label-default-"], [class*="Label-disabled-"], [class*="Label-inverse-"]),
+  [class*="ProtocolLabel-torrent-"], [class*="ProtocolLabel-usenet-"], [class*="PrivacyLabel-"],
+  [class*="Button-primary-"], [class*="Button-success-"], [class*="Button-warning-"], [class*="Button-default-"]:hover { color: #000; }
+  :is([class^="Label-label-"], [class*=" Label-label-"])[class*="Label-danger-"]:not([class*="Label-outline-"]) { border-color: var(--k-danger); background-color: var(--k-danger); color: #fff; }
+  [class*="ProgressBar-progressBar-"][class*="ProgressBar-danger-"], [class*="IndexFooter-missingMonitored-"], [class*="IndexFooter-error-"] { background-color: var(--k-danger); }
+  [class*="ProgressBar-frontTextContainer-"][class*="ProgressBar-danger-"] { color: #fff; }
+  [class*="Button-button-"] { font-weight: 600; }
+  [class*="Button-default-"]:not([class*="isDisabled"]) { color: var(--k-accent); box-shadow: inset 0 0 0 1px var(--k-accent); }
+  [class*="Button-default-"]:hover { color: #000; }
+  [class*="ProgressBar-container-"], [class*="ProgressBar-progressBar-"] { box-shadow: none; }
+
+  [class*="ModalContent-selectedTab-"] { border-bottom: 2px solid var(--k-accent); background: none; color: var(--k-accent); }
+
+  /* A list longer than the window leaves no sky to light up: glow.js then only costs. */
+  &:has(tr:nth-child(18), [class*="VirtualTableRow-row-"]:nth-child(18), [class*="IndexTable-row"]:nth-child(18)) body > canvas { display: none; }
+
+  /* The font is wider than the app's own. */
+  [class*="PageToolbarButton-label-"] { padding: 0; letter-spacing: -.02em; }
+  [class*="PageSidebarItem-link-"] { padding-right: 8px; white-space: nowrap; }
+
+  /* Colours that Prowlarr writes without a variable. */
+  [class*="TableRowCell-cell-"] { border-top-color: var(--k-line); }
+  [class*="LogsTableDetailsModal-detailsText-"] { border-color: var(--k-line); background-color: var(--k-field); color: var(--k-text); }
+  /* The charts are drawn by a script, their text in #666: too dark on black. */
+  [class*="IndexerStats-"] canvas { filter: brightness(1.35); }
+
+  /* Rows change their colour at once: fading them redraws the list for half a second. */
+  [class*="TableRow-row-"], [class*="VirtualTableRow-row-"] { transition: none; }
+
+  /* Ticked is amber, whatever kind of box it is. */
+  [class*="CheckInput-input-"]:not([class*="isNotChecked-"], [class*="isIndeterminate-"], [class*="CheckInput-danger"]) { border-color: var(--k-accent); background-color: var(--k-accent); color: #000; }
+  [class*="CheckInput-isNotChecked-"] { border-color: var(--k-faint); background-color: var(--k-field); }
+}

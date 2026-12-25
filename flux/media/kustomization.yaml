@@ -46,3 +46,49 @@ configMapGenerator:
     namespace: media
     files:
       - ./setup/setup.py
+  - name: jellyfin-look
+    namespace: media
+    files:
+      - ./jellyfin/branding.xml
+      - ksbh.css=./theme/jellyfin.css
+  # One for each stylesheet, so that a change restarts only the pods that use it.
+  - name: theme-arr
+    namespace: media
+    files:
+      - ./theme/hotio.sh
+      - ./theme/glow.js
+      - style.css=./theme/arr.css
+    options:
+      annotations:
+        # Flux would otherwise replace ${...} in the scripts if variable substitution is ever enabled.
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+  - name: theme-bazarr
+    namespace: media
+    files:
+      - ./theme/hotio.sh
+      - ./theme/glow.js
+      - style.css=./theme/bazarr.css
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+  - name: theme-sabnzbd
+    namespace: media
+    files:
+      - ./theme/hotio.sh
+      - ./theme/glow.js
+      - style.css=./theme/sabnzbd.css
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+  - name: theme-seerr
+    namespace: media
+    files:
+      - ./seerr/look/add.js
+      - ./theme/seerr.css
+      - ./theme/glow.js
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+
+configurations:
+  - ./helm-names.yaml

@@ -1,0 +1,61 @@
+/* out: proxmox/vms/harbor/theme/harbor.css
+   asset: glow > proxmox/vms/harbor/theme/glow.js
+   Harbor loads this in place of its dark and its light theme (vms/harbor/theme/harbor.http.theme.conf). */
+@import url("/theme/original.css");
+@theme fonts;
+@theme tokens;
+@theme sky;
+
+/* Harbor's colours are changed in vms/harbor/theme/harbor.http.theme.conf. Here is what is not a colour. */
+html:root { color-scheme: dark; --clr-nav-active-box-shadow-color: var(--k-accent); }
+::-webkit-scrollbar-thumb, ::-webkit-scrollbar-thumb:window-inactive { background: var(--k-line-strong); }
+.main-container, .login-wrapper { background: none !important; }
+
+/* The full sky is for signing in. Elsewhere a few stars stay, below the text. */
+html:not(:has(.login-wrapper)) {
+  &::after, body::before, body::after { content: none; }
+  body > canvas { display: none; }
+}
+.content-area > router-outlet + * { display: block; background: #000; box-shadow: 0 0 0 2.4rem #000; }
+
+.login-wrapper { align-items: center; padding: 1.2rem 4vw; }
+.login-wrapper .login {
+  width: 21rem;
+  max-width: 100%;
+  min-height: 0;
+  padding: 1.8rem !important;
+  border: 1px solid var(--k-line);
+  border-radius: var(--k-radius-tile);
+  background: #000 !important;
+}
+/* The header is wider than a phone, which would make the sky larger than the screen. */
+html:has(.login-wrapper), html:has(.login-wrapper) body, .main-container:has(.login-wrapper) { overflow-x: hidden; }
+.login-wrapper .login > :is(.title, .login-group) { position: static !important; width: 100% !important; }
+.login-wrapper .login::after { content: none; }
+.login-wrapper .login .login-group { padding-top: .6rem; }
+.login-wrapper .login .login-group .btn { margin-top: 1.2rem; }
+.login-wrapper .login .login-group .error { color: #fff; }
+
+h1:not([cds-text]), h2:not([cds-text]), .login-wrapper .login .title, .modal-title, .modal-title--accessible {
+  font-family: var(--k-display);
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: var(--k-ink);
+}
+
+.btn { border-radius: var(--k-radius); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.btn:not(.btn-link, .nav-link, .btn-link .btn, :disabled) { border-width: 2px; }
+.btn:not(.btn-link, .nav-link, .btn-link .btn, .btn-primary, .btn-danger, :disabled):hover,
+.btn:not(.btn-link, .nav-link, .btn-link .btn, .btn-primary, .btn-danger, :disabled):hover clr-icon { background: var(--k-accent); color: #000; }
+.btn:active { box-shadow: none; }
+:focus-visible { outline: 2px solid var(--k-accent); outline-offset: 3px; }
+
+/* Current is amber. */
+.clr-vertical-nav .nav-link.active, .clr-vertical-nav .nav-link.active clr-icon, .nav .nav-link.active { color: var(--k-accent); }
+
+/* Flat, with a line around what lies over the page. */
+.card { border-color: var(--k-line); border-radius: var(--k-radius-frame); box-shadow: none; }
+.modal-dialog .modal-content, .dropdown-menu { border: 1px solid var(--k-line-field); border-radius: var(--k-radius-frame); box-shadow: none; }
+
+/* The look is dark only. */
+.clr-vertical-nav a:has(> clr-icon:is([shape=sun], [shape=moon])) { display: none; }

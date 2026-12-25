@@ -1,0 +1,137 @@
+/* out: flux/victoria-metrics/theme/grafana.css
+   asset: glow > flux/victoria-metrics/theme/glow.js
+
+   The amber comes from Grafana's own theme "Gilded grove" (flux/victoria-metrics/k8s-stack); this makes its
+   greens black and adds the fonts and the sky. Grafana writes its colours into class names with a checksum:
+   [class*="-page-inner"] matches without it. Nothing here touches a colour of a graph, a threshold or a cell.
+   A light theme that somebody chose stays as it is. */
+@theme tokens;
+@theme fonts;
+
+:root {
+  --sky-stars: theme-url(stars);
+  --sky-1: theme-url(stars-1);
+  --sky-2: theme-url(stars-2);
+  --sky-city: theme-url(city);
+  --sky-windows: theme-url(windows);
+}
+
+html:has(> .theme-dark) { background: #000; }
+.theme-dark { background: #000; color: var(--k-text); }
+.theme-dark, .theme-dark :is(a, button, input, select, textarea, p, label, h3, h4, h5, h6, [class*="-body"]):not([class*="mono" i]) {
+  font-family: var(--k-sans);
+}
+.theme-dark :is(pre, code, kbd, .monaco-editor) :not(.codicon) { font-family: var(--k-mono); }
+.theme-dark :is(pre, code, kbd) { font-family: var(--k-mono); }
+.theme-dark :is(h1, h2) { color: var(--k-ink); font-family: var(--k-sans); font-weight: 600; }
+.theme-dark :is([class*="-page-header"], [class*="-page-content"], .login-content-box, [role="dialog"]) :is(h1, h2) {
+  font-family: var(--k-display);
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+.theme-dark ::selection { background: var(--k-accent); color: #000; }
+
+/* Surfaces */
+
+.theme-dark :is(
+  .main-view > header,
+  [data-testid="data-testid Nav toolbar"],
+  [data-testid="data-testid navigation mega-menu"],
+  [class*="-page-inner"],
+  [class*="-canvas-wrapper"] > div,
+  .page-toolbar,
+  [data-testid="data-testid dashboard controls"],
+  [data-testid="data-testid Panel editor content"] > div,
+  [data-testid="data-testid Panel editor data pane content"] > div,
+  [data-testid="data-testid Panel editor data pane content"] > div > div,
+  [data-testid="data-testid Panel editor data pane content"] > div > div > div,
+  [class*="-exploreContainer"] > div,
+  [id^="content-outline-container"],
+  [class*="-page-content"] > form > div,
+  [class*="-queryContainer"],
+  [class*="-AlertingQueryWrapper"],
+  [data-testid^="data-testid alert-rule step"] fieldset > div > div > div,
+  div:has(> div > #kbar-listbox),
+  article
+) { background-color: #000; }
+.theme-dark section[data-testid^="data-testid Panel header"] {
+  background-color: #000;
+  border-color: var(--k-line);
+  border-radius: var(--k-radius-frame);
+}
+.theme-dark .main-view > header, .theme-dark [data-testid="data-testid Nav toolbar"] { border-color: var(--k-line); }
+
+/* The table panel. A cell with a colour of its own keeps it. */
+.theme-dark .rdg {
+  --rdg-background-color: #000;
+  --rdg-header-background-color: #000;
+  --rdg-summary-background-color: #000;
+  --rdg-border-color: var(--k-line);
+  --rdg-row-hover-background-color: var(--k-raised);
+}
+.theme-dark [role="table"] > [role="row"]:not([data-testid], section *) { background-color: var(--k-field); }
+.theme-dark .filter-table > tbody > tr:nth-child(odd) { background: var(--k-field); }
+
+/* Rows of queries, and the names in front of their fields */
+.theme-dark :is([class*="-Header"], [class*="-page-content"] div > header, [class*="-content-outline-item-button"][class*="active" i], [class*="-InlineFieldRow"] label, .gf-form label, .gf-form-inline label,
+  label[data-testid*="submenu"], [data-testid="data-testid query group top section"] label) { background-color: var(--k-raised); }
+.theme-dark [role="radiogroup"], .theme-dark [role="radiogroup"] input:not(:checked) + label { background-color: var(--k-field); }
+/* Boxes on a page: what Grafana sells, first steps, cards */
+.theme-dark [class*="-page-inner"] [class*="-page-content"] > div:not([data-testid], [class*="input"]) { background-color: #000; border-color: var(--k-line); }
+
+/* What lies on top */
+.theme-dark :is([role="menu"], [role="dialog"], [role="tooltip"], #TimePickerContent, [class*="-grafana-select-menu"], .drawer-content) {
+  background-color: var(--k-field);
+}
+
+#kbar-listbox [role="option"] > div { background-color: var(--k-raised); }
+
+/* Fields */
+.theme-dark :is(input, textarea, [class*="-input-wrapper"], button[class*="-input"]):not(:disabled) { background-color: var(--k-field); }
+.theme-dark :is(input, textarea, [class*="-input-wrapper"], button[class*="-input"]):not(:focus, :hover) { border-color: var(--k-line-strong); }
+
+/* The menu: dim stars in the empty part below it, still ones, so they cost nothing. */
+.theme-dark [data-testid="data-testid navigation mega-menu"] {
+  background: linear-gradient(rgb(0 0 0 / 45%) 0 0), var(--sky-stars) 0 0 / 1200px auto #000;
+  border-color: var(--k-line);
+}
+.theme-dark [data-testid="data-testid navigation mega-menu"] > :first-child,
+.theme-dark [data-testid="data-testid navigation mega-menu"] ul { background-color: #000; }
+
+/* Signing in: the full sky, as in theme/sky.css. */
+
+html:has(> .theme-dark.login-page) { background: #000 var(--sky-stars) 50% 0 / 1200px auto fixed; }
+.theme-dark.login-page,
+.theme-dark.login-page .main-view,
+.theme-dark.login-page [class*="-page-panes"],
+.theme-dark div:has(> div > .login-content-box) { background: none; }
+/* Grafana's own picture */
+.theme-dark div:has(> div > .login-content-box)::before { display: none; }
+html:has(> .theme-dark.login-page)::before, html:has(> .theme-dark.login-page)::after,
+.theme-dark.login-page::before, .theme-dark.login-page::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+}
+html:has(> .theme-dark.login-page)::before {
+  background: var(--sky-1) 50% 0 / 1200px auto;
+}
+html:has(> .theme-dark.login-page)::after {
+  background: var(--sky-2) 50% 0 / 1200px auto;
+}
+.theme-dark.login-page::before {
+  z-index: -2;
+  background: var(--sky-city) 74% 100% / max(100%, 1200px) auto no-repeat;
+}
+.theme-dark.login-page::after {
+  z-index: -1;
+  background: var(--sky-windows) 74% 100% / max(100%, 1200px) auto no-repeat;
+}
+.theme-dark .login-content-box {
+  background: #000;
+  border: 1px solid var(--k-line);
+  border-radius: var(--k-radius-frame);
+}
+.theme-dark.login-page footer ul { width: fit-content; max-width: 100%; margin: 0 auto .5rem; background: #000; }

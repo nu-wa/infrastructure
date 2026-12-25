@@ -1,0 +1,241 @@
+/* out: flux/media/theme/bazarr.css
+   Bazarr is built with Mantine: its rules are in a cascade layer, so rules here win without tricks. The
+   palette is written into the page at run time and needs !important. Light, dark and auto (the button below
+   the menu) all look the same. Class names in the style of _card_3buf5_28 end in a checksum that changes with
+   the app: [class*="_card_"] matches without it. */
+@theme tokens;
+@theme fonts;
+@theme apps/_night.css;
+
+:root {
+  color-scheme: dark;
+  --mantine-font-family: var(--k-sans) !important;
+  --mantine-font-family-headings: var(--k-display) !important;
+  --mantine-font-family-monospace: var(--k-mono) !important;
+  --mantine-radius-default: var(--k-radius) !important;
+  --mantine-shadow-xs: none !important;
+  --mantine-shadow-sm: none !important;
+  --mantine-shadow-md: none !important;
+  --mantine-shadow-lg: none !important;
+  --mantine-shadow-xl: none !important;
+
+  /* "White" is the text on a filled button or badge, and the page in the light scheme: both are black here. */
+  --mantine-color-white: #000 !important;
+  --mantine-color-bright: var(--k-ink) !important;
+  --mantine-color-text: var(--k-text) !important;
+  --mantine-color-body: var(--k-bg) !important;
+  --mantine-color-dimmed: var(--k-muted) !important;
+  --mantine-color-placeholder: var(--k-faint) !important;
+  --mantine-color-anchor: var(--k-ink) !important;
+  --mantine-color-error: var(--k-danger-text) !important;
+  --mantine-color-success: #5fc873 !important;
+  --mantine-color-default: var(--k-field) !important;
+  --mantine-color-default-hover: var(--k-raised) !important;
+  --mantine-color-default-color: var(--k-text) !important;
+  --mantine-color-default-border: var(--k-line-field) !important;
+  --mantine-color-disabled: var(--k-raised-2) !important;
+  --mantine-color-disabled-color: var(--k-faint) !important;
+  --mantine-color-disabled-border: var(--k-line-field) !important;
+  --mantine-primary-color-contrast: #000 !important;
+
+  --mantine-color-dark-0: var(--k-text) !important;
+  --mantine-color-dark-1: var(--k-text) !important;
+  --mantine-color-dark-2: var(--k-muted) !important;
+  --mantine-color-dark-3: var(--k-faint) !important;
+  --mantine-color-dark-4: var(--k-line) !important;
+  --mantine-color-dark-5: var(--k-raised-2) !important;
+  --mantine-color-dark-6: var(--k-field) !important;
+  --mantine-color-dark-7: var(--k-bg) !important;
+  --mantine-color-dark-8: var(--k-bg) !important;
+  --mantine-color-dark-9: var(--k-bg) !important;
+
+  /* Interactive or current */
+  --mantine-color-brand-0: var(--k-accent) !important;
+  --mantine-color-brand-1: var(--k-accent) !important;
+  --mantine-color-brand-2: var(--k-accent) !important;
+  --mantine-color-brand-3: var(--k-accent) !important;
+  --mantine-color-brand-4: var(--k-accent) !important;
+  --mantine-color-brand-5: var(--k-accent) !important;
+  --mantine-color-brand-6: var(--k-accent) !important;
+  --mantine-color-brand-7: var(--k-accent-hover) !important;
+  --mantine-color-brand-8: var(--k-accent) !important;
+  --mantine-color-brand-9: var(--k-accent-hover) !important;
+  --mantine-color-brand-text: var(--k-accent) !important;
+  --mantine-color-brand-filled: var(--k-accent) !important;
+  --mantine-color-brand-filled-hover: var(--k-accent-hover) !important;
+  --mantine-color-brand-light: var(--k-raised-2) !important;
+  --mantine-color-brand-light-hover: var(--k-line) !important;
+  --mantine-color-brand-light-color: var(--k-accent) !important;
+  --mantine-color-brand-outline: var(--k-accent) !important;
+
+  /* States: failed, done, attention, information */
+  --mantine-color-danger-0: var(--k-raised-2) !important;
+  --mantine-color-danger-4: var(--k-danger-text) !important;
+  --mantine-color-danger-6: var(--k-danger) !important;
+  --mantine-color-danger-8: var(--k-danger) !important;
+  --mantine-color-danger-text: var(--k-danger-text) !important;
+  --mantine-color-danger-filled: var(--k-danger) !important;
+  --mantine-color-danger-filled-hover: var(--k-danger-text) !important;
+  --mantine-color-danger-light: var(--k-raised-2) !important;
+  --mantine-color-danger-light-hover: var(--k-line) !important;
+  --mantine-color-danger-light-color: var(--k-danger-text) !important;
+  --mantine-color-danger-outline: var(--k-danger-text) !important;
+  --mantine-color-red-0: #fff !important;
+  --mantine-color-red-7: var(--k-danger) !important;
+  --mantine-color-red-8: var(--k-danger) !important;
+  --mantine-color-red-9: var(--k-danger) !important;
+  --mantine-color-red-text: var(--k-danger-text) !important;
+  --mantine-color-red-filled: var(--k-danger) !important;
+  --mantine-color-red-light: var(--k-raised-2) !important;
+  --mantine-color-red-light-hover: var(--k-line) !important;
+  --mantine-color-red-light-color: var(--k-danger-text) !important;
+  --mantine-color-success-4: #5fc873 !important;
+  --mantine-color-success-6: #5fc873 !important;
+  --mantine-color-success-text: #5fc873 !important;
+  --mantine-color-success-filled: #5fc873 !important;
+  --mantine-color-success-filled-hover: #5fc873 !important;
+  --mantine-color-success-light: var(--k-raised-2) !important;
+  --mantine-color-success-light-hover: var(--k-line) !important;
+  --mantine-color-success-light-color: #5fc873 !important;
+  --mantine-color-success-outline: #5fc873 !important;
+  --mantine-color-warning-4: #ff8c1a !important;
+  --mantine-color-warning-6: #ff8c1a !important;
+  --mantine-color-warning-text: #ff8c1a !important;
+  --mantine-color-warning-filled: #ff8c1a !important;
+  --mantine-color-warning-filled-hover: #ff8c1a !important;
+  --mantine-color-warning-light: var(--k-raised-2) !important;
+  --mantine-color-warning-light-hover: var(--k-line) !important;
+  --mantine-color-warning-light-color: #ff8c1a !important;
+  --mantine-color-warning-outline: #ff8c1a !important;
+  --mantine-color-info-4: var(--k-info) !important;
+  --mantine-color-info-6: var(--k-info) !important;
+  --mantine-color-info-text: var(--k-info) !important;
+  --mantine-color-info-filled: var(--k-info) !important;
+  --mantine-color-info-filled-hover: var(--k-info) !important;
+  --mantine-color-info-light: var(--k-raised-2) !important;
+  --mantine-color-info-light-hover: var(--k-line) !important;
+  --mantine-color-info-light-color: var(--k-info) !important;
+  --mantine-color-info-outline: var(--k-info) !important;
+}
+/* The light scheme uses these greys from the other end. */
+:root[data-mantine-color-scheme="light"] {
+  --mantine-color-black: var(--k-text) !important;
+  --mantine-color-gray-0: var(--k-raised) !important;
+  --mantine-color-gray-1: var(--k-raised) !important;
+  --mantine-color-gray-2: var(--k-bg) !important;
+  --mantine-color-gray-3: var(--k-line) !important;
+  --mantine-color-gray-4: var(--k-line-field) !important;
+  --mantine-color-gray-5: var(--k-faint) !important;
+  --mantine-color-gray-6: var(--k-muted) !important;
+  --mantine-color-gray-7: var(--k-muted) !important;
+  --mantine-color-gray-8: var(--k-text) !important;
+  --mantine-color-gray-9: var(--k-text) !important;
+}
+:root[data-mantine-color-scheme="dark"] {
+  --mantine-color-gray-5: var(--k-text) !important;
+  --mantine-color-gray-8: var(--k-raised) !important;
+}
+
+body { background: none; }
+
+/* The city: between the menu and the buttons below it, and across the login page. */
+body::before {
+  content: "";
+  position: fixed;
+  bottom: 48px;
+  left: 0;
+  z-index: -2;
+  width: var(--navbar-width, 200px);
+  height: 300px;
+  pointer-events: none;
+  background: theme-url(city) 81% 100% / 1000px auto no-repeat;
+}
+body:not(:has(.mantine-AppShell-root))::before {
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  background-size: max(100%, 1200px) auto;
+}
+@media (max-width: 48em) {
+  body:has(.mantine-AppShell-root)::before { display: none; }
+}
+
+:root {
+  h1, h2, h3, h4, .mantine-Title-root, .mantine-Modal-title { color: var(--k-ink); font-family: var(--k-display); font-weight: 800; letter-spacing: -.02em; }
+  & ::selection { background: var(--k-accent); color: #000; }
+  & :focus-visible { outline: 2px solid var(--k-accent); outline-offset: 3px; }
+
+  /* The sky shows next to and below the content, never behind text. */
+  .mantine-AppShell-main, .mantine-AppShell-navbar { background: none; }
+  .mantine-AppShell-main > .mantine-Container-root, .mantine-AppShell-main > .mantine-Tabs-root, .mantine-AppShell-navbar a, .mantine-AppShell-navbar > :last-child,
+  .mantine-AppShell-header { background-color: var(--k-bg); }
+  @media (max-width: 48em) {
+    .mantine-AppShell-navbar { background-color: var(--k-bg); }
+  }
+  .mantine-AppShell-header, .mantine-AppShell-navbar { border-color: var(--k-line); }
+
+  /* Menu */
+  .mantine-AppShell-navbar a[class*="_active_"] { border-left-color: var(--k-accent); background-color: var(--k-bg); }
+  .mantine-AppShell-navbar a[class*="_active_"] > span { color: var(--k-accent); }
+  .mantine-AppShell-navbar a:hover { background-color: var(--k-raised); }
+
+  /* The bar with the buttons of a page */
+  [class*="_group_"] { border-bottom: 1px solid var(--k-line); background: var(--k-bg); }
+
+  .mantine-Badge-root { background-color: var(--k-raised-2); color: var(--k-text); }
+  .mantine-Badge-root[data-variant="warning"] { background-color: var(--k-raised-2); color: #ff8c1a; }
+  .mantine-Badge-root[data-variant="highlight"] { background-color: var(--k-raised-2); color: var(--k-info); }
+  .mantine-Badge-root[data-variant="disabled"] { background-color: var(--k-raised); color: var(--k-faint); }
+  .mantine-Badge-root[data-variant="brand"] { background: none; color: var(--k-ink); font-family: var(--k-display); font-weight: 800; }
+  .mantine-Badge-root[style*="danger"] { color: #fff !important; }
+
+  .mantine-Button-root { font-weight: 600; }
+  .mantine-Button-root[data-variant]:not([data-disabled], :disabled), .mantine-ActionIcon-root { color: var(--k-text); }
+  .mantine-Button-root:is(:not([data-variant]), [data-variant="filled"]):not([data-disabled], :disabled) { color: #000; }
+  .mantine-ActionIcon-root[data-variant="filled"]:not([data-disabled], :disabled) { color: #000; }
+  .mantine-Button-root[data-variant="danger"]:not([data-disabled], :disabled) { color: #fff; }
+  .mantine-Input-input { border-color: var(--k-line-field); background-color: var(--k-field); }
+  .mantine-Table-tr { --table-striped-color: var(--k-bg); --table-highlight-on-hover-color: var(--k-raised); --table-border-color: var(--k-line); }
+  .mantine-Table-table, :has(> .mantine-Table-table) { --table-border-color: var(--k-line); border-color: var(--k-line); }
+  .mantine-Pill-root { background-color: var(--k-raised-2); color: var(--k-text); }
+  .mantine-Table-th { color: var(--k-ink); }
+  .mantine-Anchor-root:hover { color: var(--k-accent); }
+
+  /* All there is green, something missing is orange. */
+  .mantine-Progress-root { background-color: var(--k-raised-2); }
+  .mantine-Progress-section { background-color: #ff8c1a; }
+  .mantine-Progress-section[aria-valuenow="100"] { background-color: #5fc873; }
+  .mantine-Progress-label { color: #000; }
+  .mantine-Progress-root > .mantine-Progress-label { color: var(--k-text); }
+  .mantine-Alert-message { color: var(--k-text); }
+
+  .mantine-SegmentedControl-root { border: 1px solid var(--k-line-field); background-color: var(--k-bg); }
+  .mantine-SegmentedControl-indicator { background-color: var(--k-raised-2); box-shadow: none; }
+  .mantine-SegmentedControl-label[data-active] { color: var(--k-accent); }
+
+  /* Text that stands on a picture */
+  .mantine-Text-root[style*="color: var(--mantine-color-white)"] { color: #fff !important; }
+  [class*="_card_"] :is([class*="_header_"], [class*="_overlay_"]) { color: #fff; }
+  [class*="_card_"]:has([class*="_overlay_"]) { outline: 1px solid var(--k-line); transform: none; }
+
+  .mantine-Switch-track { border-color: var(--k-faint); }
+  .mantine-Switch-thumb { border-color: var(--k-faint); background-color: var(--k-muted); }
+  .mantine-Switch-input:checked + .mantine-Switch-track { border-color: var(--k-accent); }
+  .mantine-Switch-input:checked + * > .mantine-Switch-thumb { border-color: #000; background-color: #000; }
+  .mantine-Checkbox-input:not(:checked) { border-color: var(--k-faint); }
+
+  /* Frames instead of shadows and blur */
+  .mantine-Modal-content, .mantine-Drawer-content, .mantine-Popover-dropdown, .mantine-Menu-dropdown, .mantine-Card-root,
+  .mantine-Notification-root { border: 1px solid var(--k-line); background-color: var(--k-bg); box-shadow: none; }
+  .mantine-Modal-header, .mantine-Drawer-header { background-color: var(--k-bg); }
+  .mantine-Tooltip-tooltip { border: 1px solid var(--k-line-strong); background-color: var(--k-raised); color: var(--k-text); }
+  .mantine-Code-root, .mantine-Kbd-root { border: 1px solid var(--k-line); background-color: var(--k-field); color: var(--k-code); }
+
+  /* The login page */
+  body:not(:has(.mantine-AppShell-root)) [class*="_root_"]:has([class*="_card_"]) { background: none; }
+  body:not(:has(.mantine-AppShell-root)) [class*="_root_"]:has([class*="_card_"])::after { display: none; }
+  body:not(:has(.mantine-AppShell-root)) [class*="_card_"] { border: 1px solid var(--k-line); background: var(--k-bg); backdrop-filter: none; box-shadow: none; }
+
+  /* A list longer than the window leaves no sky to light up: glow.js then only costs. */
+  &:has(tr:nth-child(18)) body > canvas { display: none; }
+}

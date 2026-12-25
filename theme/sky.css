@@ -1,0 +1,29 @@
+/* The night sky behind a page: still pictures of stars and the city. Nothing moves by itself, so it costs
+   no processor time; the light that follows the mouse is glow.js.
+   Whatever the app paints over the whole page must be transparent. */
+html { background: #000 theme-url(stars) 50% 0 / 1200px auto fixed; }
+html::before, html::after, body::before, body::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -3;
+  pointer-events: none;
+}
+html::before, html::after {
+  background: theme-url(stars-1) 50% 0 / 1200px auto;
+}
+html::after {
+  background-image: theme-url(stars-2);
+}
+/* In front of the stars: its houses are solid. */
+body::before {
+  z-index: -2;
+  background: theme-url(city) 74% 100% / max(100%, 1200px) auto no-repeat;
+}
+body::after {
+  z-index: -1;
+  background: theme-url(windows) 74% 100% / max(100%, 1200px) auto no-repeat;
+}

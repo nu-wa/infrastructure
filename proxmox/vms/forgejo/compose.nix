@@ -14,6 +14,9 @@ let
         environment = {
           USER_UID = "1000";
           USER_GID = "1000";
+          # The look: theme/build.py makes the files in custom/public. Not in the data, where Docker
+          # would create the folders as root. app.ini stays in the data.
+          FORGEJO_CUSTOM = "/custom";
           FORGEJO__database__DB_TYPE = "postgres";
           FORGEJO__database__HOST = "${database}:5432";
           FORGEJO__database__NAME = "forgejo";
@@ -41,7 +44,7 @@ let
           FORGEJO__oauth2_client__ENABLE_AUTO_REGISTRATION = "true";
           FORGEJO__oauth2_client__ACCOUNT_LINKING = "login";
         };
-        volumes = [ "${f.data_directory}:/var/lib/gitea" "/etc/localtime:/etc/localtime:ro" ];
+        volumes = [ "${f.data_directory}:/var/lib/gitea" "/etc/localtime:/etc/localtime:ro" "${f.compose_directory}/custom:/custom:ro" ];
         ports = [ "${f.bind_address}:${toString f.http_port}:3000" "${f.bind_address}:${toString f.ssh_port}:2222" ];
         networks = [ "forgejo" ];
       };
@@ -54,5 +57,6 @@ in
   package = pkgs.runCommand "forgejo-compose" { } ''
     mkdir -p "$out"
     cp ${yaml.generate "docker-compose.yml" compose} "$out/docker-compose.yml"
+    cp -r ${./custom} "$out/custom"
   '';
 }

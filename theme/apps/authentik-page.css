@@ -1,0 +1,136 @@
+/* out: proxmox/vms/authentik/theme/page.css
+   asset: scene > proxmox/vms/authentik/theme/scene.svg
+   asset: glow > proxmox/vms/authentik/theme/glow.js
+   Loaded by authentik.css for the page itself: fonts, sky, and Authentik's own names for its colours,
+   which every component inherits. */
+@theme fonts;
+@theme tokens;
+@theme sky;
+
+html[data-theme] {
+  color-scheme: dark;
+  --ak-accent: var(--k-accent);
+  --ak-dark-foreground: var(--k-ink);
+  --ak-dark-background: var(--k-bg);
+  --ak-dark-background-light: var(--k-bg);
+  --ak-dark-background-lighter: var(--k-raised);
+  --ak-global--BackgroundColorContrast--100: var(--k-text);
+  --ak-global--BackgroundContrastFilter: none;
+  --ak-generic-sans-serif: var(--k-sans);
+  --ak-generic-display: var(--k-display);
+  --ak-generic-monospace: var(--k-mono);
+
+  --pf-global--FontWeight--semi-bold: 600;
+  --pf-global--FontWeight--bold: 600;
+  --pf-global--BorderRadius--sm: var(--k-radius);
+
+  --pf-global--BackgroundColor--100: var(--k-bg);
+  --pf-global--BackgroundColor--150: var(--k-bg);
+  --pf-global--BackgroundColor--200: var(--k-bg);
+  --pf-global--BackgroundColor--300: var(--k-raised);
+  --pf-global--BackgroundColor--400: var(--k-raised-2);
+  --pf-global--BackgroundColor--light-100: var(--k-bg);
+  --pf-global--BackgroundColor--light-200: var(--k-bg);
+  --pf-global--BackgroundColor--light-300: var(--k-raised);
+  --pf-global--BackgroundColor--dark-100: var(--k-bg);
+  --pf-global--BackgroundColor--dark-200: var(--k-bg);
+  --pf-global--BackgroundColor--dark-300: var(--k-raised);
+  --pf-global--BackgroundColor--dark-400: var(--k-raised-2);
+  --pf-global--BackgroundColor--dark-transparent-100: rgb(0 0 0 / 80%);
+
+  --pf-global--Color--100: var(--k-text);
+  --pf-global--Color--200: var(--k-muted);
+  --pf-global--Color--300: var(--k-muted);
+  --pf-global--Color--400: var(--k-faint);
+  --pf-global--Color--light-100: var(--k-text);
+  --pf-global--Color--light-200: var(--k-muted);
+  --pf-global--Color--light-300: var(--k-raised-2);
+  --pf-global--Color--dark-100: var(--k-text);
+  --pf-global--Color--dark-200: var(--k-muted);
+  --pf-global--icon--Color--light: var(--k-muted);
+  --pf-global--icon--Color--dark: var(--k-text);
+
+  --pf-global--BorderColor--100: var(--k-line);
+  --pf-global--BorderColor--200: var(--k-line-strong);
+  --pf-global--BorderColor--300: var(--k-line);
+  --pf-global--BorderColor--400: var(--k-line-strong);
+  --pf-global--BorderColor--dark-100: var(--k-line);
+  --pf-global--BorderColor--light-100: var(--k-line);
+
+  --pf-global--primary-color--100: var(--k-accent);
+  --pf-global--primary-color--200: var(--k-accent-hover);
+  --pf-global--primary-color--300: var(--k-accent);
+  --pf-global--primary-color--light-100: var(--k-accent);
+  --pf-global--primary-color--dark-100: var(--k-accent);
+  --pf-global--active-color--100: var(--k-accent);
+  --pf-global--active-color--200: var(--k-accent);
+  --pf-global--active-color--300: var(--k-accent);
+  --pf-global--active-color--400: var(--k-accent);
+  --pf-global--link--Color: var(--k-accent);
+  --pf-global--link--Color--hover: var(--k-accent-hover);
+  --pf-global--link--Color--visited: var(--k-accent);
+  --pf-global--link--Color--light: var(--k-accent);
+  --pf-global--link--Color--light--hover: var(--k-accent-hover);
+  --pf-global--link--Color--dark: var(--k-accent);
+  --pf-global--link--Color--dark--hover: var(--k-accent-hover);
+
+  --pf-global--default-color--100: var(--k-muted);
+  --pf-global--default-color--200: var(--k-text);
+  --pf-global--default-color--300: var(--k-text);
+  --pf-global--info-color--100: var(--k-info);
+  --pf-global--info-color--200: var(--k-info);
+  --pf-global--success-color--100: var(--k-ink);
+  --pf-global--success-color--200: var(--k-ink);
+  --pf-global--warning-color--100: var(--k-accent);
+  --pf-global--warning-color--200: var(--k-accent-hover);
+  --pf-global--danger-color--100: var(--k-danger-text);
+  --pf-global--danger-color--200: var(--k-danger-text);
+  --pf-global--disabled-color--100: var(--k-faint);
+  --pf-global--disabled-color--200: var(--k-raised-2);
+  --pf-global--disabled-color--300: var(--k-faint);
+  --pf-global--palette--black-100: var(--k-text);
+  --pf-global--palette--black-700: var(--k-line);
+  --pf-global--palette--black-900: var(--k-on-accent);
+
+  --pf-global--BoxShadow--sm: none;
+  --pf-global--BoxShadow--sm-top: none;
+  --pf-global--BoxShadow--sm-right: none;
+  --pf-global--BoxShadow--sm-bottom: none;
+  --pf-global--BoxShadow--sm-left: none;
+  --pf-global--BoxShadow--md: none;
+  --pf-global--BoxShadow--md-top: none;
+  --pf-global--BoxShadow--md-right: none;
+  --pf-global--BoxShadow--md-bottom: none;
+  --pf-global--BoxShadow--md-left: none;
+  --pf-global--BoxShadow--lg: none;
+  --pf-global--BoxShadow--lg-top: none;
+  --pf-global--BoxShadow--lg-right: none;
+  --pf-global--BoxShadow--lg-bottom: none;
+  --pf-global--BoxShadow--lg-left: none;
+  --pf-global--BoxShadow--xl: none;
+  --pf-global--BoxShadow--xl-bottom: none;
+}
+
+/* Authentik paints the page on body, which would cover the stars. */
+html[data-theme] body,
+html[data-theme] body:has(ak-flow-executor) { background: none; }
+
+/* The admin interface is for lists: no sky. */
+html:has(ak-interface-admin) { background-image: none; }
+html:has(ak-interface-admin)::before,
+html:has(ak-interface-admin)::after,
+body:has(ak-interface-admin)::before,
+body:has(ak-interface-admin)::after { content: none; }
+
+/* The links below the login card stand on the city. */
+[name="flow-links"] [part="list-item"] {
+  padding: 0 .75rem;
+  border-radius: var(--k-radius);
+  background: var(--k-bg);
+}
+[name="flow-links"] [part="list-item"]:only-child { grid-column: 1 / -1; }
+
+/* Flows with a frame (theme.nix): the frame lies behind the page, and the mouse has to reach it
+   wherever there is nothing to click. The grid itself is in authentik.css, where the card lives. */
+body:has(ak-flow-executor) { pointer-events: none; }
+ak-message-container, ak-flow-inspector, [name="flow-links"] { pointer-events: auto; }

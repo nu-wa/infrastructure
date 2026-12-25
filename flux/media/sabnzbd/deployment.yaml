@@ -54,7 +54,7 @@ spec:
               mountPath: /config
       containers:
         - name: sabnzbd
-          image: ghcr.io/hotio/sabnzbd:latest
+          image: ghcr.io/hotio/sabnzbd:release-5.2.0@sha256:bfa970283daac0a3a3aa9dd011ed836e87c97b138ccc880b4632fc9e56f84a2e
           imagePullPolicy: IfNotPresent
           securityContext:
             capabilities:
@@ -94,6 +94,13 @@ spec:
             - name: VPN_HEALTHCHECK_ENABLED
               value: "true"
           volumeMounts:
+            - name: theme
+              mountPath: /theme
+              readOnly: true
+            - name: theme
+              mountPath: /etc/cont-init.d/99-theme
+              subPath: hotio.sh
+              readOnly: true
             - name: config
               mountPath: /config
             - name: data
@@ -113,6 +120,10 @@ spec:
               subPath: wg0-pre.sh
               readOnly: true
       volumes:
+        - name: theme
+          configMap:
+            name: theme-sabnzbd
+            defaultMode: 0755
         - name: vpn-post
           configMap:
             name: vpn-post

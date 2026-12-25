@@ -13,3 +13,17 @@ resources:
   - ./log-gateway.yaml
   - ./web.yaml
   - ./dashboards
+
+configMapGenerator:
+  - name: theme-grafana
+    namespace: victoria-metrics
+    files:
+      - ./theme/grafana.css
+      - ./theme/glow.js
+    options:
+      annotations:
+        # Flux would otherwise replace ${...} in the script if variable substitution is ever enabled.
+        kustomize.toolkit.fluxcd.io/substitute: disabled
+
+configurations:
+  - ./helm-names.yaml

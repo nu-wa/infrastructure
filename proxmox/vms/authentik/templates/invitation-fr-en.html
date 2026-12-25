@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <meta name="color-scheme" content="dark">
+</head>
+<body style="margin:0;padding:0;background:#000000;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#000000" style="background:#000000;">
+    <tr><td align="center" style="padding:40px 16px;font-family:'Readex Pro',system-ui,Arial,sans-serif;color:#d6d6d6;font-size:15px;line-height:1.6;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#151515" style="max-width:480px;background:#151515;border:1px solid #2c2c2c;border-radius:6px;">
+        <tr><td style="padding:32px 28px 8px;">
+          <div style="color:#ffb732;font-size:22px;">&#10022;</div>
+          <h1 style="margin:8px 0 12px;color:#ffffff;font-family:'Alexandria',system-ui,Arial,sans-serif;font-size:24px;">Vous êtes invité·e</h1>
+          <p style="margin:0 0 20px;">Créez votre compte sur {{ host }} en cliquant sur le bouton ci-dessous.</p>
+          <hr style="border:0;border-top:1px solid #2c2c2c;margin:0 0 20px;">
+          <h2 lang="en" style="margin:0 0 12px;color:#ffffff;font-family:'Alexandria',system-ui,Arial,sans-serif;font-size:20px;">You're invited</h2>
+          <p lang="en" style="margin:0 0 24px;">Create your account on {{ host }} with the button below.</p>
+        </td></tr>
+        <tr><td align="center" style="padding:0 28px 24px;">
+          <a href="{{ url }}" style="display:inline-block;background:#ffb732;color:#000000;text-decoration:none;font-weight:bold;padding:12px 28px;border-radius:4px;">Accepter / Accept</a>
+        </td></tr>
+        <tr><td style="padding:0 28px 28px;color:#a3a3a3;font-size:12px;">
+          {% if expires %}<p style="margin:0 0 12px;">Valable jusqu'au / Valid until {{ expires|date:"d/m/Y H:i" }} (UTC).</p>{% endif %}
+          <p style="margin:0;word-break:break-all;">Si le bouton ne marche pas / If the button does not work:<br><a href="{{ url }}" style="color:#ffd48a;">{{ url }}</a></p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

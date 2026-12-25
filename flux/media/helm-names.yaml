@@ -1,0 +1,7 @@
+# Tells Kustomize where a HelmRelease names a generated ConfigMap, so that a changed file restarts the app.
+nameReference:
+  - kind: ConfigMap
+    version: v1
+    fieldSpecs:
+      - kind: HelmRelease
+        path: spec/values/volumes/configMap/name

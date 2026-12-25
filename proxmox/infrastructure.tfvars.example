@@ -264,6 +264,12 @@ authentik = {
   ldap_outpost_environment_file = "/var/lib/private/authentik-ldap.env"
   ldap_metrics_port             = 9302
   ldap_port                     = 3389
+  email = {
+    host     = "mail.example.com"
+    port     = 465
+    username = "authentik@example.com"
+    from     = "authentik@example.com"
+  }
 }
 
 harbor = {

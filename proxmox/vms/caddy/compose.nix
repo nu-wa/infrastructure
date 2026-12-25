@@ -6,6 +6,7 @@ let
   localTls = lab.local_tls_enabled or false;
   tlsDirective = if localTls then "tls internal" else "import ovh_tls";
   ldap = settings.access.ldap;
+  authentikTheme = import ../authentik/theme.nix { inherit pkgs; };
   ip = address: builtins.head (lib.splitString "/" address);
   # Only when sites and VMs share one domain can a site's name clash with a VM's.
   routeLabel = name:
@@ -150,6 +151,13 @@ let
 
     https://${settings.authentik.public_hostname} {
       ${tlsDirective}
+      # The light that follows the mouse on the login pages (vms/authentik/theme.nix) runs in this frame.
+      # "sandbox" gives it an origin of its own: its script cannot read the login page, cookies or the API.
+      handle ${authentikTheme.mouse} {
+        header Content-Type text/html
+        header Content-Security-Policy "sandbox allow-scripts; default-src 'none'; script-src https://${settings.authentik.public_hostname}/static/dist/theme/; frame-ancestors 'self'"
+        respond `<!doctype html><title>Sky</title><script src="${authentikTheme.address "glow.js"}"></script>`
+      }
       import authentik
     }
 

@@ -78,7 +78,12 @@ let
       proxy = service "nginx-photon" "nginx" {
         cap_add = [ "CHOWN" "SETGID" "SETUID" "NET_BIND_SERVICE" ];
         depends_on = [ "registry" "core" "portal" ];
-        volumes = [ (mount "${common}/nginx" "/etc/nginx") trust ];
+        volumes = [
+          (mount "${common}/nginx" "/etc/nginx")
+          # Harbor's place for own locations: harbor.http.*.conf. theme/build.py makes the other files.
+          (mount "${h.compose_directory}/theme" "/etc/nginx/conf.d:ro")
+          trust
+        ];
         ports = [ "${h.bind_address}:${toString h.http_port}:8080" ];
       };
       trivy-adapter = service "trivy-adapter-photon" "trivy-adapter" {
@@ -151,5 +156,6 @@ in
     mkdir -p "$out"
     cp ${yaml.generate "docker-compose.yml" compose} "$out/docker-compose.yml"
     cp ${yaml.generate "harbor.yml.template" harborConfig} "$out/harbor.yml.template"
+    cp -r ${./theme} "$out/theme"
   '';
 }

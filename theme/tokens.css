@@ -1,0 +1,30 @@
+/* The look of ksbh (crates/ksbh-ui), as names that every app's stylesheet maps to its own.
+   Text on the accent is always black. Amber means: interactive, current or lit. */
+:root {
+  --k-bg: #000;
+  --k-field: #101010;
+  --k-raised: #151515;
+  --k-raised-2: #1f1f1f;
+  --k-ink: #fff;
+  --k-text: #d6d6d6;
+  --k-muted: #a3a3a3;
+  --k-faint: #8c8c8c;
+  --k-line: #2c2c2c;
+  --k-line-field: #3a3a3a;
+  --k-line-strong: #5a5a5a;
+  --k-underline: #777;
+  --k-accent: #ffb732;
+  --k-accent-hover: #ffd48a;
+  --k-on-accent: #000;
+  --k-accent-soft: rgb(255 183 50 / 25%);
+  --k-danger: #e5281b;
+  --k-danger-text: #ff6b5e;
+  --k-info: #9db4ff;
+  --k-code: #c9d4ff;
+  --k-display: "Alexandria", system-ui, sans-serif;
+  --k-sans: "Readex Pro", system-ui, sans-serif;
+  --k-mono: "Spline Sans Mono", ui-monospace, monospace;
+  --k-radius: 4px;
+  --k-radius-frame: 6px;
+  --k-radius-tile: 8px;
+}

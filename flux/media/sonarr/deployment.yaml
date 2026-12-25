@@ -31,7 +31,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: sonarr
-          image: ghcr.io/hotio/sonarr:latest
+          image: ghcr.io/hotio/sonarr:release-4.0.20.3014@sha256:836963f1f8b5a707e827ccbe28eda8d9bd810aa828dc32138154daf2051f7992
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
@@ -56,11 +56,22 @@ spec:
             - name: WEBUI_PORTS
               value: "8989/tcp"
           volumeMounts:
+            - name: theme
+              mountPath: /theme
+              readOnly: true
+            - name: theme
+              mountPath: /etc/cont-init.d/99-theme
+              subPath: hotio.sh
+              readOnly: true
             - name: config
               mountPath: /config
             - name: data
               mountPath: /data
       volumes:
+        - name: theme
+          configMap:
+            name: theme-arr
+            defaultMode: 0755
         - name: config
           persistentVolumeClaim:
             claimName: sonarr-config

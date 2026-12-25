@@ -1,0 +1,139 @@
+/* out: flux/media/theme/seerr.css
+   asset: glow > flux/media/theme/glow.js
+
+   Seerr is written with Tailwind, whose class names say the colour: [class~="bg-gray-800"]. Those keep
+   working in a new version; what a new version adds in other colours would show up in blue or purple.
+   The sky fills the pages without a menu (sign-in, first setup). With a menu there are only stars, and
+   whatever carries text is black. */
+@theme tokens;
+@theme fonts;
+@theme sky;
+
+html { min-height: 100%; color-scheme: dark; scrollbar-color: var(--k-line-field) #000 !important; }
+html::-webkit-scrollbar-track { background: #000 !important; }
+html body { background: none; color: var(--k-text); font-family: var(--k-sans); }
+body:has(.sidebar)::before, body:has(.sidebar)::after, html:has(.sidebar)::after { display: none; }
+html:has(.sidebar) { background-image: linear-gradient(rgb(0 0 0 / 45%) 0 0), theme-url(stars); }
+/* Always the same stars here: changing the picture costs four times as much as fading it. */
+html:has(.sidebar)::before { opacity: .6; }
+
+/* Text */
+
+html :is(h1, h2, h3, .heading, .slider-title, .media-title, .text-overseerr) {
+  color: var(--k-ink);
+  font-family: var(--k-display);
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+html .text-overseerr { background: none; }
+html .media-title .media-attributes, html .media-year { font-family: var(--k-sans); font-weight: 400; letter-spacing: 0; }
+html :is(code, pre, kbd) { font-family: var(--k-mono); }
+html code { background-color: var(--k-raised); }
+html :is([class~="text-gray-100"], [class~="text-gray-200"], [class~="text-gray-300"]) { color: var(--k-text); }
+html :is([class~="text-gray-400"], .description, .tagline, .media-overview p, .media-fact-value, label, .group-label) { color: var(--k-muted); }
+html :is([class~="text-gray-500"], [class~="text-gray-600"], .label-tip) { color: var(--k-faint); }
+html :is([class*="text-indigo-"], [class*="text-purple-"], [class*="text-blue-"]):not([class*="bg-"]) { color: var(--k-accent); }
+html a:is([class*="text-indigo-"], [class*="text-purple-"]):hover { color: var(--k-accent-hover); }
+::selection { background: var(--k-accent); color: #000; }
+
+/* Surfaces */
+
+html :is([class~="bg-gray-900"], [class~="bg-gray-900/90"], [class~="bg-gray-900/80"]) { background-color: #000; }
+html :is([class~="bg-gray-800"], [class~="bg-gray-800/90"], [class~="bg-gray-800/80"], [class~="bg-gray-800/75"], [class~="bg-gray-800/50"], [class~="bg-gray-800/30"]) { background-color: var(--k-field); }
+html :is([class~="bg-gray-700"], [class~="bg-gray-600"], [class~="bg-gray-500"], [class~="bg-gray-700/80"], [class~="bg-gray-700/90"]) { background-color: var(--k-raised-2); }
+html :is([class*="hover:bg-gray-"]:hover, [class*="focus:bg-gray-"]:focus) { background-color: var(--k-raised-2); }
+html :is([class~="border-gray-800"], [class~="border-gray-700"], [class~="border-gray-600"], [class~="border-gray-500"],
+  [class*="divide-gray-"] > *, .media-facts, .media-fact, .media-ratings, .actions) { border-color: var(--k-line); }
+html [class*="ring-gray-"] { --tw-ring-color: var(--k-line-field); }
+html [class*="shadow"] { --tw-shadow: 0 0 #0000; --tw-shadow-colored: 0 0 #0000; }
+html .media-facts { background-color: #000; }
+/* Behind dialogs */
+html [class~="!bg-gray-800"] { background-color: var(--k-field) !important; }
+html .fixed[class~="bg-gray-800/70"] { background-color: rgb(0 0 0 / 80%); }
+/* The shade over a film's own picture. Seerr writes it in the page, in its blue. */
+html :is([style*="gradient(180deg"], [style*="gradient(rgba(17, 24, 39"], [style*="gradient(rgba(31, 41, 55"]) { background-image: linear-gradient(180deg, rgb(0 0 0 / 47%), #000) !important; }
+html [style*="gradient(135deg"] { background-image: linear-gradient(135deg, rgb(0 0 0 / 47%), #000 75%) !important; }
+html [style*="gradient(90deg"] { background-image: linear-gradient(90deg, rgb(16 16 16 / 47%), var(--k-field)) !important; }
+/* The gradient at the top of every page */
+html [class~="from-gray-900"] { --tw-gradient-from: #000; --tw-gradient-to: rgb(0 0 0 / 0); --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to); }
+html #__next [class*="bg-gradient-to-bl"], html #__next [class*="bg-gradient-to-bl"] > div { background: none; }
+#__next > [class~="bg-gray-900"] { background: none; }
+
+/* The menu: black where it has text, stars below */
+html .sidebar { background: none; border-color: var(--k-line); }
+html .sidebar nav a, html .sidebar span:has(> a) { background: #000; }
+html .sidebar nav a { color: var(--k-text); }
+html nav a:hover { background: var(--k-raised); }
+html nav a[class*="from-indigo-"] { background: var(--k-raised); color: var(--k-accent); box-shadow: inset 3px 0 var(--k-accent); }
+
+/* Pages of posters show the stars between them; all others are black. */
+main:not(:has(.cards-vertical, .slider-header)) { background: #000; }
+/* A film's page is taller than its box, and its picture ends 100px below the top of this block. */
+html .media-overview { margin-inline: -1rem; padding-inline: 1rem; background: linear-gradient(rgb(0 0 0 / 0), #000 6rem); }
+html main div:has(> .text-overseerr, > div > .text-overseerr):not(.media-page *) { background: #000; }
+/* A little beyond the words, so that no star looks like a full stop */
+html .slider-title { background: #000; box-shadow: 0 0 0 .4em #000; }
+
+/* Buttons */
+
+html :is(button, a[class~="border"]):is([class~="bg-indigo-600"], [class~="bg-indigo-600/80"], [class~="bg-green-500/80"]):not(.rounded-full),
+html button.input-action {
+  background-color: var(--k-accent);
+  border-color: var(--k-accent);
+  color: #000;
+}
+html :is(button, a):is([class~="bg-indigo-600"], [class~="bg-indigo-600/80"], [class~="bg-green-500/80"]):not(.rounded-full):hover,
+html button.input-action:hover {
+  background-color: var(--k-accent-hover);
+  border-color: var(--k-accent-hover);
+}
+html button[class*="bg-yellow-"] { background-color: #000; border-color: var(--k-accent); color: var(--k-accent); }
+html button[class*="bg-yellow-"]:hover { background-color: var(--k-accent); color: #000; }
+html button[class*="bg-red-"] { background-color: #000; border-color: var(--k-danger); color: var(--k-danger-text); }
+html button[class*="bg-red-"]:hover { background-color: var(--k-danger); color: #000; }
+html :is(button, a):focus-visible { outline: 2px solid var(--k-accent) !important; outline-offset: 3px; }
+
+/* Badges: black, so that their colour is readable as text */
+
+html :is(span, a, div)[class~="rounded-full"]:is([class*="bg-indigo-"], [class*="bg-blue-"], [class*="bg-purple-"], [class*="bg-green-"], [class*="bg-yellow-"], [class*="bg-red-"]) {
+  background: #000;
+  border-color: var(--badge, var(--k-info));
+  color: var(--badge, var(--k-info)) !important;
+}
+html [class~="rounded-full"][class*="bg-green-"] { --badge: #5fc873; }
+html [class~="rounded-full"][class*="bg-yellow-"] { --badge: var(--k-accent); }
+html [class~="rounded-full"][class*="bg-red-"] { --badge: var(--k-danger-text); }
+html [class~="rounded-full"]:is([class*="bg-blue-6"], [class*="bg-purple-6"]) { --badge: var(--k-text); border-color: var(--k-line-strong); }
+html [class~="rounded-full"][class*="bg-"] > :is(div, span) { color: inherit; }
+/* How many requests wait */
+html span[class~="rounded-full"][class*="bg-"][class*="from-indigo-"] { background: var(--k-accent); border-color: var(--k-accent); color: #000 !important; }
+html [class~="bg-indigo-400/20"] { background-color: var(--k-field); border-color: var(--k-info); }
+
+/* Fields */
+
+html :is(input[type="text"], input[type="password"], input[type="email"], input[type="number"], input:not([type]), select, textarea, .protocol),
+html :is(.react-select-container, .react-select-container-dark):not(#a) .react-select__control,
+html input[class~="!bg-gray-700/80"] {
+  background-color: var(--k-field);
+  border-color: var(--k-line-strong);
+  color: var(--k-ink);
+}
+html input[class~="!bg-gray-700/80"] { background-color: var(--k-field) !important; }
+html :is(input, select, textarea):focus { border-color: var(--k-accent); --tw-ring-color: var(--k-accent); }
+html .react-select__control--is-focused { border-color: var(--k-accent) !important; }
+html .react-select__placeholder { color: var(--k-muted) !important; }
+html .react-select-container .react-select__menu { background-color: var(--k-field); border: 1px solid var(--k-line-field); }
+html .react-select-container .react-select__option--is-focused { background-color: var(--k-raised-2); }
+html .react-select-container .react-select__multi-value { background-color: var(--k-raised-2); border-color: var(--k-line-strong); }
+html input[type="checkbox"] { background-color: var(--k-field); border-color: var(--k-line-strong); color: var(--k-accent); }
+html input[type="checkbox"]:checked { background-color: var(--k-accent); }
+html input[type="range"]::-webkit-slider-thumb { background-color: var(--k-accent); }
+html input[type="range"]::-moz-range-thumb { background-color: var(--k-accent); }
+html [class~="bg-indigo-500"]:not(button, a, span) { background-color: var(--k-accent); }
+
+/* Signing in */
+html .min-h-screen { background: none; }
+html .min-h-screen > div:not([class]) { display: none; }
+html .min-h-screen [class~="bg-gray-800/50"] { background: #000; border: 1px solid var(--k-line); border-radius: var(--k-radius-frame); }
+/* A title on the sky itself */
+html .min-h-screen h2:not([class*="bg-gray-"] *) { width: fit-content; margin-inline: auto; padding: 0 .5em; background: #000; }

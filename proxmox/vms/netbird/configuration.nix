@@ -26,6 +26,15 @@ let
       store.engine = "sqlite";
     };
   };
+  # The look (theme/README.md), added on the way to the browser: the image stays as it is. These lines join
+  # the image's own "http" block, so nothing here repeats its configuration. The light that follows the
+  # mouse is only for pages with the sky: on the others it would draw unseen.
+  theme = pkgs.writeText "theme.conf" ''
+    map $request_uri $glow {
+      ~^/(error|install|invite|setup|nb-auth\?error=) '<script defer src="/theme/glow.js"></script>';
+    }
+    sub_filter '</head>' '<link rel="stylesheet" href="/theme/netbird.css">$glow</head>';
+  '';
 in {
   imports = [ ../../nix/image.nix (import ../../nix/access.nix { role = "netbird"; }) ];
   networking.hostName = n.name;
@@ -64,6 +73,7 @@ in {
     containers.netbird-dashboard = {
       image = n.dashboard_image;
       ports = [ "${ip n.address}:${toString n.dashboard_port}:80" ];
+      volumes = [ "${theme}:/etc/nginx/http.d/theme.conf:ro" "${./theme}:/usr/share/nginx/html/theme:ro" ];
       environment = {
         NETBIRD_MGMT_API_ENDPOINT = "https://${n.hostname}";
         NETBIRD_MGMT_GRPC_API_ENDPOINT = "https://${n.hostname}";

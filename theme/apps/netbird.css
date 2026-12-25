@@ -1,0 +1,130 @@
+/* out: proxmox/vms/netbird/theme/netbird.css
+   asset: glow > proxmox/vms/netbird/theme/glow.js
+   asset: font Alexandria-ExtraBold > proxmox/vms/netbird/theme/Alexandria-ExtraBold.woff2
+   asset: font ReadexPro-Regular > proxmox/vms/netbird/theme/ReadexPro-Regular.woff2
+   asset: font ReadexPro-SemiBold > proxmox/vms/netbird/theme/ReadexPro-SemiBold.woff2
+   asset: font SplineSansMono-Regular > proxmox/vms/netbird/theme/SplineSansMono-Regular.woff2
+   The dashboard loads this after its own stylesheets (vms/netbird/configuration.nix). They are Tailwind in
+   layers: any rule here is stronger, and most of the look is Tailwind's own names for the colours.
+   The dashboard allows fonts from its own address only, not inside a stylesheet. */
+@font-face { font-family: "Alexandria"; font-weight: 800; font-display: swap; src: url("Alexandria-ExtraBold.woff2") format("woff2"); }
+@font-face { font-family: "Readex Pro"; font-weight: 400; font-display: swap; src: url("ReadexPro-Regular.woff2") format("woff2"); }
+@font-face { font-family: "Readex Pro"; font-weight: 600 700; font-display: swap; src: url("ReadexPro-SemiBold.woff2") format("woff2"); }
+@font-face { font-family: "Spline Sans Mono"; font-weight: 400; font-display: swap; src: url("SplineSansMono-Regular.woff2") format("woff2"); }
+@theme tokens;
+@theme sky;
+
+:root {
+  --font-sans: var(--k-sans);
+  --font-mono: var(--k-mono);
+  --font-weight-light: 400;
+  --font-weight-medium: 600;
+  --tracking-wide: 0;
+  --tracking-wider: 0;
+  --radius-md: var(--k-radius);
+  --radius-lg: var(--k-radius-frame);
+  --radius-xl: var(--k-radius-tile);
+
+  /* Surfaces */
+  --color-nb-gray: #000;
+  --color-nb-gray-960: #000;
+  --color-nb-gray-950: #000;
+  --color-nb-gray-940: #0b0b0b;
+  --color-nb-gray-935: #101010;
+  --color-nb-gray-930: #101010;
+  --color-nb-gray-925: #151515;
+  --color-nb-gray-920: #151515;
+  --color-nb-gray-910: #1f1f1f;
+  --color-nb-gray-900: #242424;
+  /* Rules, and surfaces under the mouse */
+  --color-nb-gray-850: #2c2c2c;
+  --color-nb-gray-800: #333;
+  --color-nb-gray-700: #5a5a5a;
+  --color-nb-gray-600: #767676;
+  --color-zinc-700: #4a4a4a;
+  --color-zinc-800: #1f1f1f;
+  --color-neutral-950: #000;
+  --color-neutral-900: #151515;
+  --color-neutral-800: #1f1f1f;
+  --color-gray-900: #101010;
+  --color-gray-800: #1f1f1f;
+  --color-gray-700: #2c2c2c;
+  /* Text */
+  --color-nb-gray-500: #8c8c8c;
+  --color-nb-gray-400: #a3a3a3;
+  --color-nb-gray-350: #a3a3a3;
+  --color-nb-gray-300: #b5b5b5;
+  --color-nb-gray-250: #c4c4c4;
+  --color-nb-gray-200: #d6d6d6;
+  --color-nb-gray-100: #fff;
+  --color-nb-gray-50: #fff;
+  --color-gray-400: #a3a3a3;
+  --color-gray-300: #d6d6d6;
+  --color-gray-100: #fff;
+  --color-neutral-500: #8c8c8c;
+  --color-neutral-400: #b5b5b5;
+  --color-neutral-300: #d6d6d6;
+  /* Interactive or current */
+  --color-netbird: #ffb732;
+  --color-netbird-100: #fff1d6;
+  --color-netbird-150: #ffe7bd;
+  --color-netbird-200: #ffd48a;
+  --color-netbird-300: #ffd48a;
+  --color-netbird-400: #ffb732;
+  --color-netbird-500: #ffb732;
+  --color-netbird-600: #ffb732;
+  --color-netbird-900: #66460f;
+  --color-netbird-950: #241805;
+  /* Failed, told and done */
+  --color-red-400: #ff6b5e;
+  --color-red-500: #ff6b5e;
+  --color-red-600: #c92115;
+  --color-sky-300: #c9d4ff;
+  --color-sky-400: #9db4ff;
+  --color-sky-500: #6f86d6;
+  --color-sky-800: #26325e;
+  --color-sky-900: #18203c;
+  --color-sky-950: #0f1428;
+  --color-green-400: #5cc8a7;
+  --color-green-500: #3fa888;
+}
+
+html.dark body { font-family: var(--k-sans); color: var(--k-text); }
+h1, h2, [role="dialog"] h2 { font-family: var(--k-display); font-weight: 800; letter-spacing: -.02em; }
+h2:is(.text-sm, .text-xs, .text-base) { font-family: inherit; font-weight: 600; letter-spacing: 0; }
+
+/* Flat. */
+*, ::before, ::after { --tw-shadow: 0 0 #0000 !important; }
+[class*="backdrop-blur"] { backdrop-filter: none; }
+
+/* Edges one can see: 3 to 1 on black. */
+input:not([class*="border-0"], [class*="border-b-0"]), [role="checkbox"][data-state="unchecked"] { border-color: var(--k-line-strong); }
+input[class~="dark:bg-nb-gray-900"] { background: var(--k-field); }
+th { background: var(--k-field) !important; }
+
+/* Text on amber is black. */
+:is([class~="bg-netbird"], [class~="dark:bg-netbird"], [class~="enabled:bg-netbird"]:enabled),
+[role="checkbox"]:is([data-state="checked"], [data-state="indeterminate"]) { color: #000 !important; }
+[role="switch"][data-state="checked"] > span { background: #000; }
+[class~="enabled:bg-netbird"]:enabled:hover, a[class~="bg-netbird"]:hover { background: var(--k-accent-hover); }
+:focus-visible:not([role="menu"], [role="dialog"], [role="listbox"], [tabindex="-1"]) { outline: 2px solid var(--k-accent) !important; outline-offset: 3px; }
+
+/* The full sky is for pages without the menu. */
+html:has([class~="group/navigation"]) {
+  background-image: none;
+  &::before, &::after, body::before, body::after { content: none; }
+}
+/* The map of the network has room for the stars, standing still. */
+html .react-flow { background: #000 theme-url(stars) 50% 0 / 1200px auto; }
+.react-flow__background { display: none; }
+
+/* What these pages say sits in a black card. */
+body > :is(.h-screen, .min-h-screen) { background: none; }
+body > .h-screen.flex-col[class*="max-w-"], body > .min-h-screen > [class*="max-w-"] {
+  height: fit-content;
+  padding: 2.4rem 2rem;
+  border: 1px solid var(--k-line);
+  border-radius: var(--k-radius-tile);
+  background: #000;
+}
+body > .h-screen.flex-col[class*="max-w-"] { position: fixed; inset: 0; width: calc(100% - 2rem); margin: auto; }

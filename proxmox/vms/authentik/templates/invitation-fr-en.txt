@@ -1,0 +1,7 @@
+Vous êtes invité·e. Créez votre compte sur {{ host }} avec ce lien :
+You're invited. Create your account on {{ host }} with this link:
+
+{{ url }}
+{% if expires %}
+Valable jusqu'au / Valid until {{ expires|date:"d/m/Y H:i" }} (UTC).
+{% endif %}

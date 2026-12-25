@@ -88,6 +88,9 @@ spec:
           - -euc
           - |
             umask 077
+            # What branding.xml is mounted on. Left to the mount, both would belong to root.
+            mkdir -p /config/config
+            touch /config/config/branding.xml
             plugins=/config/plugins
             # Version 22 is the newest for Jellyfin 10.11.8; Jellyfin updates it by itself later.
             if ! ls -d "$plugins/LDAP Authentication_"* >/dev/null 2>&1; then
@@ -140,9 +143,21 @@ spec:
     volumes:
       - name: transcode
         emptyDir: {}
+      - name: look
+        configMap:
+          name: jellyfin-look
     volumeMounts:
       - name: transcode
         mountPath: /transcode
+      # The look: theme/apps/jellyfin.css. To remove it, take out these two mounts.
+      - name: look
+        mountPath: /config/config/branding.xml
+        subPath: branding.xml
+        readOnly: true
+      - name: look
+        mountPath: /jellyfin/jellyfin-web/ksbh.css
+        subPath: ksbh.css
+        readOnly: true
     persistence:
       config:
         enabled: true

@@ -1,0 +1,188 @@
+/* out: flux/media/theme/sabnzbd.css
+   asset: glow > flux/media/theme/glow.js
+   SABnzbd: the queue (Glitter), the settings (Config), the login page and the wizard. They share the
+   names of the --clr-* variables. The look is the same whatever "Web Interface Theme" says. */
+@theme tokens;
+@theme fonts;
+@theme apps/_night.css;
+
+:root, html[data-color-scheme] {
+  color-scheme: dark;
+  --radius-sm: var(--k-radius);
+  --radius-md: var(--k-radius);
+  --radius-lg: var(--k-radius-frame);
+  --clr-page-bg: transparent;
+  --clr-surface: var(--k-bg);
+  --clr-surface-alt: var(--k-bg);
+  --clr-surface-hover: var(--k-raised);
+  --clr-border: var(--k-line);
+  --clr-border-subtle: var(--k-line);
+  --clr-text: var(--k-text);
+  --clr-text-muted: var(--k-muted);
+  --clr-error: var(--k-danger-text);
+  --clr-link: var(--k-ink);
+  --clr-input-bg: var(--k-field);
+  --clr-input-border: var(--k-line-strong);
+  --clr-toggle-active: var(--k-accent);
+  --clr-toggle-inactive: var(--k-line-strong);
+  --clr-dropdown-bg: var(--k-field);
+  --clr-modal-bg: var(--k-bg);
+  --clr-modal-header-bg: var(--k-bg);
+  --clr-table-bg: var(--k-bg);
+  --clr-table-row-alt: var(--k-bg);
+  --clr-progress-track: var(--k-raised-2);
+}
+
+/* The city at the bottom, behind the boxes. */
+body::before, body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background: theme-url(city) 74% 100% / max(100%, 1200px) auto no-repeat;
+}
+body::after {
+  z-index: -1;
+  background-image: theme-url(windows);
+}
+
+/* The app's dark rules are written with this attribute too. */
+html[data-color-scheme] {
+  /* Text */
+  & body, .tooltip, .popover { font-family: var(--k-sans); }
+  input, select, textarea, button, .btn { font-family: inherit; }
+  code, pre { font-family: var(--k-mono); }
+  h1, h2, h3, legend, .modal-title {
+    color: var(--k-ink) !important;
+    font-family: var(--k-display);
+    font-weight: 800;
+    letter-spacing: -.02em;
+  }
+  & ::selection { background: var(--k-accent); color: #000; }
+  & ::placeholder { color: var(--k-muted) !important; opacity: 1 !important; }
+  /* Black in the app's light variant. */
+  a, a:hover, a:focus, a:active, .hover-button.glyphicon { color: var(--k-text); }
+  .hover-button { opacity: .7; }
+  .hover-button:hover { opacity: 1; }
+  a:not(.btn, nav a):is([href^="http"], .col1 a, .desc a) { color: var(--k-ink); text-decoration: underline; text-decoration-color: var(--k-underline); text-underline-offset: 3px; }
+  a:not(.btn, nav a):is([href^="http"], .col1 a, .desc a):hover { color: var(--k-accent); }
+  & :focus-visible { outline: 2px solid var(--k-accent) !important; outline-offset: 3px; }
+  .btn:focus, .form-control:focus, input:focus, select:focus, textarea:focus, button:focus {
+    border-color: var(--k-accent) !important;
+    box-shadow: none !important;
+  }
+
+  /* Boxes. The black edge keeps the city out of the gaps between them. */
+  .main-notification-box, #addFeed, #addFeedContent, #inner, .account-wall,
+  .dropdown-menu, .modal-content, .navbar-default, .navbar.main-navbar, .btn, .form-control, input, select, textarea {
+    box-shadow: none !important;
+  }
+  .queue, .history, .queue-messages, .section { box-shadow: 0 0 0 6px #000 !important; }
+  .dropdown-menu, .modal-content { border: 1px solid var(--k-line-field); }
+  .modal-backdrop { background-color: #000 !important; }
+  .modal-header { background: var(--k-bg); border-bottom: 1px solid var(--k-line); }
+  .modal-footer, hr, legend { border-color: var(--k-line); }
+  .modal-header .close { opacity: 1; color: var(--k-muted); }
+  .modal-header .close:hover { color: var(--k-ink); }
+  #modal-help table td { background: none; }
+  #modal_qr .modal-body { background: #fff; }
+  .dropdown-menu > li > a:hover, .dropdown-menu > li > a:focus, .dropdown-menu > li > form > button:hover,
+  .typeahead.dropdown-menu > .active > a, .typeahead.dropdown-menu > .active > a:hover { background: var(--k-raised-2); color: var(--k-ink); }
+  .dropdown-menu .divider { background: var(--k-line-field); }
+  .tooltip-inner { background: var(--k-raised-2) !important; color: var(--k-ink) !important; }
+  .tooltip.bottom .tooltip-arrow { border-bottom-color: var(--k-raised-2) !important; }
+  .tooltip.top .tooltip-arrow { border-top-color: var(--k-raised-2) !important; }
+  .tooltip.left .tooltip-arrow { border-left-color: var(--k-raised-2) !important; }
+  .tooltip.right .tooltip-arrow { border-right-color: var(--k-raised-2) !important; }
+
+  /* Buttons */
+  .btn, input[type="submit"], input[type="button"] {
+    background: var(--k-bg) !important;
+    border-color: var(--k-line-strong) !important;
+    color: var(--k-ink) !important;
+    font-weight: 600;
+  }
+  .btn:hover, input[type="submit"]:hover, input[type="button"]:hover { background: var(--k-raised-2) !important; border-color: var(--k-muted) !important; }
+  /* What a page is for: save, add, log in, pause. */
+  .btn.saveButton, .btn.addNewServer, .btn.testServer, .form-signin .btn, .modal-footer .btn-default, #addServerButton,
+  .main-navbar .navbar-header .btn, #inner .btn-default, .col1 .btn-default:not(.fileBrowser, .clearBtn) {
+    border-color: var(--k-accent) !important;
+    color: var(--k-accent) !important;
+  }
+  .btn.saveButton:hover, .btn.addNewServer:hover, .btn.testServer:hover, .form-signin .btn:hover, .modal-footer .btn-default:hover, #addServerButton:hover,
+  .main-navbar .navbar-header .btn:hover, #inner .btn-default:hover, .col1 .btn-default:not(.fileBrowser, .clearBtn):hover {
+    background: var(--k-accent) !important;
+    color: #000 !important;
+  }
+  .btn-danger { border-color: var(--k-danger-text) !important; color: var(--k-danger-text) !important; }
+  .btn-danger:hover { background: var(--k-danger) !important; color: #fff !important; }
+  .btn[disabled], .btn.disabled { opacity: .5; }
+
+  /* Fields */
+  .form-signin input { border-color: var(--k-line-strong) !important; }
+  input[disabled], select[disabled], .form-control[disabled], .readonly { background-color: var(--k-bg) !important; color: var(--k-muted) !important; opacity: 1; }
+  .disabled, .disabled input { color: var(--k-faint) !important; }
+  .example { background: none; }
+
+  /* Lists */
+  tr:hover > td { background-color: var(--k-raised) !important; }
+  #modal-help tr:hover > td, .Categories tr:hover > td { background-color: transparent !important; }
+  .table thead, .table-server-connections thead, .table-sessions thead { background: none !important; }
+  .table :is(td, th) { border-color: var(--k-line) !important; }
+  #modal-item-files .item-files-table td { border-bottom: 0 !important; }
+  .progress { box-shadow: none !important; }
+  /* The bar is a line below its text, so that the text is readable on it. */
+  .progress .progress-bar { box-sizing: border-box; padding-top: 20px; background-clip: content-box; }
+  .progress .progress-bar strong { position: absolute; top: 0; left: 0; }
+  .item-files-table .progress .progress-bar input { position: absolute; top: 0; }
+  .item-files-table .progress .progress-bar strong { left: 16px; }
+  .progress .progress-bar-info { background-color: var(--k-accent); }
+  .progress > span, .progress strong, .progress i, .progress .fileDetails, #modal-item-files .progress small { color: var(--k-text) !important; }
+  .label { border-radius: var(--k-radius); font-weight: 600; }
+  .label-info, .history-queue-swicher .badge-info { background-color: var(--k-info) !important; color: #000 !important; }
+  .label-warning { background-color: var(--k-accent) !important; color: #000 !important; }
+  .label-success { background-color: #6fcf7c !important; color: #000 !important; }
+  .label-danger, .history-queue-swicher .badge-warning { background-color: var(--k-danger) !important; color: #fff !important; }
+  .nav-tabs > li > a, .nav-tabs > li > a:hover, .nav-tabs > li > a:focus {
+    background: none !important;
+    border: 0 !important;
+    border-bottom: 2px solid transparent !important;
+    box-shadow: none !important;
+    color: var(--k-muted) !important;
+    opacity: 1;
+  }
+  .nav-tabs > li > a:hover { color: var(--k-ink) !important; }
+  .nav-tabs > li.active > a, .nav-tabs > li.active > a:hover, .nav-tabs > li.active > a:focus { border-bottom-color: var(--k-accent) !important; color: var(--k-accent) !important; }
+
+  /* The bar at the top */
+  nav { background: var(--k-bg) !important; }
+  nav.main-navbar { border: 1px solid var(--k-line); }
+  .main-navbar .navbar-nav > li > a { opacity: 1; }
+  .main-navbar .navbar-nav > li > a:hover { color: var(--k-accent) !important; }
+  .navbar-default { border-bottom: 1px solid var(--k-line); }
+  .navbar-default .navbar-nav > li > a { color: var(--k-muted); }
+  .navbar-default .navbar-nav > li > a:hover { background: none !important; color: var(--k-ink); }
+  .navbar-default .navbar-nav > li > a.active { background: none !important; box-shadow: inset 0 -2px var(--k-accent); color: var(--k-accent) !important; }
+  .navbar-logo:hover { background: none !important; }
+  .ui-slider { background: var(--k-line-strong); }
+  .ui-slider .ui-slider-range { background: var(--k-accent); }
+  .ui-slider .ui-slider-handle { background: var(--k-ink); border-color: var(--k-ink); }
+  .max-speed-input-clear, .max-speed-input-clear:hover { color: var(--k-ink); }
+
+  /* Settings */
+  .col2 h3, .col2.item-disabled h3 { background: none; }
+  .section.alt, .item-disabled { background: var(--k-bg); }
+  .col2 h3 a, a.main-helplink, .path, .time, .favicon, .activeRSS a, .Servers .server-frame a, .Servers .ct-label { color: var(--k-text) !important; }
+  .field-pair { border-color: var(--k-line); }
+  .bar-button { background: none; border-color: var(--k-line-field) !important; }
+  .desc, .desc-check { color: var(--k-muted); font-style: normal; }
+  .darkred { color: var(--k-danger-text); }
+  .host-warning { color: var(--k-accent); }
+  .Key, .Key tr, .Config .table, .Sorting .pattern-table { border-color: var(--k-line); }
+  .Key th { background: var(--k-raised); }
+  .default, .quoteBlock, .language:hover, .Categories form tr { background: none !important; border-color: var(--k-line); }
+  .feed-stats span { border: 1px solid var(--k-line); }
+  .main-restarting { background: var(--k-bg); color: var(--k-ink); }
+  .Servers .ct-series-a :is(.ct-line, .ct-point) { stroke: var(--k-accent); }
+}

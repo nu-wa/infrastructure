@@ -61,6 +61,11 @@ spec:
         auth:
           # Roles are read at sign-in, so a changed group applies within a day.
           login_maximum_lifetime_duration: 1d
+        # The look: theme/apps/grafana.css turns this theme of Grafana, dark with amber, black.
+        users:
+          default_theme: gildedgrove
+        feature_toggles:
+          enable: grafanaconThemes
         # Accounts come from Authentik. The local admin still works: /login?disableAutoLogin=true
         auth.generic_oauth:
           enabled: true
@@ -103,6 +108,42 @@ spec:
       plugins:
         - victoriametrics-metrics-datasource
         - victoriametrics-logs-datasource
+      # Grafana has no setting for a stylesheet. This links ours in a copy of its page, which is mounted over the
+      # original. To remove the look, take out the next three and the two settings above that name it.
+      extraInitContainers:
+        - name: look
+          image: "{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command:
+            - /bin/sh
+            - -c
+            # The light that follows the mouse is for the login page only. "public" has the files, with a
+            # checksum so that browsers fetch changed ones.
+            - |
+              cp -r /usr/share/grafana/public/views/. /views
+              v=$(cat /look/* | sha256sum | cut -c1-12)
+              link="<link rel=\"stylesheet\" href=\"public/look/grafana.css?$v\" />"
+              glow="[[ if not .User.IsSignedIn ]]<script defer src=\"public/look/glow.js?$v\"></script>[[ end ]]"
+              sed "s|</head>|$link$glow&|" /views/index.html > /views/index.new &&
+                grep -q "$v" /views/index.new && mv /views/index.new /views/index.html ||
+                echo "theme: the page is not what it was, Grafana keeps its own look"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: look
+              mountPath: /look
+            - name: views
+              mountPath: /views
+      extraEmptyDirMounts:
+        - name: views
+          mountPath: /usr/share/grafana/public/views
+      extraConfigmapMounts:
+        - name: look
+          mountPath: /usr/share/grafana/public/look
+          configMap: theme-grafana
+          readOnly: true
     vmsingle:
       enabled: true
       service:

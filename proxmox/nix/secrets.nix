@@ -37,6 +37,8 @@ let
       step_ca_password = at settings.identity.ssh.password_file;
       # Password of the built-in `akadmin`, read only when the database is first set up.
       bootstrap_env = { mode = "0400"; };
+    } // lib.optionalAttrs ((settings.authentik.email or null) != null) {
+      authentik-smtp-password = authentikOwned "authentik_smtp_password";
     };
     netbird.netbird_env = at settings.netbird.environment_file;
     caddy = lib.optionalAttrs (!localTls) { ovh_env = at "${settings.caddy.compose_directory}/.env.ovh"; };

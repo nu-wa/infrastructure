@@ -1,0 +1,305 @@
+/* out: flux/media/theme/jellyfin.css
+
+   Served as /web/ksbh.css, which branding.xml of flux/media/jellyfin imports. The dashboard does not load it.
+   The televisions load it too, with browsers from 2018 on: no nesting, inset, gap, :is() or color-mix(), and
+   newer selectors stay in rules of their own, because a browser drops the whole rule for one it does not know.
+   Names of classes: src/themes and src/components of jellyfin-web 10.11 and 12. */
+@theme tokens;
+@theme fonts;
+
+:root {
+  --sky-stars: theme-url(stars);
+  --sky-1: theme-url(stars-1);
+  --sky-2: theme-url(stars-2);
+  --sky-city: theme-url(city);
+  --sky-windows: theme-url(windows);
+  /* The client's own fonts, for titles in the writing systems that ksbh's fonts do not have. */
+  --own-fonts: "Noto Sans", "Noto Sans HK", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC", "Noto Sans TC", sans-serif;
+}
+html[data-theme] {
+  --jf-palette-primary-main: #ffb732;
+  --jf-palette-primary-light: #ffd48a;
+  --jf-palette-primary-dark: #ffd48a;
+  --jf-palette-primary-contrastText: #000;
+  --jf-palette-primary-mainChannel: 255 183 50;
+  --jf-palette-primary-lightChannel: 255 212 138;
+  --jf-palette-primary-darkChannel: 255 212 138;
+  --jf-palette-primary-contrastTextChannel: 0 0 0;
+  --jf-palette-secondary-main: #ffb732;
+  --jf-palette-secondary-light: #ffd48a;
+  --jf-palette-secondary-dark: #ffd48a;
+  --jf-palette-secondary-contrastText: #000;
+  --jf-palette-secondary-mainChannel: 255 183 50;
+  --jf-palette-starIcon-main: #ffb732;
+  --jf-palette-error-main: #e5281b;
+  --jf-palette-error-light: #ff6b5e;
+  --jf-palette-error-contrastText: #000;
+  --jf-palette-background-default: #000;
+  --jf-palette-background-paper: #000;
+  --jf-palette-background-defaultChannel: 0 0 0;
+  --jf-palette-background-paperChannel: 0 0 0;
+  --jf-palette-AppBar-defaultBg: #000;
+  --jf-palette-text-primary: #fff;
+  --jf-palette-text-secondary: #a3a3a3;
+  --jf-palette-text-primaryChannel: 255 255 255;
+  --jf-palette-text-secondaryChannel: 163 163 163;
+  --jf-palette-action-hover: #151515;
+  --jf-palette-action-focus: #1f1f1f;
+  --jf-palette-divider: #2c2c2c;
+  --jf-palette-FilledInput-bg: #101010;
+  --jf-palette-FilledInput-borderColor: #5a5a5a;
+  --jf-palette-Button-inheritContainedBg: #000;
+  --jf-palette-Button-inheritContainedHoverBg: #ffb732;
+}
+
+/* Text. The player and its subtitles are the one part of the body that keeps its own font. */
+
+html { color: var(--k-text); }
+body > :not(.videoPlayerContainer) { font-family: "Readex Pro", var(--own-fonts); }
+.subtitleappearance-fullpreview, .subtitleappearance-preview { font-family: var(--own-fonts); }
+#reactRoot h1, #reactRoot h2, .dialog h1, .dialog h2, .sectionTitle, .itemName, .formDialogHeaderTitle, .actionSheetTitle {
+  color: var(--k-ink);
+  font-family: "Alexandria", var(--own-fonts);
+  font-weight: 800;
+  letter-spacing: -.02em;
+}
+/* The second line of a title: an episode, the original name. */
+#reactRoot .itemName.subtitle, #reactRoot .originalTitle { font-family: inherit; font-weight: 600; letter-spacing: 0; }
+.cardText-secondary, .fieldDescription, .listItem .secondary, .nowPlayingBarSecondaryText, .programSecondaryTitle,
+.secondaryText, .guide-programNameCaret, .inputLabel, .inputLabelUnfocused, .checkboxListLabel, .paperListLabel,
+.textareaLabelUnfocused, .alphaPickerButton { color: var(--k-muted); }
+.inputLabelFocused, .selectLabelFocused, .textareaLabelFocused, .button-link, .upNextDialog-countdownText,
+.metadataSidebarIcon, .starIcon { color: var(--k-accent); }
+.button-link:hover { color: var(--k-accent-hover); }
+.buttonActive { color: var(--k-accent) !important; }
+.btnUserDataOn, .ratingbutton-icon-withrating, .playstatebutton-icon-played { color: var(--k-accent) !important; }
+.mediaInfoText, .itemMiscInfo .mediaInfoText { color: var(--k-text); background: none; border: 1px solid var(--k-line-strong); border-radius: var(--k-radius); }
+
+/* The page: black, with dim stars around the posters. A film's own picture takes their place. */
+
+html, .preload { background-color: #000; }
+.backgroundContainer { background: #000; }
+.backgroundContainer.withBackdrop { background: rgba(0, 0, 0, .8); }
+.backgroundContainer::before, .backgroundContainer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+.backgroundContainer::before { background: var(--sky-stars) 50% 0 / 1200px auto; opacity: .6; }
+/* transparentDocument: a video plays behind the page. */
+.transparentDocument .backgroundContainer::before, .transparentDocument .backgroundContainer::after,
+.backgroundContainer.withBackdrop::before, .backgroundContainer.withBackdrop::after,
+.backgroundContainer-transparent::before, .backgroundContainer-transparent::after,
+.layout-tv .backgroundContainer::before, .layout-tv .backgroundContainer::after { display: none; }
+
+/* What carries text is black, a little beyond its edge, so that no star looks like a full stop. */
+.backgroundContainer:not(.withBackdrop) ~ * .cardBox,
+.backgroundContainer:not(.withBackdrop) ~ * .listItem,
+.backgroundContainer:not(.withBackdrop) ~ * .alphaPicker,
+.backgroundContainer:not(.withBackdrop) ~ * .detailPageWrapperContainer { background-color: #000; }
+.backgroundContainer:not(.withBackdrop) ~ * .sectionTitle,
+.backgroundContainer:not(.withBackdrop) ~ * .sectionTitleTextButton,
+.backgroundContainer:not(.withBackdrop) ~ * form,
+.backgroundContainer:not(.withBackdrop) ~ * .readOnlyContent,
+.backgroundContainer:not(.withBackdrop) ~ * .noItemsMessage,
+.backgroundContainer:not(.withBackdrop) ~ * .viewSettings,
+.backgroundContainer:not(.withBackdrop) ~ * .listPaging,
+.backgroundContainer:not(.withBackdrop) ~ * .searchFields { background-color: #000; box-shadow: 0 0 0 .5em #000; }
+
+/* The full sky: signing in, a forgotten password, choosing a server, no connection. Five layers, as in sky.css,
+   but on the page itself, so that it needs no :has() and goes away with the page. */
+
+.standalonePage { z-index: 0; background: #000 var(--sky-stars) 50% 0 / 1200px auto fixed; }
+.standalonePage::before, .standalonePage::after,
+.standalonePage > div:first-child::before, .standalonePage > div:first-child::after {
+  content: "";
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: -3;
+  pointer-events: none;
+}
+.standalonePage::before {
+  background: var(--sky-1) 50% 0 / 1200px auto;
+}
+.standalonePage::after {
+  background: var(--sky-2) 50% 0 / 1200px auto;
+}
+.standalonePage > div:first-child::before {
+  z-index: -2;
+  background: var(--sky-city) 74% 100% no-repeat;
+}
+.standalonePage > div:first-child::after {
+  z-index: -1;
+  background: var(--sky-windows) 74% 100% no-repeat;
+}
+.standalonePage > div:first-child::before, .standalonePage > div:first-child::after {
+  background-size: 100% auto; /* before Chromium 79 */
+  background-size: max(100%, 1200px) auto;
+}
+/* On a television the sky is one still picture: a few stars at their largest, the city with every window lit. */
+.layout-tv .standalonePage { background-attachment: scroll; }
+/* Nobody sees the dim stars under the full sky. */
+body:has(.standalonePage:not(.hide)) .backgroundContainer::before,
+body:has(.standalonePage:not(.hide)) .backgroundContainer::after { display: none; }
+
+.standalonePage > div:first-child {
+  box-sizing: border-box;
+  max-width: 30em;
+  margin: 4vh auto;
+  padding: 1.5em 2em 2em !important;
+  background: #000;
+  border: 1px solid var(--k-line);
+  border-radius: var(--k-radius-frame);
+}
+.standalonePage .padded-left { padding-left: 0 !important; }
+.standalonePage .padded-right { padding-right: 0 !important; }
+#loginPage h1 { margin-top: 0 !important; }
+#loginPage .loginDisclaimerContainer { margin-top: 0; }
+#loginPage .loginDisclaimer:not(:empty) { padding-top: 1.5em; }
+#loginPage .manualLoginForm, #loginPage .readOnlyContent { max-width: none; margin-bottom: 0 !important; }
+@media (max-width: 34em) {
+  .standalonePage > div:first-child { margin: 2vh 1em; padding: 1.25em !important; }
+}
+
+/* Bars */
+
+.skinHeader { color: var(--k-text); }
+.skinHeader-withBackground { background-color: #000; border-bottom: 1px solid var(--k-line); }
+.skinHeader.semiTransparent, .layout-tv .skinHeader { border-bottom-color: transparent; }
+.skinHeader.osdHeader { border-bottom: 0; }
+.backgroundContainer:not(.withBackdrop) ~ div > .skinHeader.semiTransparent { background: none; }
+.pageTitleWithDefaultLogo { background-color: #000; filter: grayscale(1) brightness(1.7); }
+.emby-tab-button { color: var(--k-muted); font-weight: 600; }
+.emby-tab-button:hover { color: var(--k-ink); }
+.emby-tab-button-active, .emby-tab-button.show-focus:focus { color: var(--k-accent); }
+.mainDrawer, .drawer-open { background-color: #000; border-right: 1px solid var(--k-line); box-shadow: none; }
+.navMenuOption:hover { background: var(--k-raised); }
+.navMenuOption-selected { background: var(--k-raised) !important; color: var(--k-accent); }
+.appfooter, .playlistSectionButton { background: #000; color: var(--k-text); }
+.appfooter { border-top: 1px solid var(--k-line); }
+.nowPlayingPlaylist, .nowPlayingContextMenu { background-color: #000; }
+.alphaPickerButton-selected { color: var(--k-accent); }
+* { scrollbar-color: #3a3a3a #000; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-track-piece { background-color: #000; box-shadow: none; }
+::-webkit-scrollbar-thumb:horizontal, ::-webkit-scrollbar-thumb:vertical { background: #3a3a3a; }
+
+/* Buttons */
+
+.emby-button { border-radius: var(--k-radius); }
+.raised, .upNextDialog-button, .skip-button {
+  background: #000;
+  color: var(--k-accent);
+  border: 2px solid var(--k-accent);
+  border-radius: var(--k-radius);
+}
+.raised:focus { background: #000; }
+.button-submit, .button-submit:focus, .fab, .fab:focus, .emby-button.detailFloatingButton { background: var(--k-accent); color: #000; }
+.fab { border: 0; border-radius: 50%; }
+.button-delete, .button-delete:focus { background: #000; color: var(--k-danger-text); border-color: var(--k-danger); }
+.button-flat:hover { color: var(--k-accent); }
+@media (hover: hover) {
+  .raised:hover, .upNextDialog-button:hover, .skip-button:hover { background: var(--k-accent); color: #000; }
+  .button-submit:hover, .fab:hover { background: var(--k-accent-hover); color: #000; border-color: var(--k-accent-hover); }
+  .button-delete:hover { background: var(--k-danger); color: #000; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .paper-icon-button-light:hover:not(:disabled) { color: var(--k-accent); background-color: var(--k-raised); }
+}
+.paper-icon-button-light:active:not(:disabled) { color: var(--k-accent); background-color: var(--k-raised); }
+
+/* Fields */
+
+.emby-input, .emby-textarea, .emby-select-withcolor {
+  color: var(--k-ink);
+  background: var(--k-field);
+  border: 1px solid var(--k-line-strong);
+  border-radius: var(--k-radius);
+}
+.emby-input, .emby-textarea { padding: .5em .6em; color-scheme: dark; }
+.emby-input:focus, .emby-textarea:focus, .emby-select-withcolor:focus { border-color: var(--k-accent) !important; box-shadow: 0 0 0 1px var(--k-accent); }
+.emby-select-withcolor > option { color: #fff; background: #101010; }
+.checkboxOutline { border: 2px solid var(--k-line-strong); border-radius: var(--k-radius); color: #000; }
+.checkboxOutline > .checkboxIcon { color: #000; }
+.emby-checkbox:checked + span + .checkboxOutline { background-color: var(--k-accent); border-color: var(--k-accent); }
+.emby-checkbox:focus + span + .checkboxOutline { border-color: #fff; }
+.emby-checkbox:focus:not(:checked) + span + .checkboxOutline { border-color: var(--k-accent); }
+.mdl-radio__button:checked + .mdl-radio__circles { color: var(--k-accent); }
+.mdl-radio.show-focus .mdl-radio__button:focus + .mdl-radio__circles .mdl-radio__outer-circle,
+.mdl-radio.show-focus .mdl-radio__button:focus + .mdl-radio__circles .mdl-radio__inner-circle { color: var(--k-accent); }
+.mdl-radio__focus-circle { background: var(--k-accent); }
+.mdl-switch__input:checked + .mdl-switch__label + .mdl-switch__trackContainer > .mdl-switch__track { background: #7a5818; }
+.mdl-switch__input:checked + .mdl-switch__label + .mdl-switch__trackContainer > .mdl-switch__thumb { background: var(--k-accent); }
+.mdl-slider { color: var(--k-accent); }
+.mdl-slider::-webkit-slider-thumb { background: var(--k-accent); }
+.mdl-slider::-moz-range-thumb { background: var(--k-accent); }
+.mdl-slider-background-lower, .sliderMarker.watched, .iconOsdProgressInner, .itemProgressBarForeground { background-color: var(--k-accent); }
+.mdl-spinner__layer-1, .mdl-spinner__layer-2, .mdl-spinner__layer-3, .mdl-spinner__layer-4, .progressring-spiner { border-color: var(--k-accent); }
+
+/* Posters and lists */
+
+.cardBox:not(.visualCardBox) .cardPadder, .textCardImageContainer { background-color: var(--k-raised); box-shadow: none; }
+.cardContent-shadow { box-shadow: none; }
+.defaultCardBackground1, .defaultCardBackground2, .defaultCardBackground3, .defaultCardBackground4, .defaultCardBackground5 {
+  background-color: var(--k-raised);
+  color: var(--k-faint);
+}
+.visualCardBox, .paperList, .collapseContent { background-color: #000; border: 1px solid var(--k-line); border-radius: var(--k-radius-frame); box-shadow: none; }
+.paperList .listItem:last-child { border-bottom: 0; }
+.cardImageContainer, .cardContent, .cardPadder, .blurhash-canvas { border-radius: var(--k-radius); }
+.listItem-border { border-color: var(--k-line) !important; }
+.listItem:hover { background-color: var(--k-raised) !important; }
+.listItem:focus { background-color: var(--k-raised-2) !important; }
+.listItemIcon:not(.listItemIcon-transparent) { background-color: var(--k-raised-2); color: var(--k-accent); }
+.listItemImageButton:hover { color: var(--k-accent); background: rgba(0, 0, 0, .7); }
+.countIndicator, .playedIndicator, .fullSyncIndicator, .mediaSourceIndicator, .filterIndicator, .filterButtonBubble,
+.subtitleFeaturePillow, .lyricsFeaturePillow { background: var(--k-accent); color: #000; box-shadow: none; }
+.itemSelectionPanel { border-color: var(--k-accent); }
+.selectionCommandsPanel { background: #000; color: var(--k-ink); border-bottom: 1px solid var(--k-line); }
+.emby-collapsible-button { border-color: var(--k-line); }
+
+/* The page of a film */
+
+.detailRibbon { background: rgba(0, 0, 0, .8); }
+.layout-tv .detailRibbon { background: none; }
+.noBackdropTransparency .detailPagePrimaryContainer, .noBackdropTransparency .detailPageSecondaryContainer { background-color: #000; }
+.detailTableBodyRow-shaded:nth-child(even) { background: var(--k-field); }
+
+/* Dialogs and menus */
+
+.dialog { background-color: #000; border: 1px solid var(--k-line-field); border-radius: var(--k-radius-frame) !important; box-shadow: none; }
+.dialog-fullscreen { border: 0; border-radius: 0 !important; }
+@media (max-width: 80em), (max-height: 45em) {
+  .dialog-fixedSize, .dialog-fullscreen-lowres { border: 0; border-radius: 0 !important; }
+}
+.dialogBackdropOpened { opacity: .7; }
+.formDialogHeader:not(.formDialogHeader-clear) { background-color: #000; border-bottom: 1px solid var(--k-line); }
+.formDialogFooter:not(.formDialogFooter-clear) { background-color: #000; border-top: 1px solid var(--k-line); }
+.actionsheetDivider { background: var(--k-line); }
+.toast { background: var(--k-raised-2); color: var(--k-ink); border-radius: var(--k-radius); box-shadow: none; }
+
+/* What has the focus. show-focus: moved to with a remote control. */
+
+.emby-button.show-focus:focus { background: var(--k-accent); color: #000; }
+/* A row inside a link: the link has the focus and its colour. */
+.emby-button.show-focus:focus .listItem { background-color: transparent !important; }
+.emby-tab-button.show-focus:focus { color: var(--k-accent); }
+.paper-icon-button-light.show-focus:focus { background: var(--k-accent); color: #000; }
+.emby-select-tv-withcolor:focus { background-color: var(--k-accent) !important; color: #000 !important; }
+.alphaPickerButton-tv:focus { background-color: var(--k-accent); color: #000 !important; }
+.layout-tv .emby-button.detailFloatingButton:focus { background-color: #fff; color: #000; }
+.card:focus .cardBox.visualCardBox, .card:focus .cardBox:not(.visualCardBox) .cardScalable { border-color: var(--k-accent) !important; }
+.layout-tv .card:focus .cardScalable { outline: 3px solid var(--k-accent); outline-offset: 3px; }
+.layout-tv .listItem:focus { background-color: var(--k-accent) !important; color: #000; }
+.emby-button:focus-visible, .paper-icon-button-light:focus-visible, .textActionButton:focus-visible, .listItem:focus-visible {
+  outline: 2px solid var(--k-accent) !important;
+  outline-offset: 3px;
+}
+.listItem:focus-visible { outline-offset: -2px; }
+.card:focus-visible .cardScalable { outline: 2px solid var(--k-accent); outline-offset: 3px; }
+::selection { background: var(--k-accent); color: #000; }

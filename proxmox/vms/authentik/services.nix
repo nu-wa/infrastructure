@@ -4,7 +4,9 @@ let
   p = import ./parameters.nix;
   address = builtins.head (lib.splitString "/" infra.authentik.address);
   database = builtins.head (lib.splitString "/" infra.vms.database.address);
+  theme = import ./theme.nix { inherit pkgs; };
   mediaDirectory = (infra.apps.media_directory or null) != null;
+  mail = infra.authentik.email or null;
   container = command: {
     image = p.image;
     cmd = [ command ];
@@ -31,6 +33,16 @@ let
       AUTHENTIK_DISABLE_STARTUP_ANALYTICS = "true";
       AUTHENTIK_DISABLE_UPDATE_CHECK = "true";
       AUTHENTIK_AVATARS = "none";
+    } // lib.optionalAttrs (mail != null) {
+      AUTHENTIK_EMAIL__HOST = mail.host;
+      AUTHENTIK_EMAIL__PORT = toString mail.port;
+      AUTHENTIK_EMAIL__USERNAME = mail.username;
+      AUTHENTIK_EMAIL__PASSWORD = "file:///run/authentik-secrets/smtp-password";
+      AUTHENTIK_EMAIL__FROM = mail.from;
+      # 465 is TLS from the start, anything else upgrades with STARTTLS.
+      AUTHENTIK_EMAIL__USE_SSL = lib.boolToString (mail.port == 465);
+      AUTHENTIK_EMAIL__USE_TLS = lib.boolToString (mail.port != 465);
+    } // {
       INFRA_LDAP_BASE_DN = infra.access.ldap.base_dn;
       INFRA_LDAP_BIND_USERNAME = builtins.head (builtins.match "cn=([^,]+),.*" infra.access.ldap.bind_dn);
       INFRA_LDAP_LOGIN_GROUP = infra.access.ldap.login_group;
@@ -41,11 +53,17 @@ let
       ++ lib.optional (config.sops.secrets ? bootstrap_env) config.sops.secrets.bootstrap_env.path);
     volumes = [
       "/var/lib/authentik/data:/data"
-      "/var/lib/authentik/templates:/templates:ro"
+      "${./templates}:/templates:ro"
       "/run/secrets/authentik-db-password:/run/authentik-secrets/database-password:ro"
       "/run/secrets/authentik-secret-key:/run/authentik-secrets/secret-key:ro"
+    ] ++ lib.optionals (mail != null) [
+      "/run/secrets/authentik-smtp-password:/run/authentik-secrets/smtp-password:ro"
+    ] ++ lib.optionals (command == "server") [
+      "${./theme}:/web/dist/theme:ro"
     ] ++ lib.optionals (command == "worker") [
+      "${theme.blueprint}:/blueprints/identity/theme.yaml:ro"
       "${./blueprints}:/blueprints/infrastructure:ro"
+      "${import ./invitations.nix { inherit pkgs; settings = infra; }}:/blueprints/identity/invitations.yaml:ro"
       "${import ./oidc.nix { inherit pkgs; settings = infra; }}:/blueprints/identity/oidc.yaml:ro"
     ] ++ lib.optionals (command == "worker" && mediaDirectory) [
       "${import ./media-directory.nix { inherit pkgs; settings = infra; }}:/blueprints/identity/media-directory.yaml:ro"
@@ -100,13 +118,15 @@ in
     inherit (gatedService) unitConfig;
     path = [ pkgs.podman pkgs.coreutils pkgs.gnugrep ];
     script = ''
-      for blueprint in identity/oidc.yaml ${lib.optionalString mediaDirectory "infrastructure/linux-ldap.yaml identity/media-directory.yaml"}; do
+      for blueprint in identity/oidc.yaml identity/invitations.yaml ${lib.optionalString mediaDirectory "infrastructure/linux-ldap.yaml identity/media-directory.yaml"}; do
         until output=$(timeout 120 podman exec authentik-worker ak apply_blueprint "$blueprint" 2>&1); do
           echo "$blueprint is not accepted yet: $(grep -A3 -m1 invalid <<<"$output" | cut -c1-400)"
           sleep 10
         done
         echo "$blueprint applied."
       done
+      # Again, now that every default flow exists. Only the look depends on it.
+      timeout 120 podman exec authentik-worker ak apply_blueprint identity/theme.yaml >/dev/null 2>&1 || echo "The theme is not applied."
     '';
     serviceConfig = { Type = "exec"; Restart = "on-failure"; };
   };

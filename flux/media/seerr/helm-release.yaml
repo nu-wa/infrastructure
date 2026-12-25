@@ -53,6 +53,18 @@ spec:
           secretKeyRef:
             name: media-keys
             key: SEERR_API_KEY
+      # The look: theme/apps/seerr.css, added to the pages by look/add.js. To remove it, take out this variable
+      # and the volume.
+      - name: NODE_OPTIONS
+        value: --require=/app/public/look/add.js
+    volumes:
+      - name: look
+        configMap:
+          name: theme-seerr
+    volumeMounts:
+      - name: look
+        mountPath: /app/public/look
+        readOnly: true
     ingress:
       enabled: true
       ingressClassName: "ksbh"

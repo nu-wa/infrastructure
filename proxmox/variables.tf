@@ -284,6 +284,8 @@ variable "authentik" {
     ldap_metrics_port             = number
     restore_approval_file         = string
     ldap_outpost_environment_file = string
+    # Outgoing mail, for invitations. The password is authentik_smtp_password in the guest's SOPS file.
+    email = optional(object({ host = string, port = number, username = string, from = string }))
   })
   validation {
     condition = (

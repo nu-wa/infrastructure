@@ -110,3 +110,14 @@ $infra rotate apply                    # changes the files, then says what to ru
 
 It changes every encrypted copy of a value together. `git checkout -- secrets flux/job proxmox/secrets`
 undoes it, as long as you have not run any of the printed commands.
+
+## Inviting someone
+
+Once: create the sending mailbox, set `authentik.email` in `infrastructure.tfvars`, add
+`authentik_smtp_password` to `secrets/vms/authentik.sops.yaml` (`sops <file>`), then
+`infra prod switch authentik`.
+
+Each time, in Authentik: *Directory → Invitations → New Invitation*, flow `homelab-invite-friends`
+or `homelab-invite-family` (this decides what they can open), single use, with an expiry. Then
+*Send via Email* with the template `invitation-fr-en.html`. The subject line is Authentik's own and
+stays in English.

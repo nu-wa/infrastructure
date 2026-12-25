@@ -1,0 +1,4 @@
+@font-face { font-family: "Alexandria"; font-weight: 800; font-display: swap; src: theme-url(font Alexandria-ExtraBold) format("woff2"); }
+@font-face { font-family: "Readex Pro"; font-weight: 400; font-display: swap; src: theme-url(font ReadexPro-Regular) format("woff2"); }
+@font-face { font-family: "Readex Pro"; font-weight: 600 700; font-display: swap; src: theme-url(font ReadexPro-SemiBold) format("woff2"); }
+@font-face { font-family: "Spline Sans Mono"; font-weight: 400; font-display: swap; src: theme-url(font SplineSansMono-Regular) format("woff2"); }

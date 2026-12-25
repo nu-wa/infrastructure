@@ -1,0 +1,10 @@
+/* The night sky for pages that stay open all day: like sky.css, with one layer of stars instead of two. */
+html { background: #000 theme-url(stars) 50% 0 / 1200px auto fixed; }
+html::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -3;
+  pointer-events: none;
+  background: theme-url(stars-1) 50% 0 / 1200px auto;
+}

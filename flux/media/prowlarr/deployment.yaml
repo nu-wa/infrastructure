@@ -41,7 +41,7 @@ spec:
               mountPath: /config
       containers:
         - name: prowlarr
-          image: ghcr.io/hotio/prowlarr:latest
+          image: ghcr.io/hotio/prowlarr:release-3.2.1.5871@sha256:a925cad03b152c3a5b12ebcb50f021f71722b51d3eb45324bf551b22d64f7ef3
           imagePullPolicy: IfNotPresent
           securityContext:
             capabilities:
@@ -87,6 +87,13 @@ spec:
             - name: VPN_NAMESERVERS
               value: "wg"
           volumeMounts:
+            - name: theme
+              mountPath: /theme
+              readOnly: true
+            - name: theme
+              mountPath: /etc/cont-init.d/99-theme
+              subPath: hotio.sh
+              readOnly: true
             - name: config
               mountPath: /config
             - name: tun
@@ -104,6 +111,10 @@ spec:
               subPath: wg0-pre.sh
               readOnly: true
       volumes:
+        - name: theme
+          configMap:
+            name: theme-arr
+            defaultMode: 0755
         - name: vpn-post
           configMap:
             name: vpn-post

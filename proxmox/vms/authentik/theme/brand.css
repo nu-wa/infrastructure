@@ -1,0 +1,116 @@
+/* Made by theme/build.py from theme/apps/authentik.css. */
+@import url("/static/dist/theme/page.css");
+
+:host([theme]), [data-theme] {
+  ::selection { background: var(--k-accent); color: var(--k-on-accent); }
+  :focus-visible { outline: 2px solid var(--k-accent); outline-offset: 3px; }
+  ::placeholder { color: var(--k-muted); font-style: normal; }
+
+  h1, h2, h3, .pf-c-title, .pf-c-page__title, .pf-c-wizard__title, .pf-c-modal-box__title-text {
+    color: var(--k-ink);
+    font-family: var(--k-display);
+    font-weight: 800;
+    letter-spacing: -.02em;
+  }
+  input { accent-color: var(--k-accent); }
+  code, pre, kbd { font-family: var(--k-mono); }
+
+  .pf-c-button {
+    --pf-c-button--BorderRadius: var(--k-radius);
+    --pf-c-button--after--BorderRadius: var(--k-radius);
+    --pf-c-button--FontWeight: 600;
+    --pf-c-button--m-primary--Color: var(--k-on-accent);
+    --pf-c-button--m-primary--hover--Color: var(--k-on-accent);
+    --pf-c-button--m-primary--focus--Color: var(--k-on-accent);
+    --pf-c-button--m-primary--active--Color: var(--k-on-accent);
+  }
+  .pf-c-button.pf-m-secondary:not(:disabled, .pf-m-danger) {
+    --pf-c-button--after--BorderWidth: 2px;
+  }
+  .pf-c-button.pf-m-secondary:not(:disabled, .pf-m-danger):hover {
+    background: var(--k-accent);
+    color: var(--k-on-accent);
+    text-decoration: none;
+  }
+
+  .pf-c-button.pf-m-danger {
+    --pf-c-button--m-danger--BackgroundColor: var(--k-danger);
+    --pf-c-button--m-danger--Color: var(--k-ink);
+    --pf-c-button--m-danger--hover--BackgroundColor: var(--k-danger-text);
+    --pf-c-button--m-danger--focus--BackgroundColor: var(--k-danger-text);
+    --pf-c-button--m-danger--active--BackgroundColor: var(--k-danger-text);
+  }
+
+  .pf-c-form-control {
+    --pf-c-form-control--BorderTopColor: var(--k-line-strong) !important;
+    --pf-c-form-control--BorderRightColor: var(--k-line-strong) !important;
+    --pf-c-form-control--BorderBottomColor: var(--k-line-strong);
+    --pf-c-form-control--BorderLeftColor: var(--k-line-strong) !important;
+    --pf-c-form-control--BackgroundColor: var(--k-field) !important;
+    --pf-c-form-control--BorderRadius: var(--k-radius);
+  }
+
+  /* Login pages: a solid card, so that no text stands on the sky. */
+  .pf-c-login__main {
+    border: 1px solid var(--k-line);
+    border-radius: var(--k-radius-frame);
+    background: var(--k-bg);
+  }
+  /* Authentik's own logo is orange. */
+  img[src*="/icons/icon_left_brand"] { filter: brightness(0) invert(1); }
+  [part="locale-select"] { border-radius: var(--k-radius); background: var(--k-bg); }
+
+  .pf-c-login__main, .pf-c-login__header button, [part="locale-select"], .ak-c-login__content { pointer-events: auto; }
+  .pf-c-login__main[data-layout] { height: auto; }
+  .ak-c-login__content { position: fixed; z-index: -3; inset: 0; }
+  .ak-c-login__content-iframe { color-scheme: light; }
+  /* The page lets the mouse through (authentik-page.css); only frame layouts want that. */
+  .pf-c-login { pointer-events: auto; }
+  .pf-c-login[data-layout$="frame_background"] { pointer-events: none; --ak-c-login--BackgroundColorOverlay: transparent !important; }
+  /* The card stays in the middle. */
+  @media (min-width: 70rem) and (min-height: 17.5rem) {
+    .pf-c-login.pf-c-login[data-layout$="frame_background"] {
+      --ak-c-login--MaxWidth: 35rem;
+      grid-template-columns: 1fr [main] var(--ak-c-login__main-ColumnWidth) 1fr;
+      grid-template-areas: "header header header" ". main ." "footer footer footer";
+    }
+  }
+
+  .pf-c-dropdown__toggle.pf-m-primary {
+    --pf-c-dropdown__toggle--m-primary--Color: var(--k-on-accent);
+    color: var(--k-on-accent);
+  }
+  .pf-c-dropdown__menu, .pf-c-select__menu, [part="card-header-actions-menu"] { border: 1px solid var(--k-line-strong); border-radius: var(--k-radius); }
+  .pf-c-drawer__panel { border-inline-start: 1px solid var(--k-line); }
+  .pf-c-modal-box { border: 1px solid var(--k-line); border-radius: var(--k-radius-frame); }
+  .pf-c-wizard {
+    --pf-c-wizard__outer-wrap--BackgroundColor: var(--k-bg);
+    --pf-c-wizard__footer--BackgroundColor: var(--k-bg);
+    --pf-c-wizard__nav--BackgroundColor: var(--k-bg);
+    --pf-c-wizard__nav-link--m-current--before--Color: var(--k-on-accent);
+  }
+  .pf-c-label {
+    --pf-c-label__content--Color: var(--k-text);
+    --pf-c-label__icon--Color: var(--k-muted);
+    --pf-c-label--m-blue__content--Color: var(--k-text);
+    --pf-c-label--m-orange__content--Color: var(--k-text);
+    --pf-c-label--m-orange__icon--Color: var(--k-muted);
+  }
+
+  .cm-editor, .cm-gutters { background: var(--k-field) !important; }
+
+  /* The user interface: solid bars and cards on the sky. */
+  [part="background-wrapper"], [part="background-default-slant"] { background: none; }
+  [part="page__header"] { border-bottom: 1px solid var(--k-line); background: var(--k-bg); }
+  [part="card"] { border: 1px solid var(--k-line); border-radius: var(--k-radius-tile); }
+  [part="card"]:hover { border-color: var(--k-accent); background: var(--k-raised); }
+  [part="card-title"], [part="card-title"] a { color: var(--k-ink); -webkit-text-stroke: 0; }
+  [part="app-group-header"] h2 { padding: .25rem .5rem; border-radius: var(--k-radius); background: var(--k-bg); }
+}
+:host(ak-library-impl) .pf-c-page__header {
+  padding: 1rem;
+  border-radius: var(--k-radius-frame);
+  background: var(--k-bg);
+}
+/* Forms and lists: black over the whole width. */
+:host(ak-user-settings) { background: var(--k-bg); box-shadow: 0 0 0 100vmax var(--k-bg); clip-path: inset(0 -100vmax); }
