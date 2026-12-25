@@ -1,0 +1,270 @@
+"""Connects the media apps to each other. Runs every night after Recyclarr, and is safe to repeat.
+
+It sets only what is listed here. Usenet logins, indexers and subtitle accounts are entered in the
+apps, and stay as they are.
+"""
+
+import json
+import os
+import socket
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+KEY = {
+    name: os.environ[f"{name.upper()}_API_KEY"]
+    for name in ("radarr", "sonarr", "prowlarr", "sabnzbd", "bazarr", "seerr")
+}
+RADARR = "http://radarr:7878"
+SONARR = "http://sonarr:8989"
+PROWLARR = "http://prowlarr:9696"
+BAZARR = "http://bazarr:6767"
+SEERR = os.environ.get("SEERR_URL", "http://media-seerr-seerr-chart")
+
+FILMS = {"folder": "/data/movies", "profile": "4K HDR"}
+SERIES = {"folder": "/data/tv", "profile": "1080p"}
+
+# Subtitle sites that need no account. Used until providers are chosen in Bazarr.
+SUBTITLE_SITES = ["soustitreseu", "yifysubtitles", "tvsubtitles"]
+
+
+def request(method, url, headers, body=None, form=None):
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode()
+        headers = headers | {"Content-Type": "application/json"}
+    elif form is not None:
+        data = urllib.parse.urlencode(form).encode()
+    call = urllib.request.Request(url, method=method, data=data, headers=headers)
+    try:
+        with urllib.request.urlopen(call, timeout=60) as answer:
+            text = answer.read()
+    except urllib.error.HTTPError as error:
+        reason = error.read()[:500].decode(errors="replace")
+        raise RuntimeError(f"{method} {url.split('?')[0]}: {error.code} {reason}") from None
+    return json.loads(text) if text.strip() else None
+
+
+def api(app, base):
+    header = {"X-Api-Key": KEY[app]}
+    return lambda method, path, body=None, form=None: request(method, base + path, header, body, form)
+
+
+def say(text):
+    print(text, flush=True)
+
+
+def put_changed(call, path, current, wanted, name):
+    """Write settings only when one of them differs."""
+    if all(current.get(key) == value for key, value in wanted.items()):
+        return
+    call("PUT", path, current | wanted)
+    say(f"{name}: updated")
+
+
+def named(call, path, schema_name, name, settings, fields):
+    """Create or correct one entry (a download client or an app) by its name."""
+    entry = next((item for item in call("GET", path) if item["name"] == name), None)
+    created = entry is None
+    if created:
+        entry = next(s for s in call("GET", f"{path}/schema") if s["implementation"] == schema_name)
+        entry.pop("presets", None)
+    before = json.dumps(entry, sort_keys=True)
+    entry |= settings | {"name": name}
+    secret_changed = False
+    for field in entry["fields"]:
+        if field["name"] not in fields:
+            continue
+        # Keys are shown as asterisks, so whether one is right cannot be seen.
+        if field.get("privacy") == "apiKey" and not created:
+            secret_changed = True
+        field["value"] = fields[field["name"]]
+    if created:
+        call("POST", path, entry)
+        say(f"{name}: added")
+    elif secret_changed or json.dumps(entry, sort_keys=True) != before:
+        call("PUT", f"{path}/{entry['id']}", entry)
+
+
+def folders():
+    for path in (FILMS["folder"], SERIES["folder"], "/data/downloads/incomplete", "/data/downloads/complete"):
+        os.makedirs(path, exist_ok=True)
+
+
+def sabnzbd():
+    # Its own name is refused until it is in host_whitelist, its address never is.
+    base = f"http://{socket.gethostbyname('sabnzbd')}:8080/api"
+
+    def call(**options):
+        query = urllib.parse.urlencode(options | {"output": "json", "apikey": KEY["sabnzbd"]})
+        return request("GET", f"{base}?{query}", {})
+
+    wanted = {
+        "download_dir": "/data/downloads/incomplete",
+        "complete_dir": "/data/downloads/complete",
+        "host_whitelist": ["sabnzbd", "sabnzbd.media.svc.cluster.local", "sabnzbd.kys.dog"],
+    }
+    current = call(mode="get_config", section="misc")["config"]["misc"]
+    for key, value in wanted.items():
+        if isinstance(value, list):
+            if set(value) <= set(current[key]):
+                continue
+            value = ",".join(sorted(set(current[key]) | set(value)))
+        elif current[key] == value:
+            continue
+        answer = call(mode="set_config", section="misc", keyword=key, value=value)
+        if answer.get("status") is False:
+            raise RuntimeError(f"SABnzbd refused {key}: {answer.get('error')}")
+        say(f"SABnzbd: {key} set")
+    categories = {c["name"]: c for c in call(mode="get_config", section="categories")["config"].get("categories", [])}
+    for name in ("movies", "tv"):
+        if categories.get(name, {}).get("dir") != name:
+            call(mode="set_config", section="categories", keyword=name, name=name, dir=name)
+            say(f"SABnzbd: category {name} set")
+
+
+def arr(app, base, folder, category_field):
+    call = api(app, f"{base}/api/v3")
+    if folder not in [item["path"].rstrip("/") for item in call("GET", "/rootfolder")]:
+        call("POST", "/rootfolder", {"path": folder})
+        say(f"{app}: folder {folder} added")
+    media = call("GET", "/config/mediamanagement")
+    put_changed(
+        call,
+        "/config/mediamanagement",
+        media,
+        {"importExtraFiles": True, "extraFileExtensions": "srt,ass"},
+        f"{app} media management",
+    )
+    # A release marked MULTi holds the original language too, which its name does not say.
+    for indexer in call("GET", "/indexer"):
+        field = next((f for f in indexer["fields"] if f["name"] == "multiLanguages"), None)
+        if field is not None and field.get("value") != [-2]:
+            field["value"] = [-2]
+            call("PUT", f"/indexer/{indexer['id']}?forceSave=true", indexer)
+            say(f"{app}: indexer {indexer['name']} now knows MULTi")
+    category = os.path.basename(folder)
+    named(
+        call,
+        "/downloadclient",
+        "Sabnzbd",
+        "SABnzbd",
+        {"enable": True},
+        {"host": "sabnzbd", "port": 8080, "apiKey": KEY["sabnzbd"], category_field: category},
+    )
+
+
+def prowlarr():
+    call = api("prowlarr", f"{PROWLARR}/api/v1")
+    for app, base in (("radarr", RADARR), ("sonarr", SONARR)):
+        named(
+            call,
+            "/applications",
+            app.title(),
+            app.title(),
+            {"syncLevel": "fullSync"},
+            {"prowlarrUrl": PROWLARR, "baseUrl": base, "apiKey": KEY[app]},
+        )
+
+
+def bazarr():
+    call = api("bazarr", BAZARR + "/api")
+    name = "French, else English"
+    profiles = call("GET", "/system/languages/profiles")
+    profile = next((item for item in profiles if item["name"] == name), None)
+    form = []
+    if profile is None:
+        number = max([item["profileId"] for item in profiles], default=0) + 1
+        items = [
+            {"id": i, "language": code, "audio_exclude": "False", "audio_only_include": "False",
+             "hi": "False", "forced": "False"}
+            for i, code in enumerate(("fr", "en"), 1)
+        ]
+        # The cutoff ends the search: with French found, English is not needed any more.
+        profile = {"profileId": number, "name": name, "cutoff": 1, "items": items, "mustContain": [],
+                   "mustNotContain": [], "originalFormat": None, "tag": None}
+        enabled = {item["code2"] for item in call("GET", "/system/languages") if item["enabled"]}
+        form += [("languages-enabled", code) for code in sorted(enabled | {"fr", "en"})]
+        form += [("languages-profiles", json.dumps(profiles + [profile]))]
+
+    wanted = {
+        "general": {
+            "use_sonarr": True, "use_radarr": True,
+            "serie_default_enabled": True, "serie_default_profile": profile["profileId"],
+            "movie_default_enabled": True, "movie_default_profile": profile["profileId"],
+            # Picture subtitles make Jellyfin convert the film. Text ones are fetched instead.
+            "use_embedded_subs": True, "ignore_pgs_subs": True, "ignore_vobsub_subs": True,
+        },
+        "sonarr": {"ip": "sonarr", "port": 8989, "apikey": KEY["sonarr"]},
+        "radarr": {"ip": "radarr", "port": 7878, "apikey": KEY["radarr"]},
+    }
+    settings = call("GET", "/system/settings")
+    for section, values in wanted.items():
+        for key, value in values.items():
+            if str(settings[section][key]) != str(value):
+                form.append((f"settings-{section}-{key}", str(value).lower() if isinstance(value, bool) else value))
+    if not settings["general"]["enabled_providers"]:
+        form += [("settings-general-enabled_providers", site) for site in SUBTITLE_SITES]
+    if form:
+        call("POST", "/system/settings", form=form)
+        say("Bazarr: updated")
+
+
+def seerr():
+    call = api("seerr", SEERR + "/api/v1")
+    for app, base, choice in (("radarr", RADARR, FILMS), ("sonarr", SONARR, SERIES)):
+        profiles = api(app, f"{base}/api/v3")("GET", "/qualityprofile")
+        profile = next(item for item in profiles if item["name"] == choice["profile"])
+        servers = call("GET", f"/settings/{app}")
+        server = next((item for item in servers if item["isDefault"] and not item["is4k"]), None)
+        host = urllib.parse.urlsplit(base)
+        wanted = {
+            "hostname": host.hostname, "port": host.port, "useSsl": False, "apiKey": KEY[app],
+            "activeProfileId": profile["id"], "activeProfileName": profile["name"],
+            "activeDirectory": choice["folder"],
+        }
+        if server is None:
+            extra = {"minimumAvailability": "released"} if app == "radarr" else {"enableSeasonFolders": True}
+            call("POST", f"/settings/{app}", {"name": app, "is4k": False, "isDefault": True} | extra | wanted)
+            say(f"Seerr: {app} added")
+        elif any(server.get(key) != value for key, value in wanted.items()):
+            body = {key: value for key, value in (server | wanted).items() if key != "id"}
+            call("PUT", f"/settings/{app}/{server['id']}", body)
+            say(f"Seerr: {app} updated")
+
+
+def main():
+    failed = []
+    steps = {
+        "folders": folders,
+        "SABnzbd": sabnzbd,
+        "Radarr": lambda: arr("radarr", RADARR, FILMS["folder"], "movieCategory"),
+        "Sonarr": lambda: arr("sonarr", SONARR, SERIES["folder"], "tvCategory"),
+        "Prowlarr": prowlarr,
+        "Bazarr": bazarr,
+        "Seerr": seerr,
+    }
+    for name, step in steps.items():
+        # An app may be restarting. The others are still set up when one stays away.
+        for attempt in range(3):
+            try:
+                step()
+                say(f"{name}: ok")
+                break
+            except Exception as error:  # noqa: BLE001
+                reason = f"{type(error).__name__}: {error}"
+                for key in KEY.values():
+                    reason = reason.replace(key, "<key>")
+                if attempt == 2:
+                    say(f"{name}: FAILED, {reason}")
+                    failed.append(name)
+                else:
+                    time.sleep(5)
+    if failed:
+        sys.exit(f"not set up: {', '.join(failed)}")
+
+
+if __name__ == "__main__":
+    main()

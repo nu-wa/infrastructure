@@ -1,0 +1,9 @@
+
+apiVersion: v1
+data:
+  KUBERNETES_INGRESS: "true"
+kind: ConfigMap
+metadata:
+  creationTimestamp: null
+  name: extra-config
+  namespace: mailu

@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ksbh.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "ksbh.labels" . | nindent 4 }}
+  {{- with .Values.service.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.service.type }}
+  {{ if eq .Values.service.type "LoadBalancer" }}
+  {{- with .Values.service.loadBalancerIP }}
+  loadBalancerIP: {{ . }}
+  {{- end }}
+  externalTrafficPolicy: {{ .Values.service.externalTrafficPolicy }}
+  {{ end }}
+  ports:
+    - port: {{ .Values.service.http }}
+      targetPort: {{ .Values.app.listeners.http }}
+      protocol: TCP
+      name: http
+      {{- if and (eq .Values.service.type "NodePort") .Values.service.nodePorts.http }}
+      nodePort: {{ .Values.service.nodePorts.http }}
+      {{- end }}
+    - port: {{ .Values.service.https }}
+      targetPort: {{ .Values.app.listeners.https }}
+      protocol: TCP
+      name: https
+      {{- if and (eq .Values.service.type "NodePort") .Values.service.nodePorts.https }}
+      nodePort: {{ .Values.service.nodePorts.https }}
+      {{- end }}
+  selector:
+    {{- include "ksbh.selectorLabels" . | nindent 4 }}
+---
+# Separate from the Service above, so /metrics, /healthz, /readyz and heap profiles are not reachable
+# from wherever that one is exposed.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ksbh.fullname" . }}-metrics
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "ksbh.labels" . | nindent 4 }}
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/path: "/metrics"
+    prometheus.io/port: {{ .Values.service.prometheus | quote }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.service.prometheus }}
+      targetPort: prometheus
+      protocol: TCP
+      name: prometheus
+    {{- if .Values.service.profiling }}
+    - port: {{ .Values.service.profiling }}
+      targetPort: profiling
+      protocol: TCP
+      name: profiling
+    {{- end }}
+  selector:
+    {{- include "ksbh.selectorLabels" . | nindent 4 }}

@@ -1,0 +1,13 @@
+apiVersion: modules.ksbh.rs/v1
+kind: ModuleConfiguration
+metadata:
+  name: robots
+spec:
+  type: robots-dot-txt
+  weight: 90
+  global: true
+  capabilities: [logging]
+  config:
+    content: |
+      User-agent: *
+      Disallow: /

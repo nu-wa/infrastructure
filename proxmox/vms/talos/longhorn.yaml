@@ -1,0 +1,13 @@
+# Talos 1.14 machine config patch for Longhorn, for every node:
+#   talosctl gen config ... --config-patch @proxmox/vms/talos/longhorn.yaml
+# The installer image must carry the iscsi-tools and util-linux-tools extensions.
+# The node's second disk (scsi1: the passed-through NVMe) holds the volumes. Talos mounts it at
+# /var/mnt/longhorn and passes it into the kubelet, so set Longhorn's defaultDataPath to that.
+apiVersion: v1alpha1
+kind: UserVolumeConfig
+name: longhorn
+provisioning:
+  diskSelector:
+    match: '!system_disk && disk.transport == "virtio"'
+  minSize: 10GiB
+  grow: true

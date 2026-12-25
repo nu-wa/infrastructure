@@ -1,0 +1,160 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/refs/heads/main/helmchart-source-v1.json
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmChart
+metadata:
+  name: jellyfin
+  namespace: media
+spec:
+  interval: 10m
+  chart: jellyfin
+  sourceRef:
+    kind: HelmRepository
+    name: jellyfin
+  version: "3.2.0"
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/refs/heads/main/helmrelease-helm-v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: jellyfin
+  namespace: media
+spec:
+  install:
+    crds: CreateReplace
+  upgrade:
+    crds: CreateReplace
+  interval: 1m0s
+  targetNamespace: media
+  chartRef:
+    kind: HelmChart
+    name: jellyfin
+    namespace: media
+  values:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: usage
+                  operator: In
+                  values:
+                    - worker
+    image:
+      repository: docker.io/jellyfin/jellyfin
+      tag: "10.11.8"
+      pullPolicy: IfNotPresent
+    podSecurityContext:
+      runAsUser: 1001
+      runAsGroup: 1001
+      fsGroup: 1001
+      fsGroupChangePolicy: OnRootMismatch
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1001
+      runAsGroup: 1001
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+    ingress:
+      enabled: true
+      className: "ksbh"
+      annotations:
+        ksbh.rs/excluded-modules: "private-only"
+      hosts:
+        - host: 67mjelly.kys.dog
+          paths:
+            - path: /
+              pathType: ImplementationSpecific
+      tls:
+        - secretName: kys-dog
+          hosts:
+            - 67mjelly.kys.dog
+    # Lets people sign in with their Authentik username and password. The settings are written once:
+    # the plugin keeps its list of linked accounts in the same file.
+    extraInitContainers:
+      - name: ldap-plugin
+        # busybox cannot make a secure connection to Jellyfin's server.
+        image: docker.io/curlimages/curl:8.11.1
+        env:
+          - name: BIND_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: jellyfin-ldap
+                key: password
+        command:
+          - sh
+          - -euc
+          - |
+            umask 077
+            plugins=/config/plugins
+            # Version 22 is the newest for Jellyfin 10.11.8; Jellyfin updates it by itself later.
+            if ! ls -d "$plugins/LDAP Authentication_"* >/dev/null 2>&1; then
+              curl -fsSL --retry 3 -o /tmp/plugin.zip https://repo.jellyfin.org/files/plugin/ldap-authentication/ldap-authentication_22.0.0.0.zip
+              echo "c2386c001be439c9946280a02d62610f29e325d4094e83bd31221de3f7aa20ae  /tmp/plugin.zip" | sha256sum -c -
+              mkdir -p /tmp/plugin
+              unzip -q -o /tmp/plugin.zip -d /tmp/plugin
+              mkdir -p "$plugins"
+              cp -r /tmp/plugin "$plugins/LDAP Authentication_22.0.0.0"
+            fi
+            settings="$plugins/configurations/LDAP-Auth.xml"
+            if [ ! -s "$settings" ]; then
+              mkdir -p "$plugins/configurations"
+              base=dc=media,dc=yannis,dc=codes
+              group() { echo "(memberOf=cn=$1,ou=groups,$base)"; }
+              cat >"$settings" <<XML
+            <?xml version="1.0" encoding="utf-8"?>
+            <PluginConfiguration xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+              <LdapServer>authentik.yannis.codes</LdapServer>
+              <LdapPort>636</LdapPort>
+              <UseSsl>true</UseSsl>
+              <UseStartTls>false</UseStartTls>
+              <SkipSslVerify>false</SkipSslVerify>
+              <LdapBindUser>cn=jellyfin-ldap,ou=users,$base</LdapBindUser>
+              <LdapBindPassword>$BIND_PASSWORD</LdapBindPassword>
+              <LdapBaseDn>$base</LdapBaseDn>
+              <LdapSearchFilter>(|$(group administrators)$(group tech)$(group friends)$(group family))</LdapSearchFilter>
+              <LdapAdminBaseDn>$base</LdapAdminBaseDn>
+              <LdapAdminFilter>$(group administrators)</LdapAdminFilter>
+              <LdapSearchAttributes>cn</LdapSearchAttributes>
+              <LdapUidAttribute>uid</LdapUidAttribute>
+              <LdapUsernameAttribute>cn</LdapUsernameAttribute>
+              <CreateUsersFromLdap>true</CreateUsersFromLdap>
+              <AllowPassChange>false</AllowPassChange>
+              <EnableAllFolders>true</EnableAllFolders>
+            </PluginConfiguration>
+            XML
+            fi
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1001
+          runAsGroup: 1001
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+        volumeMounts:
+          - name: config
+            mountPath: /config
+    volumes:
+      - name: transcode
+        emptyDir: {}
+    volumeMounts:
+      - name: transcode
+        mountPath: /transcode
+    persistence:
+      config:
+        enabled: true
+        accessMode: ReadWriteOnce
+        size: 10Gi
+        storageClass: longhorn
+      media:
+        enabled: true
+        type: pvc
+        existingClaim: media-nfs
+        readOnly: true
+      cache:
+        enabled: false
+    metrics:
+      enabled: true

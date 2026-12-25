@@ -1,0 +1,33 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mailu-ingress
+  namespace: mailu
+  labels:
+    app.kubernetes.io/component: front
+    app.kubernetes.io/instance: mailu
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mail
+  annotations:
+    ksbh.rs/excluded-modules: "private-only"
+    ksbh.rs/modules: "pow"
+    ksbh.rs/upstream-tls: "true"
+    ksbh.rs/upstream-tls-sni: "mail.yannis.codes"
+spec:
+  ingressClassName: ksbh
+  tls:
+    - secretName: yannis-codes
+      hosts:
+        - mail.yannis.codes
+  rules:
+    - host: mail.yannis.codes
+      http:
+        paths:
+          - path: /
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: mailu-mailu-front
+                port:
+                  number: 443
+

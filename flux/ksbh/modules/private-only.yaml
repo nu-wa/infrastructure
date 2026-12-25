@@ -1,0 +1,30 @@
+# Every site answers 403 to the internet unless its Ingress has
+#   ksbh.rs/excluded-modules: "private-only"
+# A forgotten annotation therefore closes a site instead of opening it. The sign-in is separate:
+#   ksbh.rs/modules: "sso", or "sso-admins" for apps that only administrators may open
+apiVersion: modules.ksbh.rs/v1
+kind: ModuleConfiguration
+metadata:
+  name: private-only
+spec:
+  type: ip-filter
+  weight: 100
+  global: true
+  capabilities: [files, logging]
+  config:
+    allow: private.txt
+    on_error: closed
+---
+# After a change here, restart ksbh: kubectl -n ksbh rollout restart deploy ksbh
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ksbh-private-networks
+  namespace: ksbh
+data:
+  private.txt: |
+    # NetBird users: the router forwards them under its own address.
+    10.54.20.254   netbird
+    10.54.2.0/24   management
+    # The cluster nodes are left out on purpose. If Kubernetes ever hid the client's address behind
+    # a node's, internet visitors would arrive as one.

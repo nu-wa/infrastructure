@@ -1,0 +1,21 @@
+# Sign-in with Authentik. An Ingress asks for it with ksbh.rs/modules: "sso". Who may sign in is
+# decided in Authentik (the groups in "apps", proxmox/infrastructure.tfvars). The callback is
+# /_ksbh/modules/sso/callback, so renaming this module also changes Authentik.
+# Not global: ksbh runs global modules on every callback, also where the Ingress excludes them, so it
+# would start a second sign-in in the middle of the one of "sso-admins".
+apiVersion: modules.ksbh.rs/v1
+kind: ModuleConfiguration
+metadata:
+  name: sso
+spec:
+  type: oidc
+  weight: 30
+  capabilities: [storage, outbound-http, clock, secure-random, logging]
+  secretRef:
+    name: ksbh-oidc
+    namespace: ksbh
+  config:
+    issuer_url: https://authentik.yannis.codes/application/o/apps/
+    client_id: ksbh
+    session_ttl_seconds: "43200"
+    allowed-hosts: authentik.yannis.codes

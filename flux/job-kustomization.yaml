@@ -1,0 +1,19 @@
+# Jason's job app (github.com/jasonlcsdev/job, copied to Forgejo). Apart from the rest, because its
+# settings are encrypted.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: job
+  namespace: flux-system
+spec:
+  decryption:
+    provider: sops
+    secretRef:
+      name: secret-age-sops
+  interval: 10m0s
+  retryInterval: 1m0s
+  path: ./flux/job
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system

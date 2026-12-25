@@ -1,0 +1,7 @@
+# Keep this empty by default so preparing the lab cannot create any VMs.
+# Use mise run lab:select ROLE to append a built artifact and retain existing entries.
+# Keep selected boot images pinned; use lab:update for configuration changes.
+provision = {
+  nixos = {}
+  talos = []
+}

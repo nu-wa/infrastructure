@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Secret
+metadata:
+    annotations:
+        kustomize.toolkit.fluxcd.io/prune: disabled
+    name: job-keys
+stringData:
+    KEY_ENCRYPTION_SECRET: ENC[AES256_GCM,data:LKkMdbP3d7wJURlTdCD+5bE3oA0rfkac7J1p0h6YroQ38rTeSEshnA4mSsaoTqhXlMAc7zngU8FSjM2WQdyEgg==,iv:xwkN/VD8KT4FarrUvbYHsMX++VEftLzV32n/eeE/yPI=,tag:G9L3SgUKbHA6m2d3wbrKwQ==,type:str]
+    SEARXNG_SECRET: ENC[AES256_GCM,data:F1uGXHO1A6uop6rD0bTlBqgyKOVMaKtRyIgB2rPe3wOiJ+5lHlU7zyXan1YABU6wZ4Hze4+I89B75D/kQdTwNw==,iv:NEd35rNGf/CJ7BZve24cnv/ZvD/yuUpSAW1mgGkv/kA=,tag:IKz63sa4iX2OgxH6odQ99A==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBLOTVvZW5kamFWVTlIdEcy
+            Mmt6OEcwd0FpWFc5SWxxVnUzcEN2M0dadVFrCnZQUzRGb1MyYzJWbFFRdklyazl1
+            NjVycEpjcDhxY2daR3NGWDUwU0hJeDAKLS0tIGhYbTN6RFdPeC9XenlXS0YzdkVT
+            aGlwQUpzS3ZXQWRtbVdrSHJyYWk4SHcKbjZpek09ltvNDUsSOtzrFoQXdEqgCtNE
+            A5it06n3tmEMG4r2rABzgak9Upc3nY6mH0IHOrfRujieZrUraBC5dg==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1jh6ahw8dddhup92qagv8kmnvvq05en429kv89scymqz6sgmusy5qw6hx64
+    encrypted_regex: ^(data|stringData)$
+    lastmodified: "2026-12-25T20:31:39Z"
+    mac: ENC[AES256_GCM,data:/8PC/78ch4QBQgAoKyBzJlCESjowALVIl7kqzMKe3d7MUkfjyl3GLnHrJIomb/ZlJVGKrsKkTXIWD8ce1cosm35Y8AD+JChrlrrpuRkR1DIBXbxMVhzU84LYJEdWzvsJG+fI5uLZKh3V4B9EzIAXCjF/dXUsBpUHEa14xK1pICQ=,iv:hg2VgDBquZ0vnRdvAHnplnedjLoD4+lCfJGQXFCJen4=,tag:u76perK90eAc6xzYaAVZVQ==,type:str]
+    version: 3.13.3

@@ -1,0 +1,330 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmChart
+metadata:
+  name: victoria-metrics-k8s-stack
+  namespace: victoria-metrics
+spec:
+  interval: 10m
+  chart: victoria-metrics-k8s-stack
+  sourceRef:
+    kind: HelmRepository
+    name: victoria-metrics
+  version: "0.67.0"
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-metrics-k8s-stack
+  namespace: victoria-metrics
+spec:
+  interval: 1m0s
+  chartRef:
+    kind: HelmChart
+    name: victoria-metrics-k8s-stack
+    namespace: victoria-metrics
+  values:
+    victoria-metrics-operator:
+      enabled: true
+      image:
+        repository: victoriametrics/operator
+        tag: "v0.66.1"
+      crds:
+        enabled: true
+        cleanup:
+          enabled: true
+        upgrade:
+          enabled: true
+          forceConflicts: true
+      operator:
+        disable_prometheus_converter: true
+        service:
+          httpsPort: 9443
+        tls:
+          auto: true
+      serviceMonitor:
+        enabled: false
+    grafana:
+      enabled: true
+      existingSecret: grafana
+      admin:
+        existingSecret: grafana
+        userKey: admin-user
+        passwordKey: admin-password
+      forceDeployDatasource: true
+      image:
+        repository: grafana/grafana
+        tag: "12.2.1"
+      grafana.ini:
+        server:
+          domain: vm-gr.kys.dog
+          root_url: https://vm-gr.kys.dog
+        auth:
+          # Roles are read at sign-in, so a changed group applies within a day.
+          login_maximum_lifetime_duration: 1d
+        # Accounts come from Authentik. The local admin still works: /login?disableAutoLogin=true
+        auth.generic_oauth:
+          enabled: true
+          name: Authentik
+          auto_login: true
+          allow_sign_up: true
+          client_id: grafana
+          scopes: openid profile email groups
+          auth_url: https://authentik.yannis.codes/application/o/authorize/
+          token_url: https://authentik.yannis.codes/application/o/token/
+          api_url: https://authentik.yannis.codes/application/o/userinfo/
+          use_pkce: true
+          use_refresh_token: false
+          login_attribute_path: preferred_username
+          name_attribute_path: name
+          email_attribute_path: email || preferred_username
+          allow_assign_grafana_admin: true
+          role_attribute_path: contains(groups[*], 'administrators') && 'GrafanaAdmin' || contains(groups[*], 'tech') && 'Editor' || 'Viewer'
+      envValueFrom:
+        GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET:
+          secretKeyRef:
+            name: grafana-oidc
+            key: client_secret
+      ingress:
+        enabled: true
+        ingressClassName: ksbh
+        annotations:
+          ksbh.rs/modules: "sso"
+        hosts:
+          - vm-gr.kys.dog
+        tls:
+          - hosts:
+              - vm-gr.kys.dog
+            secretName: kys-dog
+      persistence:
+        enabled: true
+        type: pvc
+        size: 32Gi
+        storageClassName: longhorn
+      plugins:
+        - victoriametrics-metrics-datasource
+        - victoriametrics-logs-datasource
+    vmsingle:
+      enabled: true
+      service:
+        enabled: true
+        type: ClusterIP
+      spec:
+        port: "8428"
+        retentionPeriod: "30d"
+        storage:
+          storageClassName: longhorn
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: 64Gi
+      ingress:
+        enabled: true
+        ingressClassName: ksbh
+        annotations:
+          ksbh.rs/modules: "sso"
+        hosts:
+          - vm.kys.dog
+        tls:
+          - hosts:
+              - vm.kys.dog
+            secretName: kys-dog
+    vmalert:
+      enabled: true
+      service:
+        enabled: true
+        type: ClusterIP
+      ingress:
+        enabled: true
+        ingressClassName: ksbh
+        annotations:
+          ksbh.rs/modules: "sso"
+        hosts:
+          - vm-al.kys.dog
+        tls:
+          - hosts:
+              - vm-al.kys.dog
+            secretName: kys-dog
+    vmagent:
+      enabled: true
+      service:
+        enabled: true
+        type: ClusterIP
+      spec:
+        extraArgs:
+          promscrape.dropOriginalLabels: "false"
+        # Mounted at /etc/vm/secrets/garage-metrics/token.
+        secrets:
+          - garage-metrics
+        inlineScrapeConfig: |
+          # The Proxmox VMs and their host. The router lets the cluster reach exactly these ports:
+          # proxmox/nix/metrics-ports.nix. The job "node-exporter" is what the default dashboards and
+          # alerts look for.
+          - job_name: node-exporter
+            static_configs:
+              - targets: ["10.54.2.1:9100"]
+                labels: {instance: proxmox, kind: host}
+              - targets: ["10.54.20.254:9100"]
+                labels: {instance: router, kind: vm}
+              - targets: ["10.54.2.10:9100"]
+                labels: {instance: workstation, kind: vm}
+              - targets: ["10.54.10.19:9100"]
+                labels: {instance: database, kind: vm}
+              - targets: ["10.54.10.16:9100"]
+                labels: {instance: authentik, kind: vm}
+              - targets: ["10.54.10.17:9100"]
+                labels: {instance: netbird, kind: vm}
+              - targets: ["10.54.10.14:9100"]
+                labels: {instance: caddy, kind: vm}
+              - targets: ["10.54.10.15:9100"]
+                labels: {instance: garage, kind: vm}
+              - targets: ["10.54.10.220:9100"]
+                labels: {instance: forgejo, kind: vm}
+              - targets: ["10.54.10.221:9100"]
+                labels: {instance: runner, kind: vm}
+              - targets: ["10.54.10.12:9100"]
+                labels: {instance: harbor, kind: vm}
+              - targets: ["10.54.10.230:9100"]
+                labels: {instance: nfs, kind: vm}
+              - targets: ["10.54.10.18:9100"]
+                labels: {instance: crowdsec, kind: vm}
+          - job_name: cadvisor-vm
+            static_configs:
+              - targets: ["10.54.10.14:9101"]
+                labels: {instance: caddy, kind: vm}
+              - targets: ["10.54.10.15:9101"]
+                labels: {instance: garage, kind: vm}
+              - targets: ["10.54.10.220:9101"]
+                labels: {instance: forgejo, kind: vm}
+              - targets: ["10.54.10.221:9101"]
+                labels: {instance: runner, kind: vm}
+              - targets: ["10.54.10.12:9101"]
+                labels: {instance: harbor, kind: vm}
+            metric_relabel_configs:
+              - source_labels: [name]
+                regex: ""
+                action: drop
+          - job_name: postgres
+            static_configs:
+              - targets: ["10.54.10.19:9187"]
+                labels: {instance: database}
+          - job_name: caddy
+            static_configs:
+              - targets: ["10.54.10.14:9102"]
+                labels: {instance: caddy}
+          - job_name: authentik
+            static_configs:
+              - targets: ["10.54.10.16:9300", "10.54.10.16:9301"]
+          - job_name: blocky
+            static_configs:
+              - targets: ["10.54.20.254:4000"]
+                labels: {instance: router}
+          - job_name: crowdsec
+            static_configs:
+              - targets: ["10.54.10.18:6060"]
+                labels: {instance: crowdsec}
+          - job_name: garage
+            bearer_token_file: /etc/vm/secrets/garage-metrics/token
+            static_configs:
+              - targets: ["10.54.10.15:3903"]
+                labels: {instance: garage}
+          # Anything in the cluster that carries the usual prometheus.io annotations, such as ksbh.
+          - job_name: k8s-services
+            kubernetes_sd_configs:
+              - role: endpoints
+            relabel_configs:
+              - source_labels: [__meta_kubernetes_service_annotation_prometheus_io_scrape]
+                action: keep
+                regex: "true"
+              - source_labels: [__meta_kubernetes_service_annotation_prometheus_io_path]
+                target_label: __metrics_path__
+                regex: (.+)
+              - source_labels: [__address__, __meta_kubernetes_service_annotation_prometheus_io_port]
+                target_label: __address__
+                regex: ([^:]+)(?::\d+)?;(\d+)
+                replacement: $1:$2
+              - source_labels: [__meta_kubernetes_service_name]
+                target_label: job
+              - source_labels: [__meta_kubernetes_namespace]
+                target_label: namespace
+              - source_labels: [__meta_kubernetes_pod_name]
+                target_label: pod
+          - job_name: k8s-pods
+            kubernetes_sd_configs:
+              - role: pod
+            relabel_configs:
+              - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+                action: keep
+                regex: "true"
+              - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+                target_label: __metrics_path__
+                regex: (.+)
+              - source_labels: [__address__, __meta_kubernetes_pod_annotation_prometheus_io_port]
+                target_label: __address__
+                regex: ([^:]+)(?::\d+)?;(\d+)
+                replacement: $1:$2
+              - source_labels: [__meta_kubernetes_namespace]
+                target_label: namespace
+              - source_labels: [__meta_kubernetes_pod_name]
+                target_label: pod
+      ingress:
+        enabled: true
+        ingressClassName: ksbh
+        annotations:
+          ksbh.rs/modules: "sso"
+        hosts:
+          - vm-ag.kys.dog
+        tls:
+          - hosts:
+              - vm-ag.kys.dog
+            secretName: kys-dog
+    alertmanager:
+      enabled: true
+      service:
+        enabled: true
+        type: ClusterIP
+      # See web.yaml.
+      ingress:
+        enabled: false
+    defaultDatasources:
+      victoriametrics:
+        perReplica: true
+      extra:
+        - name: VictoriaLogs
+          uid: victorialogs
+          type: victoriametrics-logs-datasource
+          access: proxy
+          url: http://victoria-logs-single-server.victoria-metrics.svc.cluster.local:9428
+      alertmanager:
+        perReplica: true
+        datasources:
+          - name: Alertmanager
+            access: proxy
+            jsonData:
+              implementation: prometheus
+      grafanaOperator:
+        enabled: false
+    defaultScrapeService:
+      namespace: kube-system
+    prometheus-node-exporter:
+      enabled: true
+      vmScrape:
+        enabled: true
+    kube-state-metrics:
+      enabled: true
+    kubelet:
+      enabled: true
+    kubeApiServer:
+      enabled: true
+    kubeControllerManager:
+      enabled: true
+    kubeDns:
+      enabled: false
+    coreDns:
+      enabled: true
+    kubeEtcd:
+      enabled: true
+    kubeScheduler:
+      enabled: true
+    kubeProxy:
+      enabled: false

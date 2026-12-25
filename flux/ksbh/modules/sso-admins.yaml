@@ -1,0 +1,19 @@
+# The same sign-in as "sso", for fewer people: apps without accounts of their own, where whoever gets
+# in controls everything. An Ingress asks for it with ksbh.rs/modules: "sso-admins". Names and
+# groups: "apps" in proxmox/infrastructure.tfvars.
+apiVersion: modules.ksbh.rs/v1
+kind: ModuleConfiguration
+metadata:
+  name: sso-admins
+spec:
+  type: oidc
+  weight: 30
+  capabilities: [storage, outbound-http, clock, secure-random, logging]
+  secretRef:
+    name: ksbh-oidc
+    namespace: ksbh
+  config:
+    issuer_url: https://authentik.yannis.codes/application/o/apps-admins/
+    client_id: ksbh-admins
+    session_ttl_seconds: "43200"
+    allowed-hosts: authentik.yannis.codes

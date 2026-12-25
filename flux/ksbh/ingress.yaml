@@ -1,0 +1,50 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ksbh-charts
+  namespace: ksbh
+  annotations:
+    ksbh.rs/excluded-modules: "private-only"
+spec:
+  ingressClassName: ksbh
+  tls:
+    - hosts:
+        - charts.ksbh.rs
+      secretName: ksbh-rs
+  rules:
+    - host: charts.ksbh.rs
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              resource:
+                apiGroup: ksbh.rs
+                kind: Static
+                name: default
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ksbh-docs
+  namespace: ksbh
+  annotations:
+    ksbh.rs/excluded-modules: "private-only"
+    ksbh.rs/modules: "pow"
+spec:
+  ingressClassName: ksbh
+  tls:
+    - hosts:
+        - ksbh.rs
+      secretName: ksbh-rs
+  rules:
+    - host: ksbh.rs
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              resource:
+                apiGroup: ksbh.rs
+                kind: Static
+                name: default

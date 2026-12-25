@@ -1,0 +1,640 @@
+use anyhow::Context;
+use clap::{Args, Parser, Subcommand};
+use std::path::{Path, PathBuf};
+
+#[derive(Parser)]
+#[command(name = "infra", about = "Homelab infrastructure tooling (Proxmox/OpenTofu/Nix glue)")]
+struct Cli {
+    #[command(subcommand)]
+    command: Commands,
+}
+
+/// Which deployment a provisioning command targets.
+#[derive(Args, Clone)]
+struct Target {
+    /// Use the local lab workspace and lab inputs.
+    #[arg(long)]
+    lab: bool,
+    /// tfvars file, relative to proxmox/ unless absolute.
+    #[arg(long, default_value = "infrastructure.tfvars")]
+    tfvars: String,
+    /// Optional provisioning tfvars overlay.
+    #[arg(long)]
+    provisioning_file: Option<String>,
+}
+
+/// SSH reachability for the PVE host, used by commands that connect to it.
+#[derive(Args, Clone, Default)]
+struct SshAccess {
+    #[arg(long)]
+    ssh_config: Option<String>,
+    #[arg(long)]
+    ssh_target: Option<String>,
+}
+
+/// Lifetime of the temporary PVE credentials, in seconds.
+#[derive(Args, Clone)]
+struct Lease {
+    #[arg(long, default_value_t = 3600)]
+    ttl: u64,
+}
+
+#[derive(Subcommand)]
+enum AppStep {
+    /// Put Caddy's current root CA in lab.yaml and rebuild the guests that trust it.
+    TrustCa,
+    /// Prepare the NetBird client on this PC (WSL): writes the root scripts and prints the sudo line.
+    WslSetup,
+    /// Join the lab's NetBird from this PC as the lab test user and SSH to the workstation.
+    /// Starts the client daemon with sudo (one password prompt) and removes it again afterwards.
+    WslTest {
+        /// Leave the client daemon and the hosts line in place afterwards.
+        #[arg(long)]
+        keep: bool,
+        /// Which enrolled guest to SSH to.
+        #[arg(long, default_value = "workstation")]
+        target: String,
+    },
+    /// Turn a person off in Authentik and NetBird together (devices removed); `--undo` turns them back on.
+    Offboard {
+        username: String,
+        #[arg(long)]
+        undo: bool,
+    },
+    /// Give every guest its own age key, so it can decrypt its secrets on every boot.
+    Secrets,
+    /// Start the Authentik server and worker.
+    Authentik,
+    /// Deliver NetBird's environment file and start it.
+    Netbird,
+    /// Create the NetBird owner and register Authentik as its identity provider.
+    Link,
+    /// Sign in to NetBird through Authentik as the lab admin.
+    Verify,
+    /// Set up the LDAP directory, enrol the workstation and create a test account.
+    Directory,
+    /// SSH and sudo on the workstation as the Authentik test account.
+    SudoTest {
+        #[arg(default_value = "workstation")]
+        role: String,
+    },
+    /// Directory login (Authentik password and code) on a guest.
+    Login { role: String },
+    /// Copy Caddy's current root CA into this machine's lab.yaml.
+    PullCa,
+    /// Lab: accounts in every Authentik group, and what each can reach (SSH, sudo, Kubernetes).
+    AccessMatrix,
+    /// Lab: bring up the single Talos node and its OIDC-enabled API server.
+    Talos,
+    /// Let the administrators group SSH to a NetBird-enrolled guest as the lab test user.
+    SshPolicy { role: String },
+    /// Rebuild one guest from the current configuration.
+    Switch { role: String },
+    /// Join a guest to NetBird with its SSH server enabled.
+    Enroll { role: String },
+    /// NetBird SSH from Caddy to the workstation, signed in through Authentik.
+    SshTest,
+    /// From the PC, once: set the workstation up to run deployments.
+    Handoff,
+    /// Store an encrypted copy of the OpenTofu state on the Proxmox host.
+    BackupState,
+    /// Fetch that copy back, before rebuilding from the PC.
+    FetchState,
+}
+
+/// Production setup, in the order of proxmox/docs/operations.md. Safe to rerun.
+#[derive(Subcommand)]
+enum ProdStep {
+    /// Write the SSH aliases to .cache/prod/ssh_config.
+    Access {
+        /// Your SSH key, if it is not one of SSH's default files.
+        #[arg(long)]
+        ssh_key: Option<PathBuf>,
+    },
+    /// First step on a freshly installed host: packages, storage, network, keys and WireGuard.
+    HostSetup {
+        /// Where the host answers, if not on its configured public address.
+        #[arg(long)]
+        address: Option<String>,
+        #[arg(long, default_value_t = 22)]
+        port: u16,
+        #[arg(long)]
+        ssh_key: Option<PathBuf>,
+    },
+    /// Second step, through WireGuard: the firewall and OpenTofu's access account.
+    HostFirewall,
+    /// Let administrators and tech sign in to the Proxmox page through Authentik.
+    ProxmoxLogin,
+    /// Build VM images and list them (or Talos nodes) for `infra plan`.
+    Select {
+        #[arg(required = true)]
+        names: Vec<String>,
+    },
+    /// Copy the listed images to the host, compressed.
+    Upload,
+    /// Give the named guests their age keys, so they decrypt their secrets at every boot.
+    Secrets {
+        #[arg(required = true)]
+        roles: Vec<String>,
+    },
+    /// Start a restored or new Compose service: caddy, garage, forgejo, harbor or runner.
+    Start { role: String },
+    /// Start the Authentik server, then its worker.
+    Authentik,
+    /// Start NetBird.
+    Netbird,
+    /// Create the NetBird owner and register Authentik as its identity provider.
+    Link,
+    /// Sign in to NetBird through Authentik as akadmin. Run it before akadmin has a one-time code.
+    Verify,
+    /// Set up the LDAP directory and your own account.
+    Directory,
+    /// Join the router to NetBird.
+    EnrollRouter,
+    /// Create the NetBird network, access rules and private DNS from the configuration.
+    Network,
+    /// Make your account a NetBird administrator, after its first sign-in there.
+    NetbirdAdmin,
+    /// Directory login (Authentik password and code) on a guest.
+    Login { role: String },
+    /// Rebuild one guest from the current configuration.
+    Switch { role: String },
+    /// Turn a person off in Authentik and NetBird together; `--undo` turns them back on.
+    Offboard {
+        username: String,
+        #[arg(long)]
+        undo: bool,
+    },
+    /// Store an encrypted copy of the OpenTofu state on the Proxmox host.
+    BackupState,
+    /// Fetch that copy back.
+    FetchState,
+}
+
+#[derive(Subcommand)]
+enum RotateAction {
+    /// Write the file to fill in (default: ~/.config/infrastructure/rotate.env).
+    Template { file: Option<PathBuf> },
+    /// Change the secrets it names, in every encrypted file that holds them.
+    Apply {
+        file: Option<PathBuf>,
+        /// Check that everything can be changed, and write nothing.
+        #[arg(long)]
+        dry_run: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum Commands {
+    /// Replace secrets from a file.
+    Rotate {
+        #[command(subcommand)]
+        action: RotateAction,
+    },
+    /// Set up production over SSH. Safe to rerun.
+    Prod {
+        #[arg(long, default_value = "proxmox/infrastructure.tfvars")]
+        tfvars: PathBuf,
+        /// File holding the VMs' recovery password; otherwise INFRA_SUDO_PASSWORD, or it is asked for.
+        #[arg(long)]
+        sudo_password_file: Option<PathBuf>,
+        #[command(subcommand)]
+        step: ProdStep,
+    },
+    /// Follow a background job's log: `status` for one line, `wait` until it ends.
+    Job {
+        #[command(subcommand)]
+        action: JobAction,
+    },
+    /// Rebuild the whole lab from an empty disk and run every test, one `STEP` line per stage.
+    LabRebuild {
+        /// Continue from this step (after a failure) instead of wiping and starting over.
+        #[arg(long)]
+        from: Option<String>,
+        /// Print the step names and stop.
+        #[arg(long)]
+        list: bool,
+    },
+    /// Set up lab applications over SSH. Safe to rerun.
+    LabApps {
+        #[command(subcommand)]
+        step: AppStep,
+    },
+    /// Update running NixOS guests one at a time; a guest that comes out unhealthy goes back.
+    Update {
+        /// Guests to update, in this order.
+        #[arg(required = true)]
+        roles: Vec<String>,
+        /// The lab: its rendered config, SSH aliases and stored sudo password.
+        #[arg(long, conflicts_with = "tfvars")]
+        lab: bool,
+        /// Production variables, e.g. proxmox/infrastructure.tfvars.
+        #[arg(long, required_unless_present = "lab")]
+        tfvars: Option<PathBuf>,
+        /// SSH config with one host alias per role (default: your own).
+        #[arg(long)]
+        ssh_config: Option<PathBuf>,
+        /// File holding the guests' sudo password; otherwise INFRA_SUDO_PASSWORD.
+        #[arg(long)]
+        sudo_password_file: Option<PathBuf>,
+        /// Reboot a guest whose kernel changed, and check it again.
+        #[arg(long)]
+        reboot: bool,
+        /// Minutes before a guest restores its old system unless the update is confirmed.
+        #[arg(long, default_value_t = 15)]
+        rollback_after: u32,
+    },
+    /// Print the audited PVE privilege requirements for a config and optional saved plan.
+    PermissionPlan {
+        /// Evaluated configuration JSON (as produced by config-export).
+        #[arg(long)]
+        config: PathBuf,
+        /// Optional `tofu show -json` plan to derive write requirements from.
+        #[arg(long)]
+        plan: Option<PathBuf>,
+    },
+    /// Evaluate tfvars without providers and publish a content-addressed Nix input snapshot.
+    /// Migrate an existing tfvars file into the YAML source of truth (one-time).
+    ConfigImport {
+        #[arg(long)]
+        tfvars: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Migrate the provisioning overlay into proxmox/lab.yaml (one-time).
+    ConfigImportProvision {
+        #[arg(long)]
+        overlay: PathBuf,
+    },
+    /// Render proxmox/lab.yaml into the OpenTofu variable file.
+    ConfigRender,
+    /// Create the production SOPS files and VM age keys. Prints names, never values.
+    ProdSecrets {
+        /// Folder with prod.env, db-dumps/ and restore/ from the old server.
+        #[arg(long)]
+        from: PathBuf,
+    },
+    ConfigExport {
+        /// tfvars file to evaluate (e.g. proxmox/lab.tfvars).
+        #[arg(long)]
+        tfvars: PathBuf,
+    },
+    /// Plan with expiring scoped PVE credentials (port of provision.py).
+    Plan {
+        #[command(flatten)]
+        target: Target,
+        #[command(flatten)]
+        ssh: SshAccess,
+        #[command(flatten)]
+        lease: Lease,
+    },
+    /// Apply a reviewed saved plan (see Plan).
+    Apply {
+        #[command(flatten)]
+        target: Target,
+        #[command(flatten)]
+        ssh: SshAccess,
+        #[command(flatten)]
+        lease: Lease,
+    },
+    /// Check refresh access with a temporary PVE identity, then delete it.
+    Check {
+        #[command(flatten)]
+        target: Target,
+        #[command(flatten)]
+        ssh: SshAccess,
+    },
+    /// Delete the obsolete permanent tofu@pve identity.
+    DeleteLegacy {
+        #[command(flatten)]
+        target: Target,
+    },
+    /// Retry removal of expired lab API leases.
+    Expire {
+        #[command(flatten)]
+        target: Target,
+    },
+    /// Lab artifact selection and access config (port of lab.py).
+    Lab {
+        #[command(subcommand)]
+        action: LabAction,
+    },
+    /// Local Proxmox VE lab VM: create (unattended install), start, stop, status, reset.
+    LabVm {
+        #[command(subcommand)]
+        action: LabVmAction,
+    },
+    /// PVE-root broker operations (installed on the PVE host).
+    Broker {
+        action: String,
+    },
+    /// Validate or deliver the recovery password hash (port of bootstrap-password.py).
+    BootstrapPassword {
+        #[arg(long)]
+        tfvars: Option<String>,
+        #[arg(long)]
+        provisioning_file: Option<String>,
+        /// Run one OpenTofu-managed bootstrap resource (reads INFRA_BOOTSTRAP_GUEST).
+        #[arg(long)]
+        guest: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum JobAction {
+    /// Print where the job is: running, done, failed or stalled.
+    Status {
+        log: PathBuf,
+        /// Seconds of silence after which a running job counts as stalled.
+        #[arg(long, default_value_t = 300)]
+        stall: u64,
+    },
+    /// Print each step as it starts; exit non-zero on failure or stall, zero only on success.
+    Wait {
+        log: PathBuf,
+        #[arg(long, default_value_t = 300)]
+        stall: u64,
+    },
+}
+
+#[derive(Subcommand)]
+enum LabVmAction {
+    /// Create the lab VM disk and install PVE unattended from the ISO.
+    Create,
+    /// Start the installed lab VM and wait for SSH.
+    Start,
+    /// Power off the lab VM through QMP.
+    Stop,
+    /// Show QEMU, SSH and PVE state.
+    Status,
+    /// Install the lab key (via the root password if needed) and run the guide's
+    /// post-install setup on an already installed lab VM.
+    Bootstrap,
+    /// Stop the lab VM and delete its disk.
+    Reset {
+        /// Confirm that the lab disk may be deleted.
+        #[arg(long)]
+        yes: bool,
+    },
+    /// Send key presses to the running lab VM (QEMU qcodes, e.g. down ret ctrl-x).
+    Keys {
+        #[arg(required = true)]
+        keys: Vec<String>,
+    },
+    /// Save the running lab VM's screen as PNG.
+    Screenshot {
+        file: PathBuf,
+    },
+    /// Check the lab host over the recovery tunnel; fails and saves a screenshot if it does not answer.
+    Health,
+    /// Set up host networking, keys, sshd and the WireGuard recovery tunnel (needs `lab check` first).
+    HostNetwork,
+    /// Before the firewall: stream the selected images into Proxmox over the fast path.
+    PreloadImages,
+    /// Over the tunnel: enable the host firewall and install the access broker.
+    HostFirewall,
+}
+
+#[derive(Subcommand)]
+enum LabAction {
+    /// Validate lab inputs and evaluate bootstrap NixOS systems without contacting PVE.
+    Check,
+    /// Build one lab image and record its artifact metadata.
+    Image { role: String },
+    /// Append a built lab VM without removing earlier selections.
+    Select { role: String },
+    /// Build a system closure and print its guest update commands.
+    Update { role: String },
+    /// Generate SSH aliases for the PVE recovery tunnel and lab guests.
+    Access {
+        /// Generate guest DNS aliases through the workstation.
+        #[arg(long)]
+        workstation: bool,
+    },
+    /// Pin metadata for existing lab image selections.
+    PinImages,
+}
+
+fn read_json(path: &PathBuf) -> anyhow::Result<serde_json::Value> {
+    let file = std::fs::File::open(path).with_context(|| format!("opening {}", path.display()))?;
+    serde_json::from_reader(file).with_context(|| format!("parsing {}", path.display()))
+}
+
+fn provision_args(
+    action: &str,
+    target: Target,
+    ssh: SshAccess,
+    ttl: u64,
+) -> infra::lease::ProvisionArgs {
+    infra::lease::ProvisionArgs {
+        action: action.to_string(),
+        lab: target.lab,
+        tfvars: target.tfvars,
+        provisioning_file: target.provisioning_file,
+        ssh_config: ssh.ssh_config,
+        ssh_target: ssh.ssh_target,
+        ttl,
+    }
+}
+
+fn main() -> anyhow::Result<()> {
+    let cli = Cli::parse();
+    // /tmp is often RAM-backed; the Proxmox provider writes multi-GB upload files to TMPDIR.
+    if let Some(root) = infra::config::try_repo_root() {
+        let tmp = root.join(".cache/tmp");
+        std::fs::create_dir_all(&tmp)?;
+        std::env::set_var("TMPDIR", &tmp);
+    }
+    // Keep the OpenTofu variable file in step with proxmox/lab.yaml before any command runs.
+    infra::labconfig::render_default()?;
+    match cli.command {
+        Commands::PermissionPlan { config, plan } => {
+            let config = read_json(&config)?;
+            let plan = plan.map(|p| read_json(&p)).transpose()?;
+            let requirements = infra::plan::requirements(&config, plan.as_ref())?;
+            println!("{}", serde_json::to_string_pretty(&requirements)?);
+            Ok(())
+        }
+        Commands::ConfigImport { tfvars, out } => infra::labconfig::import(&tfvars, &out),
+        Commands::ConfigImportProvision { overlay } => infra::labconfig::import_provision(&overlay),
+        Commands::ProdSecrets { from } => infra::prodsecrets::run(&from),
+        Commands::ConfigRender => infra::labconfig::render_default(),
+        Commands::Rotate { action } => {
+            let or_default = |file: Option<PathBuf>| file.map_or_else(infra::rotate::default_file, Ok);
+            match action {
+                RotateAction::Template { file } => infra::rotate::template(&or_default(file)?),
+                RotateAction::Apply { file, dry_run } => infra::rotate::apply(&or_default(file)?, dry_run),
+            }
+        }
+        Commands::Job { action } => match action {
+            JobAction::Status { log, stall } => infra::job::status(&log, stall),
+            JobAction::Wait { log, stall } => infra::job::wait(&log, stall),
+        },
+        Commands::LabRebuild { from, list } => infra::rebuild::run(from, list),
+        Commands::Prod { tfvars, sudo_password_file, step } => {
+            infra::site::use_production(&tfvars, sudo_password_file)?;
+            match step {
+                ProdStep::Access { ssh_key } => infra::site::site().write_ssh_config(ssh_key.as_deref()),
+                ProdStep::HostSetup { address, port, ssh_key } => infra::host::setup(address, port, ssh_key.as_deref()),
+                ProdStep::HostFirewall => infra::host::firewall(),
+                ProdStep::ProxmoxLogin => infra::host::login(),
+                ProdStep::Select { names } => infra::host::select(&names),
+                ProdStep::Upload => infra::host::upload(),
+                ProdStep::Secrets { roles } => infra::apps::give_secrets(&roles.iter().map(String::as_str).collect::<Vec<_>>()),
+                ProdStep::Start { role } => infra::apps::start(&role),
+                ProdStep::Authentik => infra::apps::authentik(),
+                ProdStep::Netbird => infra::apps::netbird(),
+                ProdStep::Link => infra::apps::link(),
+                ProdStep::Verify => infra::apps::verify(),
+                ProdStep::Directory => infra::apps::directory(),
+                ProdStep::EnrollRouter => infra::apps::enroll_router(),
+                ProdStep::Network => infra::apps::network(),
+                ProdStep::NetbirdAdmin => infra::apps::netbird_admin(),
+                ProdStep::Login { role } => infra::apps::login(&role),
+                ProdStep::Switch { role } => infra::apps::switch(&role),
+                ProdStep::Offboard { username, undo } => infra::apps::offboard(&username, undo),
+                ProdStep::BackupState => infra::apps::backup_state(),
+                ProdStep::FetchState => infra::apps::fetch_state(),
+            }
+        }
+        Commands::LabApps { step } => match step {
+            AppStep::Secrets => infra::apps::secrets(),
+            AppStep::TrustCa => infra::apps::trust_ca(),
+            AppStep::PullCa => infra::apps::pull_ca(),
+            AppStep::AccessMatrix => infra::apps::access_matrix(),
+            AppStep::Talos => infra::apps::talos(),
+            AppStep::Authentik => infra::apps::authentik(),
+            AppStep::Netbird => infra::apps::netbird(),
+            AppStep::Link => infra::apps::link(),
+            AppStep::Verify => infra::apps::verify(),
+            AppStep::Directory => infra::apps::directory(),
+            AppStep::Handoff => infra::apps::handoff(),
+            AppStep::BackupState => infra::apps::backup_state(),
+            AppStep::FetchState => infra::apps::fetch_state(),
+            AppStep::SshTest => infra::apps::ssh_test(),
+            AppStep::WslSetup => infra::apps::wsl_setup(),
+            AppStep::WslTest { keep, target } => infra::apps::wsl_test(keep, &target),
+            AppStep::Offboard { username, undo } => infra::apps::offboard(&username, undo),
+            AppStep::SudoTest { role } => infra::apps::sudo_test(&role),
+            AppStep::Login { role } => infra::apps::login(&role),
+            AppStep::SshPolicy { role } => infra::apps::ssh_policy(&role),
+            AppStep::Switch { role } => infra::apps::switch(&role),
+            AppStep::Enroll { role } => infra::apps::enroll(&role),
+        },
+        Commands::ConfigExport { tfvars } => {
+            let snapshot = infra::config::export(&tfvars, true)?;
+            println!("{}", snapshot.display());
+            Ok(())
+        }
+        Commands::Plan { target, ssh, lease } => {
+            infra::lease::run(provision_args("plan", target, ssh, lease.ttl))
+        }
+        Commands::Apply { target, ssh, lease } => {
+            infra::lease::run(provision_args("apply", target, ssh, lease.ttl))
+        }
+        Commands::Check { target, ssh } => {
+            infra::lease::run(provision_args("check", target, ssh, 3600))
+        }
+        Commands::DeleteLegacy { target } => {
+            infra::lease::run(provision_args("delete-legacy", target, SshAccess::default(), 3600))
+        }
+        Commands::Expire { target } => {
+            infra::lease::run(provision_args("expire", target, SshAccess::default(), 3600))
+        }
+        Commands::Update { roles, lab, tfvars, ssh_config, sudo_password_file, reboot, rollback_after } => {
+            update(&roles, lab, tfvars, ssh_config, sudo_password_file, reboot, rollback_after)
+        }
+        Commands::Lab { action } => match action {
+            LabAction::Check => infra::lab::check(),
+            LabAction::Image { role } => infra::lab::image(&role),
+            LabAction::Select { role } => infra::lab::select(&role),
+            LabAction::Update { role } => infra::lab::update(&role),
+            LabAction::Access { workstation } => infra::lab::access(workstation),
+            LabAction::PinImages => infra::lab::pin_images(),
+        },
+        Commands::LabVm { action } => {
+            let lab = infra::labvm::Lab::new()?;
+            match action {
+                LabVmAction::Create => lab.create(),
+                LabVmAction::Start => lab.start(),
+                LabVmAction::Stop => lab.stop(),
+                LabVmAction::Status => lab.status(),
+                LabVmAction::Bootstrap => lab.bootstrap_existing(),
+                LabVmAction::Reset { yes } => lab.reset(yes),
+                LabVmAction::Keys { keys } => lab.send_keys(&keys),
+                LabVmAction::Screenshot { file } => lab.screenshot(&file),
+                LabVmAction::Health => lab.health(),
+                LabVmAction::HostNetwork => lab.host_network(),
+                LabVmAction::PreloadImages => lab.preload_images(),
+                LabVmAction::HostFirewall => lab.host_firewall(),
+            }
+        }
+        Commands::Broker { action } => {
+            let stdin_json = infra::broker::read_stdin_json()?;
+            infra::broker::run(&action, stdin_json)
+        }
+        Commands::BootstrapPassword { tfvars, provisioning_file, guest } => {
+            if guest {
+                let env = std::env::var("INFRA_BOOTSTRAP_GUEST").context("INFRA_BOOTSTRAP_GUEST")?;
+                let guest: serde_json::Value = serde_json::from_str(&env)?;
+                let hash = infra::password::read_hash(
+                    Path::new(guest["source"].as_str().context("source")?),
+                    guest["fingerprint"].as_str(),
+                )?;
+                let token = std::env::var("PROXMOX_VE_API_TOKEN")
+                    .context("OpenTofu password bootstrap requires its temporary PVE API token")?;
+                let endpoint = guest["endpoint"].as_str().context("endpoint")?;
+                // Lab endpoints use a self-signed certificate; only the lab config enables that.
+                let policy = if guest["local_tls"].as_bool().unwrap_or(false) {
+                    let host = endpoint.split("://").nth(1).unwrap_or(endpoint).split(['/', ':']).next().unwrap_or("");
+                    infra::pve::TlsPolicy::lab(endpoint, host)?
+                } else {
+                    infra::pve::TlsPolicy::production()
+                };
+                let api = infra::pve::Api::new(endpoint, &token, policy)?;
+                infra::password::seed_guest(
+                    &api,
+                    guest["node"].as_str().context("node")?,
+                    guest["role"].as_str().context("role")?,
+                    guest["vm_id"].as_i64().context("vm_id")?,
+                    guest["name"].as_str().context("name")?,
+                    guest["destination"].as_str().context("destination")?,
+                    &hash,
+                )
+            } else {
+                infra::password::check_local(
+                    &tfvars.unwrap_or_else(|| "infrastructure.tfvars".to_string()),
+                    provisioning_file.as_deref(),
+                )
+            }
+        }
+    }
+}
+
+fn update(
+    roles: &[String],
+    lab: bool,
+    tfvars: Option<PathBuf>,
+    ssh_config: Option<PathBuf>,
+    sudo_password_file: Option<PathBuf>,
+    reboot: bool,
+    rollback_minutes: u32,
+) -> anyhow::Result<()> {
+    let root = infra::config::repo_root();
+    let lab_password = || std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config/proxmox-lab/recovery-password"));
+    let password_file = sudo_password_file.or_else(|| lab.then(lab_password).flatten());
+    let sudo_password = match password_file {
+        Some(file) => std::fs::read_to_string(&file)?,
+        None => std::env::var("INFRA_SUDO_PASSWORD")
+            .map_err(|_| anyhow::anyhow!("set INFRA_SUDO_PASSWORD or pass --sudo-password-file"))?,
+    };
+    let options = infra::update::Options {
+        tfvars: tfvars.unwrap_or_else(infra::labconfig::rendered_path),
+        ssh_config: ssh_config.or_else(|| lab.then(|| root.join(".cache/lab/ssh_config"))),
+        host_prefix: if lab { "lab-".into() } else { String::new() },
+        sudo_password: sudo_password.trim_end_matches('\n').to_string(),
+        reboot,
+        rollback_minutes,
+    };
+    infra::update::run(roles, &options)
+}

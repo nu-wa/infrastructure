@@ -1,0 +1,321 @@
+{
+ "uid": "vm-logs",
+ "title": "VM logs",
+ "description": "The journals of all VMs and the Proxmox host, containers included.",
+ "tags": [
+  "infrastructure"
+ ],
+ "schemaVersion": 41,
+ "editable": true,
+ "refresh": "1m",
+ "time": {
+  "from": "now-1h",
+  "to": "now"
+ },
+ "timezone": "browser",
+ "graphTooltip": 1,
+ "templating": {
+  "list": [
+   {
+    "name": "host",
+    "label": "Machine",
+    "type": "query",
+    "datasource": {
+     "type": "victoriametrics-logs-datasource",
+     "uid": "victorialogs"
+    },
+    "refresh": 2,
+    "sort": 1,
+    "multi": true,
+    "includeAll": true,
+    "allValue": "*",
+    "definition": "_HOSTNAME",
+    "query": {
+     "type": "fieldValue",
+     "field": "_HOSTNAME",
+     "query": "_HOSTNAME:*",
+     "limit": 500,
+     "refId": "v"
+    },
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    }
+   },
+   {
+    "name": "unit",
+    "label": "Service",
+    "type": "query",
+    "datasource": {
+     "type": "victoriametrics-logs-datasource",
+     "uid": "victorialogs"
+    },
+    "refresh": 2,
+    "sort": 1,
+    "multi": true,
+    "includeAll": true,
+    "allValue": "*",
+    "definition": "_SYSTEMD_UNIT",
+    "query": {
+     "type": "fieldValue",
+     "field": "_SYSTEMD_UNIT",
+     "query": "_HOSTNAME:*",
+     "limit": 500,
+     "refId": "v"
+    },
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    }
+   },
+   {
+    "name": "container",
+    "label": "Container",
+    "type": "query",
+    "datasource": {
+     "type": "victoriametrics-logs-datasource",
+     "uid": "victorialogs"
+    },
+    "refresh": 2,
+    "sort": 1,
+    "multi": true,
+    "includeAll": true,
+    "allValue": "*",
+    "definition": "CONTAINER_NAME",
+    "query": {
+     "type": "fieldValue",
+     "field": "CONTAINER_NAME",
+     "query": "_HOSTNAME:*",
+     "limit": 500,
+     "refId": "v"
+    },
+    "current": {
+     "text": [
+      "All"
+     ],
+     "value": [
+      "$__all"
+     ]
+    }
+   },
+   {
+    "name": "level",
+    "label": "At least",
+    "type": "custom",
+    "query": "everything : *, warnings : <=4, errors : <=3",
+    "multi": false,
+    "includeAll": false,
+    "current": {
+     "text": "everything",
+     "value": "*"
+    },
+    "options": [
+     {
+      "text": "everything",
+      "value": "*",
+      "selected": true
+     },
+     {
+      "text": "warnings",
+      "value": "<=4",
+      "selected": false
+     },
+     {
+      "text": "errors",
+      "value": "<=3",
+      "selected": false
+     }
+    ]
+   },
+   {
+    "name": "search",
+    "label": "Search",
+    "type": "textbox",
+    "query": "",
+    "current": {
+     "text": "",
+     "value": ""
+    }
+   }
+  ]
+ },
+ "links": [
+  {
+   "title": "Infrastructure",
+   "type": "dashboards",
+   "tags": [
+    "infrastructure"
+   ],
+   "asDropdown": true,
+   "keepTime": true,
+   "includeVars": false
+  }
+ ],
+ "panels": [
+  {
+   "type": "timeseries",
+   "title": "Lines per machine",
+   "datasource": {
+    "type": "victoriametrics-logs-datasource",
+    "uid": "victorialogs"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "victoriametrics-logs-datasource",
+      "uid": "victorialogs"
+     },
+     "expr": "_HOSTNAME:in($host) _SYSTEMD_UNIT:in($unit) PRIORITY:$level CONTAINER_NAME:in($container) $search | stats by (_HOSTNAME) count() lines",
+     "queryType": "statsRange",
+     "editorMode": "code",
+     "legendFormat": "{{_HOSTNAME}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 60,
+      "lineWidth": 0,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 1,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 12,
+    "h": 7
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Errors per machine",
+   "description": "Priority error or worse",
+   "datasource": {
+    "type": "victoriametrics-logs-datasource",
+    "uid": "victorialogs"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "victoriametrics-logs-datasource",
+      "uid": "victorialogs"
+     },
+     "expr": "_HOSTNAME:in($host) _SYSTEMD_UNIT:in($unit) PRIORITY:$level CONTAINER_NAME:in($container) $search PRIORITY:<=3 | stats by (_HOSTNAME) count() errors",
+     "queryType": "statsRange",
+     "editorMode": "code",
+     "legendFormat": "{{_HOSTNAME}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "min": 0,
+     "color": {
+      "mode": "palette-classic-by-name"
+     },
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 60,
+      "lineWidth": 0,
+      "stacking": {
+       "mode": "normal",
+       "group": "A"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 2,
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 12,
+    "h": 7
+   }
+  },
+  {
+   "type": "logs",
+   "title": "Logs",
+   "datasource": {
+    "type": "victoriametrics-logs-datasource",
+    "uid": "victorialogs"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "victoriametrics-logs-datasource",
+      "uid": "victorialogs"
+     },
+     "expr": "_HOSTNAME:in($host) _SYSTEMD_UNIT:in($unit) PRIORITY:$level CONTAINER_NAME:in($container) $search | sort by (_time desc)",
+     "queryType": "instant",
+     "editorMode": "code",
+     "maxLines": 500
+    }
+   ],
+   "options": {
+    "showTime": true,
+    "showLabels": false,
+    "showCommonLabels": false,
+    "wrapLogMessage": true,
+    "prettifyLogMessage": false,
+    "enableLogDetails": true,
+    "dedupStrategy": "none",
+    "sortOrder": "Descending"
+   },
+   "id": 3,
+   "gridPos": {
+    "x": 0,
+    "y": 7,
+    "w": 24,
+    "h": 20
+   }
+  }
+ ]
+}

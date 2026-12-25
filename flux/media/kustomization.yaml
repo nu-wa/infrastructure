@@ -1,0 +1,48 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./namespace.yaml
+  - ./nfs-pvc.yaml
+  - ./vpn-post.yaml
+
+  - ./jellyfin/helm-release.yaml
+  - ./jellyfin/helm-repository.yaml
+
+  - ./bazarr/pvc.yaml
+  - ./bazarr/svc.yaml
+  - ./bazarr/http-route.yaml
+  - ./bazarr/deployment.yaml
+
+  - ./prowlarr/pvc.yaml
+  - ./prowlarr/svc.yaml
+  - ./prowlarr/http-route.yaml
+  - ./prowlarr/deployment.yaml
+
+  - ./radarr/pvc.yaml
+  - ./radarr/svc.yaml
+  - ./radarr/http-route.yaml
+  - ./radarr/deployment.yaml
+
+  - ./recyclarr/pvc.yaml
+  - ./recyclarr/configmap.yaml
+
+  - ./setup/cron.yaml
+
+  - ./sonarr/pvc.yaml
+  - ./sonarr/svc.yaml
+  - ./sonarr/http-route.yaml
+  - ./sonarr/deployment.yaml
+
+  - ./sabnzbd/pvc.yaml
+  - ./sabnzbd/svc.yaml
+  - ./sabnzbd/http-route.yaml
+  - ./sabnzbd/deployment.yaml
+
+  - ./seerr/helm-release.yaml
+  - ./seerr/helm-repository.yaml
+
+configMapGenerator:
+  - name: media-setup
+    namespace: media
+    files:
+      - ./setup/setup.py

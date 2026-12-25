@@ -1,0 +1,606 @@
+
+public_domain                = "internal.example.com"
+internal_domain              = "vm.internal.example.com"
+bootstrap_password_hash_file = "~/.config/infrastructure/recovery-password.hash"
+
+timezone = "Europe/Paris"
+
+dns = {
+  upstreams           = ["https://cloudflare-dns.com/dns-query", "https://dns.quad9.net/dns-query"]
+  bootstrap_upstreams = ["1.1.1.1", "9.9.9.9"]
+  metrics_port        = 4000
+  log_privacy         = true
+  metrics_sources     = ["10.54.20.0/24"]
+}
+
+proxmox = {
+  "node_name"          = "nether"
+  "management_address" = "10.54.2.1"
+  "ssh_port"           = 15231
+  "image_datastore_id" = "local"
+  "iso_datastore_id"   = "local"
+  "disk_datastore_id"  = "main_pool"
+  "endpoint"           = "https://pve.example.com:8006/"
+  "gui_url"            = "https://proxmox.internal.example.com"
+}
+
+host = {
+  public_address = "198.51.100.2/26"
+  additional_public_addresses = {
+    caddy = "203.0.113.10/32"
+  }
+  public_gateway     = "198.51.100.1"
+  public_bridge      = "vmbr0"
+  public_nic         = "enp98s0f0"
+  internal_nic       = null
+  gui_port           = 8006
+  public_ssh_sources = []
+  public_gui_sources = []
+  dns_resolvers      = ["1.1.1.1", "9.9.9.9"]
+  recovery_wireguard = {
+    interface        = "wg-recovery"
+    address          = "10.54.250.254/24"
+    cidr             = "10.54.250.0/24"
+    port             = 51821
+    private_key_file = "/etc/wireguard/recovery.key"
+    peers = [{
+      public_key = "R4R63Gofkghort7OukxkqROdE4+GoAMukGvKY2F/7Xo="
+      address    = "10.54.250.10"
+    }]
+  }
+}
+
+networks = {
+  "wan" = {
+    "mac"      = "bc:24:11:e0:86:15"
+    "address"  = "10.54.254.2/29"
+    "cidr"     = "10.54.254.0/29"
+    "bridge"   = "vmbr1"
+    "vlan_id"  = null
+    "nickname" = "wan"
+  }
+  "lan" = {
+    "mac"      = "bc:24:11:f7:7e:f2"
+    "address"  = "10.54.1.254/24"
+    "cidr"     = "10.54.1.0/24"
+    "bridge"   = "vmbr2"
+    "vlan_id"  = 2
+    "nickname" = "lan"
+  }
+  "mgmt" = {
+    "mac"      = "bc:24:11:c1:77:34"
+    "address"  = "10.54.2.254/24"
+    "cidr"     = "10.54.2.0/24"
+    "bridge"   = "vmbr2"
+    "vlan_id"  = 1
+    "nickname" = "mgmt"
+  }
+  "tech" = {
+    "mac"      = "bc:24:11:3d:0b:f9"
+    "address"  = "10.54.10.254/24"
+    "cidr"     = "10.54.10.0/24"
+    "bridge"   = "vmbr2"
+    "vlan_id"  = 10
+    "nickname" = "tech"
+  }
+  "k8s" = {
+    "mac"      = "bc:24:11:78:74:25"
+    "address"  = "10.54.20.254/24"
+    "cidr"     = "10.54.20.0/24"
+    "bridge"   = "vmbr2"
+    "vlan_id"  = 20
+    "nickname" = "k8s"
+  }
+  "services" = {
+    "mac"      = "bc:24:11:9e:e3:4c"
+    "address"  = "10.54.25.254/24"
+    "cidr"     = "10.54.25.0/24"
+    "bridge"   = "vmbr2"
+    "vlan_id"  = 25
+    "nickname" = "services"
+  }
+}
+
+vms = {
+  database = {
+    name          = "database"
+    vm_id         = 309
+    cpu_cores     = 2
+    memory_mib    = 4096
+    disk_size_gib = 32
+    network       = "tech"
+    address       = "10.54.10.19/24"
+    mac           = "02:15:10:00:03:09"
+    startup_order = 2
+  }
+  "router" = {
+    "name"          = "router"
+    "vm_id"         = 100
+    "cpu_cores"     = 4
+    "memory_mib"    = 4096
+    "disk_size_gib" = 32
+    "startup_order" = 1
+  }
+  "workstation" = {
+    "name"          = "workstation"
+    "vm_id"         = 200
+    "cpu_cores"     = 8
+    "memory_mib"    = 16384
+    "disk_size_gib" = 128
+    "network"       = "mgmt"
+    "address"       = "10.54.2.10/24"
+    "mac"           = "bc:24:11:a1:c8:0f"
+    "startup_order" = 2
+  }
+  "caddy" = {
+    name          = "caddy"
+    vm_id         = 300
+    cpu_cores     = 2
+    memory_mib    = 2048
+    disk_size_gib = 32
+    network       = "tech"
+    address       = "10.54.10.14/24"
+    mac           = "02:15:10:00:03:00"
+    startup_order = 5
+  }
+  "authentik" = {
+    "name"          = "authentik"
+    "vm_id"         = 301
+    "cpu_cores"     = 4
+    "memory_mib"    = 8192
+    "disk_size_gib" = 64
+    "network"       = "tech"
+    "address"       = "10.54.10.16/24"
+    "mac"           = "02:15:10:00:02:16"
+    "startup_order" = 3
+  }
+  "netbird" = {
+    name          = "netbird"
+    vm_id         = 302
+    cpu_cores     = 2
+    memory_mib    = 2048
+    disk_size_gib = 32
+    network       = "tech"
+    address       = "10.54.10.17/24"
+    mac           = "02:15:10:00:03:02"
+    startup_order = 4
+  }
+  "garage" = {
+    name          = "garage"
+    vm_id         = 303
+    cpu_cores     = 4
+    memory_mib    = 4096
+    disk_size_gib = 512
+    network       = "tech"
+    address       = "10.54.10.15/24"
+    mac           = "02:15:10:00:03:03"
+    startup_order = 6
+  }
+  "forgejo" = {
+    name          = "forgejo"
+    vm_id         = 304
+    cpu_cores     = 4
+    memory_mib    = 4096
+    disk_size_gib = 128
+    network       = "tech"
+    address       = "10.54.10.220/24"
+    mac           = "02:15:10:00:03:04"
+    startup_order = 7
+  }
+  "runner" = {
+    name          = "cocaine"
+    vm_id         = 305
+    cpu_cores     = 8
+    memory_mib    = 16384
+    disk_size_gib = 512
+    network       = "tech"
+    address       = "10.54.10.221/24"
+    mac           = "02:15:10:00:03:05"
+    startup_order = 8
+  }
+  "harbor" = {
+    name          = "harbor"
+    vm_id         = 306
+    cpu_cores     = 4
+    memory_mib    = 8192
+    disk_size_gib = 192
+    network       = "tech"
+    address       = "10.54.10.12/24"
+    mac           = "02:15:10:00:03:06"
+    startup_order = 7
+  }
+  "nfs" = {
+    name               = "nfs"
+    vm_id              = 307
+    cpu_cores          = 2
+    memory_mib         = 2048
+    disk_size_gib      = 32
+    data_disk_size_gib = 2048
+    network            = "tech"
+    address            = "10.54.10.230/24"
+    mac                = "02:15:10:00:03:07"
+    startup_order      = 6
+  }
+  "crowdsec" = {
+    name          = "crowdsec"
+    vm_id         = 308
+    cpu_cores     = 2
+    memory_mib    = 2048
+    disk_size_gib = 32
+    network       = "tech"
+    address       = "10.54.10.18/24"
+    mac           = "02:15:10:00:03:08"
+    startup_order = 6
+  }
+}
+
+router = {
+  "interface_order"  = ["wan", "lan", "mgmt", "tech", "k8s", "services"]
+  "upstream_gateway" = "10.54.254.1"
+  "public_ingress_addresses" = {
+    primary = "10.54.254.3/29"
+    caddy   = "10.54.254.4/29"
+  }
+  "bootstrap_admin_addresses" = ["10.54.2.1"]
+  "bgp_export_prefixes"       = []
+  "public_forwards" = [
+    { public_ip = "primary", protocol = "tcp", port = 80, destination = "10.54.25.110", destination_port = 80 },
+    { public_ip = "primary", protocol = "tcp", port = 443, destination = "10.54.25.110", destination_port = 443 },
+    { public_ip = "caddy", protocol = "tcp", port = 80, destination = "10.54.10.14", destination_port = 80 },
+    { public_ip = "caddy", protocol = "tcp", port = 443, destination = "10.54.10.14", destination_port = 443 },
+    { public_ip = "caddy", protocol = "udp", port = 3478, destination = "10.54.10.17", destination_port = 3478 }
+  ]
+}
+
+authentik = {
+  "public_hostname"             = "authentik.example.com"
+  "image"                       = "ghcr.io/goauthentik/server:2026.2.7"
+  "service_uid"                 = 4000
+  "service_gid"                 = 4000
+  "http_port"                   = 9000
+  "server_metrics_port"         = 9300
+  "worker_metrics_port"         = 9301
+  "restore_approval_file"       = "/var/lib/authentik/restore-approved"
+  ldap_outpost_environment_file = "/var/lib/private/authentik-ldap.env"
+  ldap_metrics_port             = 9302
+  ldap_port                     = 3389
+}
+
+harbor = {
+  hostname             = "harbor.internal.example.com"
+  version              = "2.13.3"
+  redis_image          = "docker.io/bitnamilegacy/redis:7.0"
+  bind_address         = "10.54.10.12"
+  http_port            = 80
+  compose_directory    = "/var/local/docker/harbor"
+  data_directory       = "/var/local/docker/harbor/data"
+  redis_directory      = "/var/local/docker/harbor-db-redis/data/redis"
+  log_directory        = "/var/log/harbor"
+  network_name         = "harbor"
+  job_workers          = 10
+}
+
+garage = {
+  image             = "dxflrs/garage:v2.6.0"
+  compose_directory = "/srv/containers/garage"
+  config_file       = "/var/lib/private/garage.toml"
+  data_directory    = "/var/lib/garage"
+  s3_port           = 3900
+  web_port          = 3902
+}
+
+forgejo = {
+  image              = "codeberg.org/forgejo/forgejo:15.0.2-rootless"
+  bind_address       = "10.54.10.220"
+  http_port          = 3000
+  ssh_port           = 2222
+  compose_directory  = "/srv/containers/forgejo"
+  data_directory     = "/srv/containers/forgejo/forge/data"
+  environment_file   = "/var/lib/private/forgejo.env"
+  login_groups      = ["administrators", "technical", "friends"]
+}
+
+runner = {
+  image                 = "code.forgejo.org/forgejo/runner:12.13.3"
+  compose_directory     = "/srv/containers/forgejo-runner-cocaine"
+  config_file           = "/srv/containers/forgejo-runner-cocaine/config.yaml"
+  data_directory        = "/srv/containers/forgejo-runner-cocaine/data"
+  cache_directory       = "/srv/containers/forgejo-runner-cocaine/cache"
+  docker_auth_directory = "/srv/containers/forgejo-runner-cocaine/docker-auth"
+  environment_file      = "/var/lib/private/forgejo-runner.env"
+}
+
+nfs = {
+  data_label     = "MEDIA_DATA"
+  data_directory = "/srv/media"
+  client_cidrs   = ["10.54.20.0/24"]
+  export_rules   = ["/srv/media 10.54.20.0/24(rw,sync,fsid=0,no_subtree_check,all_squash,anonuid=1001,anongid=1001)"]
+}
+
+access = {
+  username                = "admin"
+  bootstrap_username      = "bootstrap"
+  sudo_timeout_minutes    = 5
+  "admin_authorized_keys" = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIUf040lRAlMwnQ2PP+PHm9sOkXZxrcpWWww9RGNjZS2 example-only-admin"]
+  recovery_authorized_keys = {
+    database    = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery"]
+    router      = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery"]
+    workstation = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery"]
+    caddy       = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery"]
+    authentik   = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery"]
+    netbird     = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery"]
+    garage      = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery"]
+    forgejo     = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery"]
+    runner      = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery"]
+    harbor      = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery"]
+    nfs         = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery"]
+    crowdsec    = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery"]
+  }
+  bootstrap_password_hash_files = {
+    database    = "/var/lib/private/bootstrap-password.hash"
+    router      = "/var/lib/private/bootstrap-password.hash"
+    workstation = "/var/lib/private/bootstrap-password.hash"
+    authentik   = "/var/lib/private/bootstrap-password.hash"
+    netbird     = "/var/lib/private/bootstrap-password.hash"
+    caddy       = "/var/lib/private/bootstrap-password.hash"
+    garage      = "/var/lib/private/bootstrap-password.hash"
+    forgejo     = "/var/lib/private/bootstrap-password.hash"
+    runner      = "/var/lib/private/bootstrap-password.hash"
+    harbor      = "/var/lib/private/bootstrap-password.hash"
+    nfs         = "/var/lib/private/bootstrap-password.hash"
+    crowdsec    = "/var/lib/private/bootstrap-password.hash"
+  }
+  ldap = {
+    enabled_vms = ["router", "workstation", "caddy", "authentik", "netbird", "garage", "forgejo", "runner", "harbor", "nfs", "crowdsec"]
+    port        = 636
+    base_dn     = "dc=internal,dc=example,dc=com"
+    bind_dn     = "cn=sssd-reader,ou=users,dc=internal,dc=example,dc=com"
+    login_group = "linux-users"
+    sudo_group  = "administrators"
+    # linux-users is required for LDAP login and SSH-CA eligibility; maps further restrict VM login and sudo.
+    login_groups = {
+      router      = ["administrators", "tech"]
+      workstation = ["administrators", "tech"]
+      caddy       = ["administrators", "tech"]
+      authentik   = ["administrators", "tech"]
+      netbird     = ["administrators", "tech"]
+      garage      = ["administrators", "tech"]
+      forgejo     = ["administrators", "tech"]
+      runner      = ["administrators", "tech"]
+      harbor      = ["administrators", "tech"]
+      nfs         = ["administrators", "tech"]
+      crowdsec    = ["administrators", "tech"]
+    }
+    sudo_groups = {
+      router      = ["administrators"]
+      workstation = ["administrators", "tech"]
+      caddy       = ["administrators"]
+      authentik   = ["administrators"]
+      netbird     = ["administrators"]
+      garage      = ["administrators"]
+      forgejo     = ["administrators"]
+      runner      = ["administrators"]
+      harbor      = ["administrators"]
+      nfs         = ["administrators"]
+      crowdsec    = ["administrators"]
+    }
+    provider_name = "Linux LDAP"
+    outpost_name  = "Linux LDAP outpost"
+    environment_files = {
+      router      = "/var/lib/private/sssd.env"
+      workstation = "/var/lib/private/sssd.env"
+      caddy       = "/var/lib/private/sssd.env"
+      authentik   = "/var/lib/private/sssd.env"
+      netbird     = "/var/lib/private/sssd.env"
+      garage      = "/var/lib/private/sssd.env"
+      forgejo     = "/var/lib/private/sssd.env"
+      runner      = "/var/lib/private/sssd.env"
+      harbor      = "/var/lib/private/sssd.env"
+      nfs         = "/var/lib/private/sssd.env"
+      crowdsec    = "/var/lib/private/sssd.env"
+    }
+    ca_certificate_file     = null
+    offline_expiration_days = 0
+  }
+}
+
+secrets = {
+  database    = { encrypted_file = "secrets/vms/database.sops.yaml" }
+  authentik   = { encrypted_file = "secrets/vms/authentik.sops.yaml" }
+  netbird     = { encrypted_file = "secrets/vms/netbird.sops.yaml" }
+  caddy       = { encrypted_file = "secrets/vms/caddy.sops.yaml" }
+  garage      = { encrypted_file = "secrets/vms/garage.sops.yaml" }
+  forgejo     = { encrypted_file = "secrets/vms/forgejo.sops.yaml" }
+  harbor      = { encrypted_file = "secrets/vms/harbor.sops.yaml" }
+  router      = { encrypted_file = "secrets/vms/router.sops.yaml" }
+  workstation = { encrypted_file = "secrets/vms/workstation.sops.yaml" }
+  runner      = { encrypted_file = "secrets/vms/runner.sops.yaml" }
+  nfs         = { encrypted_file = "secrets/vms/nfs.sops.yaml" }
+  crowdsec    = { encrypted_file = "secrets/vms/crowdsec.sops.yaml" }
+}
+
+caddy = {
+  address            = "10.54.10.14"
+  version            = "2.11.7"
+  ovh_plugin_ref     = "17fd665136b593153167bf9dfee9a3c0bd2c7ac0"
+  layer4_plugin_ref  = "96e1a6bf063c206c3bd09ca6dc4a0484a158d83f"
+  ovh_endpoint       = "ovh-eu"
+  dns_resolvers      = ["1.1.1.1"]
+  compose_directory  = "/var/local/docker/caddy"
+  data_volume_name   = "caddy_data"
+  config_volume_name = "caddy_config"
+  http_port          = 80
+  https_port         = 443
+  private_sources    = ["10.54.0.0/16", "100.96.0.0/16"]
+  listeners          = { garage = "10.54.10.25", proxmox = "10.54.10.26" }
+  http_routes = {
+    "garage.s3" = { upstream = "http://10.54.10.15:3900", stream = true, listener = "garage" }
+    garage      = { upstream = "http://10.54.10.15:3902", listener = "garage" }
+    harbor      = { upstream = "http://10.54.10.12:80", stream = true }
+    forge       = { upstream = "http://10.54.10.220:3000" }
+    # The Proxmox page, for NetBird users only: they arrive with the router's address.
+    # The authority is /etc/pve/pve-root-ca.pem of the host, on one line. It changes when the host is reinstalled.
+    proxmox = {
+      upstream = "https://10.54.2.1:8006"
+      stream   = true
+      listener = "proxmox"
+      sources  = ["10.54.10.254/32", "100.96.0.0/16"]
+      tls = {
+        server_name = "pve.example.com"
+        authority   = "REPLACEWITHTHELINESOFetcpvepverootcapem"
+      }
+    }
+  }
+  tcp_routes = {
+    "2222" = ["10.54.10.220:2222"]
+  }
+}
+
+# Media and monitoring apps in the cluster: over NetBird only, through ksbh, which asks
+# for an Authentik login. Each name also needs an Ingress in the cluster.
+apps = {
+  domain    = "example.net"
+  client_id = "ksbh"
+  slug      = "apps"
+  address   = "10.54.25.110"
+  groups    = ["administrators", "technical", "friends", "family"]
+  names = [
+    "seerr", "sonarr", "radarr", "prowlarr", "bazarr", "sabnzbd",
+    "vm-gr", "vm", "vm-ag", "vm-al", "vm-am", "vm-logs",
+  ]
+  # Signs in to Grafana itself, so each person has their own account and role there.
+  grafana = "vm-gr"
+  # No accounts of their own: whoever gets in controls everything.
+  admin_names  = ["sonarr", "radarr", "prowlarr", "bazarr", "sabnzbd"]
+  admin_groups = ["administrators", "technical"]
+  # Sites under other domains, for admin_groups only.
+  admin_hosts = []
+  # Where Jellyfin checks usernames and passwords.
+  media_directory = {
+    base_dn       = "dc=media,dc=example,dc=com"
+    bind_username = "jellyfin-ldap"
+  }
+}
+
+monitoring = {
+  log_gateway = "10.54.25.121"
+}
+
+talos = {
+  version           = "v1.14.0"
+  iso_path          = "../.cache/talos/metal-amd64.iso"
+  iso_sha256        = "09d140ae7f114d180b0811049efeda8f9fe627eebc8ba79d62157d40667be20f"
+  installer_image   = "factory.talos.dev/installer/53513e54bb39202f35694412577a6bc53d484744d35a126e5d42ef34785c0d83:v1.14.0"
+  install_disk      = "/dev/sda"
+  interface_name    = "eth0"
+  control_plane_vip = "10.54.20.13"
+  # Preserve the current RKE2 cluster ranges; these are configurable, not global Kubernetes defaults.
+  pod_cidr       = "10.42.0.0/16"
+  service_cidr   = "10.43.0.0/16"
+  cluster_dns_ip = "10.43.0.10"
+  nodes = {
+    "talos-01" = {
+      name             = "talos-01"
+      vm_id            = 400
+      address          = "10.54.20.10"
+      mac              = "02:15:20:00:04:00"
+      cpu_cores        = 16
+      memory_mib       = 32768
+      disk_size_gib    = 64
+      direct_disk_path = "/dev/disk/by-id/REPLACE_AFTER_PROXMOX_INSTALL"
+    }
+    "talos-02" = {
+      name             = "talos-02"
+      vm_id            = 401
+      address          = "10.54.20.11"
+      mac              = "02:15:20:00:04:01"
+      cpu_cores        = 16
+      memory_mib       = 32768
+      disk_size_gib    = 64
+      direct_disk_path = "/dev/disk/by-id/REPLACE_AFTER_PROXMOX_INSTALL"
+    }
+    "talos-03" = {
+      name             = "talos-03"
+      vm_id            = 402
+      address          = "10.54.20.12"
+      mac              = "02:15:20:00:04:02"
+      cpu_cores        = 16
+      memory_mib       = 32768
+      disk_size_gib    = 64
+      direct_disk_path = "/dev/disk/by-id/REPLACE_AFTER_PROXMOX_INSTALL"
+    }
+  }
+}
+
+bgp = {
+  "router_asn"       = 64512
+  "node_asn"         = 64513
+  "service_prefixes" = ["10.54.25.30/32", "10.54.25.110/32", "10.54.25.121/32"]
+}
+
+identity = {
+  groups                     = { administrators = "administrators", technical = "tech", friends = "friends", family = "family" }
+  signing_certificate_name   = "authentik Self-signed Certificate"
+  blueprint_environment_file = "/var/lib/private/authentik-oidc.env"
+  ssh = {
+    hostname        = "ssh-ca.internal.example.com"
+    port            = 8444
+    client_id       = "ssh"
+    slug            = "ssh"
+    lifetime        = "1h"
+    state_directory = "/var/lib/step-ca"
+    password_file   = "/var/lib/private/step-ca-password"
+    username_claim  = "linux_username"
+  }
+  kubernetes = {
+    client_id                  = "kubernetes"
+    slug                       = "kubernetes"
+    endpoint                   = "https://kubernetes.internal.example.com:6443"
+    cluster_name               = "infrastructure"
+    username_prefix            = "authentik:"
+    groups_prefix              = "authentik:"
+    redirect_uri               = "http://localhost:8000/"
+    technical_namespaces       = []
+    admin_certificate_lifetime = "24h"
+  }
+  proxmox = {
+    client_id = "proxmox"
+    slug      = "proxmox"
+  }
+}
+
+netbird = {
+  hostname               = "netbird.example.com"
+  public_access_enabled  = true
+  server_image           = "docker.io/netbirdio/netbird-server:0.82.0"
+  dashboard_image        = "docker.io/netbirdio/dashboard:v2.96.0"
+  http_port              = 8081
+  dashboard_port         = 8082
+  stun_port              = 3478
+  client_id              = "netbird"
+  slug                   = "netbird"
+  environment_file       = "/var/lib/private/netbird.env"
+  activation_file        = "/var/lib/netbird/start-approved"
+  router_setup_key_file  = "/var/lib/private/netbird-setup-key"
+  router_activation_file = "/var/lib/netbird-infrastructure/policies-approved"
+  interface              = "nb-infra"
+  peer_port              = 51822
+  overlay_cidr           = "100.96.0.0/16"
+  router_peer_id         = null
+  default_policy_id      = null
+  peer_login_expiration  = 43200
+  resources = {
+    proxmox-admin = { address = "10.54.2.1/32", groups = ["administrators"], protocol = "tcp", ports = [15231] }
+    proxmox-gui   = { address = "10.54.10.26/32", groups = ["administrators", "tech"], protocol = "tcp", ports = [443] }
+    workstation   = { address = "10.54.2.10/32", groups = ["administrators", "tech"], protocol = "tcp", ports = [22] }
+    private-web   = { address = "10.54.10.14/32", groups = ["administrators", "tech", "friends"], protocol = "tcp", ports = [443] }
+    git           = { address = "10.54.10.14/32", groups = ["administrators", "tech", "friends"], protocol = "tcp", ports = [2222] }
+    garage        = { address = "10.54.10.25/32", groups = ["administrators", "tech"], protocol = "tcp", ports = [443] }
+    apps          = { address = "10.54.25.110/32", groups = ["administrators", "tech", "friends", "family"], protocol = "tcp", ports = [443] }
+    vm-ssh        = { address = "10.54.10.0/24", groups = ["administrators", "tech"], protocol = "tcp", ports = [22] }
+    talos         = { address = "10.54.20.0/24", groups = ["administrators"], protocol = "tcp", ports = [6443, 50000] }
+    ssh-ca        = { address = "10.54.10.16/32", groups = ["administrators", "tech"], protocol = "tcp", ports = [8444] }
+    dns-udp       = { address = "10.54.2.254/32", groups = ["administrators", "tech", "friends", "family"], protocol = "udp", ports = [53] }
+    dns-tcp       = { address = "10.54.2.254/32", groups = ["administrators", "tech", "friends", "family"], protocol = "tcp", ports = [53] }
+  }
+}

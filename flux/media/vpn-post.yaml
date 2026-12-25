@@ -1,0 +1,50 @@
+# What hotio's VPN start script lacks in a Kubernetes pod, for SABnzbd and Prowlarr. Everything still
+# goes through the tunnel except the cluster itself; without the tunnel there is no internet at all.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vpn-post
+  namespace: media
+data:
+  # Before the tunnel exists. A container that restarts keeps the pod's network, with the previous
+  # tunnel still in it, and would fail on that forever.
+  wg0-pre.sh: |
+    #!/usr/bin/env bash
+    set -e
+    if ip link show wg0 >/dev/null 2>&1; then
+      port="$(awk -F'[:= ]+' '/^Endpoint/ {print $NF}' /config/wireguard/wg0.conf | tr -d '\r')"
+      gateway="$(ip -4 route show table "$port" | awk '{print $3; exit}')"
+      nft delete table inet hotio 2>/dev/null || true
+      ip link del wg0
+      while ip -4 rule del table "$port" 2>/dev/null; do :; done
+      ip -4 route flush table "$port" 2>/dev/null || true
+      ip -4 route del 10.42.0.0/16 2>/dev/null || true
+      ip -4 route del 10.43.0.0/16 2>/dev/null || true
+      if [ -n "$gateway" ]; then ip -4 route replace default via "$gateway" dev eth0; fi
+    fi
+  wg0-post.sh: |
+    #!/usr/bin/env bash
+    set -e
+    endpoint="$(awk -F'= *' '/^Endpoint/ {print $2}' /config/wireguard/wg0.conf | tr -d ' \r')"
+    host="${endpoint%:*}"
+    port="${endpoint##*:}"
+    nft add rule inet hotio output oifname "eth0" ip daddr "$host" udp dport "$port" counter accept
+    nft add rule inet hotio input iifname "eth0" ip saddr "$host" udp sport "$port" counter accept
+
+    # Pods (10.42.0.0/16) and services (10.43.0.0/16) are reached directly, or the other apps and
+    # the ingress could not talk to this one. The image refuses these networks in VPN_LAN_NETWORK,
+    # because the pod's own address is one of them.
+    gateway="$(ip -4 route show table "$port" | awk '{print $3; exit}')"
+    for network in 10.42.0.0/16 10.43.0.0/16; do
+      ip -4 route replace "$network" via "$gateway" dev eth0
+      nft add rule inet hotio output oifname "eth0" ip daddr "$network" counter accept
+      nft add rule inet hotio input iifname "eth0" ip saddr "$network" counter accept
+    done
+
+    # Names are looked up at Proton, which does not know the cluster's. These addresses stay the same
+    # as long as the Service exists. The image writes its own resolv.conf right after this script.
+    printf 'nameserver 10.43.0.10\noptions timeout:2 attempts:2\n' >/etc/resolv.conf
+    for app in sonarr radarr prowlarr sabnzbd; do
+      address="$(getent ahostsv4 "$app.media.svc.cluster.local" | awk '{print $1; exit}')"
+      if [ -n "$address" ]; then echo "$address $app $app.media $app.media.svc.cluster.local" >>/etc/hosts; fi
+    done

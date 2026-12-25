@@ -1,0 +1,72 @@
+# Serves the internet and the private apps. What is private is decided by the modules, see
+# modules/private-only.yaml: everything is, unless an Ingress says otherwise.
+# To update ksbh, change the image tag and copy its charts/ksbh over ./chart in the same commit: the
+# image and the chart have to match, so nothing updates them automatically.
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/refs/heads/main/helmrelease-helm-v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ksbh
+  namespace: ksbh
+spec:
+  # The definition of ModuleConfiguration is applied by ksbh/kustomization.yaml, before the modules.
+  install:
+    crds: Skip
+  upgrade:
+    crds: Skip
+  interval: 1m0s
+  chart:
+    spec:
+      # From this repository: charts.ksbh.rs is served by ksbh itself, so a new cluster cannot use it.
+      chart: ./flux/ksbh/chart
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: flux-system
+        namespace: flux-system
+  values:
+    affinity:
+      nodeAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          nodeSelectorTerms:
+            - matchExpressions:
+                - key: usage
+                  operator: In
+                  values:
+                    - worker
+    image:
+      repository: "nuwa24/ksbh"
+      tag: "a9a32bd5761b-20261224002350"
+    service:
+      type: LoadBalancer
+      loadBalancerIP: 10.54.25.110
+    app:
+      # The router keeps the client's address, so no proxy in front has to be trusted. "private-only"
+      # depends on that: leave externalTrafficPolicy at Local.
+      wasm:
+        allowedCapabilities: [logging, client, storage, clock, files, outbound-http, secure-random]
+      sessions:
+        # Sign-ins and proof-of-work passes live on the session. Keep this at least as long as
+        # session_ttl_seconds of the module "sso".
+        ttlSeconds: 86400
+      # On the database VM. The Secret holds the whole URL, with the password.
+      postgresUrlSecret:
+        name: ksbh-postgres
+        key: postgres-url
+    persistence:
+      enabled: true
+      claimName: "ksbh-data"
+      mountPath: /app/data
+    configEnv:
+      KSBH__WASM__OUTBOUND_HTTP_TIMEOUT: 5s
+    volumes:
+      - name: private-networks
+        configMap:
+          name: ksbh-private-networks
+    volumeMounts:
+      # A single file: ksbh does not follow the links that Kubernetes puts in a mounted folder.
+      - name: private-networks
+        mountPath: /app/data/modules/private-only/private.txt
+        subPath: private.txt
+        readOnly: true

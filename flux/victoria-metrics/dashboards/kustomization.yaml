@@ -1,0 +1,25 @@
+# Grafana picks up every ConfigMap with this label. To change a dashboard, edit it in Grafana (log in
+# as admin), export it as JSON and replace the file here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: victoria-metrics
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    # Flux would otherwise replace ${...} in the dashboards if variable substitution is ever enabled.
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+configMapGenerator:
+  - name: dashboard-vms
+    files: [vms.json]
+  - name: dashboard-proxmox-host
+    files: [proxmox-host.json]
+  - name: dashboard-vm-services
+    files: [vm-services.json]
+  - name: dashboard-vm-containers
+    files: [vm-containers.json]
+  - name: dashboard-ksbh
+    files: [ksbh.json]
+  - name: dashboard-vm-logs
+    files: [vm-logs.json]

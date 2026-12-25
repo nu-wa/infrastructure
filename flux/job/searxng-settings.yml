@@ -1,0 +1,10 @@
+# From searxng/settings.docker.yml in the app's repository.
+# SearXNG pour docker compose : recherche web des modèles (hors Anthropic), local, sans compte ni quota.
+# La clé secrète vient de la variable SEARXNG_SECRET (voir docker-compose.yml), jamais de ce fichier.
+use_default_settings: true
+server:
+  limiter: false          # usage personnel : pas de limiteur anti-robots
+  image_proxy: false
+search:
+  formats: [html, json]   # le format JSON est ce que l'assistant interroge
+  default_lang: fr-FR

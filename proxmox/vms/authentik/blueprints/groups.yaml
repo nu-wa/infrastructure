@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=https://version-2026-2.goauthentik.io/blueprints/schema.json
+version: 1
+metadata:
+  name: Homelab access groups
+entries:
+  # These groups grant no permissions or memberships by themselves. Keep
+  # memberships and application/RBAC bindings explicit in subsequent blueprints.
+  - model: authentik_core.group
+    identifiers:
+      name: homelab-linux-admins
+    attrs:
+      is_superuser: false
+  - model: authentik_core.group
+    identifiers:
+      name: homelab-kubernetes-admins
+    attrs:
+      is_superuser: false
+  - model: authentik_core.group
+    identifiers:
+      name: homelab-proxmox-admins
+    attrs:
+      is_superuser: false
+  - model: authentik_core.group
+    identifiers:
+      name: homelab-media-users
+    attrs:
+      is_superuser: false
+  - model: authentik_core.group
+    identifiers:
+      name: homelab-family
+    attrs:
+      is_superuser: false
+  - model: authentik_core.group
+    identifiers:
+      name: homelab-friends
+    attrs:
+      is_superuser: false

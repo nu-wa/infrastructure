@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./namespace.yaml
+  - ./chart/crds/moduleconfigurations.modules.ksbh.rs.yaml
+  - ./pvc.yaml
+
+  - helm-release.yaml
+
+  - ./charts.ksbh.rs/job.yaml
+  - ./charts.ksbh.rs/flux-image/image-policy.yaml
+  - ./charts.ksbh.rs/flux-image/image-repository.yaml
+  - ./charts.ksbh.rs/flux-image/image-update-automation.yaml
+
+  - ./docs.ksbh.rs/job.yaml
+  - ./docs.ksbh.rs/flux-image/image-policy.yaml
+  - ./docs.ksbh.rs/flux-image/image-repository.yaml
+  - ./docs.ksbh.rs/flux-image/image-update-automation.yaml
+
+  - ./modules/private-only.yaml
+  - ./modules/robots.yaml
+  - ./modules/pow.yaml
+  - ./modules/sso.yaml
+  - ./modules/sso-admins.yaml
+  - ./ingress.yaml

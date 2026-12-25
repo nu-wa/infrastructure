@@ -1,0 +1,17 @@
+# Talos 1.14 patch: every node is control plane and worker. Without it Talos keeps the
+# control-plane taint (removing it with kubectl does not last) and apps stay Pending, and a
+# default label keeps the nodes out of load-balancer announcements. Talos only deletes whole
+# maps here, so the control-plane role label is added back below.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  $patch: delete
+taints:
+  $patch: delete
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  node-role.kubernetes.io/control-plane: ""
+  # The Flux apps are pinned to nodes with this label.
+  usage: worker

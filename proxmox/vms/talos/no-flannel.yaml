@@ -1,0 +1,5 @@
+# Talos 1.14 patch: no built-in pod network. Cilium is installed by vms/talos/cilium/install.sh.
+# The old cluster.network.cni.name setting is accepted but still installs flannel.
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete

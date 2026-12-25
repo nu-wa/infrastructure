@@ -1,0 +1,79 @@
+# Applies the quality profiles, then connects the apps. Run it at once with:
+# kubectl -n media create job --from=cronjob/media-setup media-setup-now
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: media-setup
+  namespace: media
+spec:
+  schedule: "0 4 * * *"
+  timeZone: Europe/Berlin
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: media-setup
+        spec:
+          restartPolicy: Never
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: usage
+                        operator: In
+                        values:
+                          - worker
+          securityContext:
+            runAsUser: 1001
+            runAsGroup: 1001
+            fsGroup: 1001
+            fsGroupChangePolicy: OnRootMismatch
+          initContainers:
+            - name: recyclarr
+              image: ghcr.io/recyclarr/recyclarr:8
+              args:
+                - sync
+              envFrom:
+                - secretRef:
+                    name: media-keys
+              volumeMounts:
+                - name: recyclarr
+                  mountPath: /config
+                - name: recyclarr-config
+                  mountPath: /config/recyclarr.yml
+                  subPath: recyclarr.yml
+                  readOnly: true
+          containers:
+            - name: setup
+              image: python:3.13-alpine
+              command:
+                - python
+                - /setup/setup.py
+              envFrom:
+                - secretRef:
+                    name: media-keys
+              volumeMounts:
+                - name: setup
+                  mountPath: /setup
+                  readOnly: true
+                - name: data
+                  mountPath: /data
+          volumes:
+            - name: recyclarr
+              persistentVolumeClaim:
+                claimName: recyclarr-config
+            - name: recyclarr-config
+              configMap:
+                name: recyclarr-config
+            - name: setup
+              configMap:
+                name: media-setup
+            - name: data
+              persistentVolumeClaim:
+                claimName: media-nfs

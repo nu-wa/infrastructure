@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: job
+resources:
+  - ./namespace.yaml
+  - ./keys.yaml
+  - ./app.yaml
+  - ./searxng.yaml
+  - ./network.yaml
+  - ./ingress.yaml
+  - ./image.yaml
+# A changed file gets a new name, so the pods restart with it.
+secretGenerator:
+  # The settings Jason may change. Edit them with: sops flux/job/job.env
+  - name: job-env
+    envs:
+      - job.env
+configMapGenerator:
+  - name: searxng
+    files:
+      - settings.yml=searxng-settings.yml

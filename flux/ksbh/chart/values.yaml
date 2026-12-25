@@ -1,0 +1,215 @@
+image:
+  repository: "ksbh"
+  # Empty uses the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Keys mirror `ksbh_core::configuration::RawConfiguration` (crates/ksbh-core/src/configuration).
+# The chart renders them into ksbh.yaml, which the process reads through KSBH_CONFIG_FILE.
+configProvider:
+  # kubernetes | file
+  mode: kubernetes
+  kubernetes:
+    # Empty watches all namespaces. With a namespace, Secrets, Services and Ingresses are only
+    # readable there, so module secretRefs have to point into it.
+    watchNamespace: ""
+    # Maps to provider.retry_interval.
+    retryInterval: 5s
+  # Used only in file mode. Rendered as provider.yaml, the file provider's own
+  # config: modules, ingresses and certificates.
+  file:
+    modules: []
+    ingresses: []
+    certificates: []
+
+replicaCount: 1
+
+nameOverride: ""
+fullnameOverride: ""
+
+imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  automount: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+podLabels: {}
+
+# KSBH runs as user 10001. Without fsGroup it cannot write to volumes that are owned by root.
+podSecurityContext:
+  fsGroup: 10001
+
+securityContext:
+  runAsNonRoot: true
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: [ALL]
+  seccompProfile:
+    type: RuntimeDefault
+
+# How long a stopping pod keeps serving before KSBH is told to stop. Kubernetes keeps sending a
+# pod requests for a moment after it starts terminating. 0 disables it.
+preStopSleepSeconds: 5
+
+# Pod termination grace period. Must be greater than preStopSleepSeconds plus
+# app.server.gracePeriodSeconds plus app.server.gracefulShutdownTimeoutSeconds.
+terminationGracePeriodSeconds: 40
+
+service:
+  # Added to the public Service, for load balancers that are set up through annotations.
+  annotations: {}
+  type: LoadBalancer
+  # Leave empty to let the cluster pick the address.
+  loadBalancerIP: ""
+  externalTrafficPolicy: Local
+  # Public Service ports. Each targets the matching app.listeners port.
+  http: 80
+  https: 443
+  # Set to a port only when the image is built with the profiling-heap feature.
+  profiling: null
+  prometheus: 8084
+  nodePorts:
+    http: null
+    https: null
+
+app:
+  # server.* in RawConfiguration.
+  server:
+    # Worker threads. Null follows the CPU limit.
+    threads: null
+    # Pingora sleeps for this long on SIGTERM, so keep it below terminationGracePeriodSeconds.
+    gracePeriodSeconds: 25
+    gracefulShutdownTimeoutSeconds: 5
+    tcpOptions:
+      fastOpenQueueSize: 12
+      reusePort: false
+
+  # listeners.* in RawConfiguration. Ports are bound on 0.0.0.0.
+  # The metrics listener serves /metrics, /healthz and /readyz.
+  listeners:
+    http: 8080
+    https: 8081
+    metrics: 8084
+    # Null disables the heap-profiling listener. Only builds with the profiling-heap feature serve it.
+    profiling: null
+
+  # static_files.* in RawConfiguration.
+  staticFiles:
+    path: /app/data/static
+
+  # modules.* in RawConfiguration.
+  modules:
+    modulesDirectory: /app/modules
+    # Path prefix for module callbacks. Must start and end with '/'.
+    callbackPath: "/_ksbh/modules/"
+
+  # proxy.* in RawConfiguration. Forwarded headers are trusted only from these entries.
+  # httpsRedirect is "on", "off" or "enforced". Keep the quotes: Helm reads a bare off as false.
+  proxy:
+    httpsRedirect: "on"
+    # The port clients reach HTTPS on, used by the redirect. Null follows service.https, or
+    # service.nodePorts.https for a NodePort.
+    httpsRedirectPort: null
+    # compression is "on", "off" or "enforced", like httpsRedirect. A route turns it on or off
+    # with the reserved name `compression`. Level 1 (fast) to 9 (small).
+    compression: "off"
+    compressionLevel: 4
+    trustedProxies: []
+
+  # wasm.* in RawConfiguration.
+  wasm:
+    # The most any module may be granted. A module that asks for more is not loaded.
+    # These cover the built-in modules except oidc (outbound-http, secure-random), ip-filter
+    # (files) and ban-list (database, database-write).
+    allowedCapabilities: [logging, client, storage, clock]
+
+  # sessions.* in RawConfiguration.
+  sessions:
+    ttlSeconds: 300
+    cookie:
+      name: "ksbh"
+      secure: true
+      sameSite: lax
+
+  # storage.max_connections: the most connections one pod keeps open for storage, and
+  # modules.database.max_connections: the most for all module databases together. A pod can open
+  # as many as the two added up, so keep that times the number of pods below what Postgres allows.
+  postgresMaxConnections:
+    storage: 10
+    modules: 10
+
+  # storage.postgres_url in RawConfiguration. Leave both unset to run without Postgres.
+  # postgresUrl is written into a Secret created by the chart. To keep the URL out of
+  # your values, create the Secret yourself and set postgresUrlSecret.name instead.
+  postgresUrl: null
+  postgresUrlSecret:
+    name: ""
+    key: "postgres-url"
+
+  # observability.pyroscope in RawConfiguration. Null disables profiling push.
+  # Needs an image built with the profiling-pyroscope feature, which the release image is not.
+  pyroscopeUrl: null
+
+env:
+  DEBUG_LEVEL: "info"
+
+# Extra environment variables. A name set here is added after the chart's own variables.
+configEnv: {}
+
+# Idle KSBH uses about 80 MiB. In-memory module storage is capped at 256 MiB of values
+# (storage.memory_max_bytes), so 1Gi leaves room for connections and request bodies. A pod that
+# passes the limit is restarted by Kubernetes instead of taking its node down. Raise the limit
+# together with storage.memory_max_bytes. There is no CPU limit on purpose: throttling adds latency.
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 1Gi
+
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: prometheus
+  initialDelaySeconds: 20
+  periodSeconds: 5
+
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: prometheus
+  periodSeconds: 5
+
+# A volume for files you give to modules (or that they write) and for static files. Sessions and
+# module databases live in Postgres, so it is off by default. ReadWriteMany needs a storage class
+# that supports it.
+persistence:
+  enabled: false
+  # Name an existing claim to mount it instead of creating one.
+  claimName: ""
+  accessModes:
+    - ReadWriteMany
+  size: 10Gi
+  storageClassName: null
+  mountPath: /app/data
+
+volumes: []
+
+volumeMounts: []
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# Holds sessions.cookie.key. Mounted as KSBH__SESSIONS__COOKIE__KEY.
+# A generated key is kept across `helm upgrade`. Under `helm template`, as GitOps tools render,
+# it changes every time: there, set create to false and make the Secret yourself.
+cookieKeySecret:
+  create: true
+  name: ""
+  key: "cookie-key"

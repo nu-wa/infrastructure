@@ -1,0 +1,82 @@
+# Takes the journals of the Proxmox VMs and their host (proxmox/nix/monitoring.nix) and passes them to
+# VictoriaLogs. The VMs get this address instead of VictoriaLogs itself, so they can add logs but not
+# read any. The router lets only them in.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: log-gateway
+  namespace: victoria-metrics
+  labels:
+    app.kubernetes.io/name: log-gateway
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: log-gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: log-gateway
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9429"
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: vlagent
+          image: victoriametrics/vlagent:v1.43.1
+          args:
+            - -httpListenAddr=:9429
+            - -remoteWrite.url=http://victoria-logs-single-server.victoria-metrics.svc.cluster.local:9428/internal/insert
+            - -remoteWrite.tmpDataPath=/buffer
+            - -remoteWrite.maxDiskUsagePerURL=1GiB
+            - -journald.streamFields=_HOSTNAME,_SYSTEMD_UNIT
+          ports:
+            - name: http
+              containerPort: 9429
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: buffer
+              mountPath: /buffer
+      volumes:
+        - name: buffer
+          emptyDir:
+            sizeLimit: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: log-gateway
+  namespace: victoria-metrics
+  annotations:
+    lbipam.cilium.io/ips: "10.54.25.121"
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: log-gateway
+  ports:
+    - name: http
+      port: 9429
+      targetPort: http

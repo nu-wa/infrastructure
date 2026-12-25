@@ -1,0 +1,72 @@
+# Free web search for the app. Only the app can reach it (network.yaml).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: searxng
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: searxng
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: searxng
+    spec:
+      automountServiceAccountToken: false
+      # Kubernetes would set SEARXNG_PORT for the service, which SearXNG reads as a setting.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 977
+        runAsGroup: 977
+        fsGroup: 977
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: searxng
+          # The version in the app's docker-compose.yml.
+          image: searxng/searxng:2026.12.6-410179429
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SEARXNG_BASE_URL
+              value: http://searxng:8080/
+            - name: SEARXNG_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: job-keys
+                  key: SEARXNG_SECRET
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: settings, mountPath: /etc/searxng/settings.yml, subPath: settings.yml, readOnly: true}
+            - {name: scratch, mountPath: /tmp, subPath: tmp}
+            - {name: scratch, mountPath: /var/cache/searxng, subPath: cache}
+      volumes:
+        - name: settings
+          configMap:
+            name: searxng
+        - name: scratch
+          emptyDir:
+            sizeLimit: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: searxng
+spec:
+  selector:
+    app.kubernetes.io/name: searxng
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cert-manager
+  # Talos only lets pods use the host where the namespace says so. The CSI driver mounts folders of the host.
+  labels:
+    pod-security.kubernetes.io/enforce: privileged

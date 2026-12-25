@@ -1,0 +1,12 @@
+# For public sites that people open in a browser: ksbh.rs/modules: "pow".
+apiVersion: modules.ksbh.rs/v1
+kind: ModuleConfiguration
+metadata:
+  name: pow
+spec:
+  type: proof-of-work
+  weight: 10
+  capabilities: [storage, client, clock, logging]
+  secretRef:
+    name: ksbh-pow
+    namespace: ksbh

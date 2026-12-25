@@ -1,0 +1,13 @@
+# Static files of charts.ksbh.rs and ksbh.rs. The two sync jobs fill it from their images.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ksbh-data
+  namespace: ksbh
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 64Gi

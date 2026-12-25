@@ -1,0 +1,43 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: global-pg
+  namespace: tools
+spec:
+  instances: 1
+  primaryUpdateStrategy: unsupervised
+
+  enableSuperuserAccess: true
+  superuserSecret:
+    name: pgsql-superuser
+
+  storage:
+    size: 128Gi
+    storageClass: longhorn
+
+  walStorage:
+    size: 25Gi
+    storageClass: longhorn
+
+  managed:
+    roles:
+      - name: authentik
+        ensure: present
+        login: true
+        passwordSecret:
+          name: pgsql-authentik
+      - name: mailu
+        ensure: present
+        login: true
+        passwordSecret:
+          name: pgsql-mailu
+      - name: kong
+        ensure: present
+        login: true
+        passwordSecret:
+          name: pgsql-kong
+      - name: gitlab
+        ensure: present
+        login: true
+        passwordSecret:
+          name: pgsql-gitlab

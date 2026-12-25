@@ -1,0 +1,19 @@
+{
+  "root_startup": ["Sys.Modify"],
+  "node_read": ["Sys.Audit"],
+  "storage_read": ["Datastore.Audit"],
+  "storage_upload": ["Datastore.AllocateTemplate"],
+  "storage_allocate": ["Datastore.AllocateSpace"],
+  "vm_read": ["VM.Audit", "VM.GuestAgent.Audit", "VM.Config.Disk"],
+  "vm_bootstrap": ["VM.GuestAgent.Unrestricted"],
+  "vm_create": ["VM.Allocate"],
+  "vm_cpu": ["VM.Config.CPU"],
+  "vm_memory": ["VM.Config.Memory"],
+  "vm_disk": ["VM.Config.Disk"],
+  "vm_hardware": ["VM.Config.HWType"],
+  "vm_options": ["VM.Config.Options"],
+  "vm_network": ["VM.Config.Network"],
+  "vm_cdrom": ["VM.Config.CDROM"],
+  "vm_power": ["VM.PowerMgmt"],
+  "network_use": ["SDN.Use"]
+}

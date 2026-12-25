@@ -1,0 +1,46 @@
+# Local tooling and generated build results.
+/.cache/
+__pycache__/
+result
+result-*
+
+# OpenTofu provider caches, state, saved plans, and local credentials.
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+/proxmox/generated/
+crash.log
+
+# Local secrets and cluster administrator credentials.
+.env
+.env.*
+!.env.example
+*.dec.yaml
+*.decrypted.*
+*.agekey
+*.key
+*.pem
+recovery-password.hash
+kubeconfig
+talosconfig
+
+# Backup archives never belong in Git.
+*.vma
+*.vma.*
+*.qcow2
+*.img
+*.iso
+*.tar
+*.tar.*
+*.tgz
+*.zip
+*.bak
+
+# Rust build output for tools/infra.
+/tools/infra/target/
+# Your lab settings: copy proxmox/lab.yaml.example.
+proxmox/lab.yaml

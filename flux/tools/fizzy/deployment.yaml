@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fizzy
+  namespace: tools
+  labels:
+    app: fizzy
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: fizzy
+  template:
+    metadata:
+      labels:
+        app: fizzy
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: usage
+                    operator: In
+                    values:
+                      - worker
+      volumes:
+        - name: fizzy-data
+          persistentVolumeClaim:
+            claimName: fizzy
+        - name: tz-config
+          hostPath:
+            path: /usr/share/zoneinfo/Europe/Paris
+      initContainers:
+        - name: fizzy-data-fix-perms
+          image: busybox
+          command: ["/bin/chown", "-R", "1000:1000", "/rails"]
+          volumeMounts:
+            - name: fizzy-data
+              mountPath: /rails/storage
+      containers:
+        - name: fizzy-container
+          image: ghcr.io/basecamp/fizzy:main
+          imagePullPolicy: Always
+          ports:
+            - name: htto
+              containerPort: 80
+          volumeMounts:
+            - name: fizzy-data
+              mountPath: /rails/storage
+            - name: tz-config
+              mountPath: /etc/localtime
+          envFrom:
+            - secretRef:
+                name: fizzy-secrets
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "250m"
+            limits:
+              memory: "1024Mi"
+              cpu: "500m"

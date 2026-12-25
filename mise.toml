@@ -1,0 +1,275 @@
+[tools]
+opentofu = "1.12.5"
+sops = "3.13.3"
+talosctl = "1.14.5"
+rust = "1.99.1"
+"aqua:jqlang/jq" = "1.7.1"
+
+[bootstrap.packages]
+"apt:qemu-system-x86" = "latest"
+"apt:qemu-utils" = "latest"
+"apt:qemu-system-gui" = "latest"
+
+[tasks."tofu:init"]
+run = "tofu -chdir=proxmox init -backend=false -lockfile=readonly"
+
+[tasks."tofu:fmt"]
+run = "tofu fmt -check -recursive proxmox"
+
+[tasks."tofu:validate"]
+depends = ["tofu:init"]
+run = "tofu -chdir=proxmox validate"
+
+[tasks."proxmox:lab:preflight"]
+description = "Check WSL KVM access and QEMU tools for the local Proxmox lab"
+run = '''
+set -eu
+test -c /dev/kvm || { echo "Missing /dev/kvm; check WSL2 virtualization support." >&2; exit 1; }
+test -r /dev/kvm && test -w /dev/kvm || { echo "No read/write access to /dev/kvm; refresh this shell with newgrp kvm after adding the account to the group." >&2; exit 1; }
+command -v qemu-system-x86_64 >/dev/null || { echo "Install QEMU system x86 first." >&2; exit 1; }
+command -v qemu-img >/dev/null || { echo "Install qemu-img first." >&2; exit 1; }
+echo "WSL KVM and QEMU are ready."
+'''
+
+[tasks."proxmox:lab:install-qemu"]
+description = "Install the declared QEMU packages through apt on Debian or Ubuntu WSL"
+run = "mise bootstrap packages apply apt:qemu-system-x86 apt:qemu-utils apt:qemu-system-gui"
+
+[tasks."proxmox:lab:prepare"]
+description = "Create ignored small-resource lab inputs without overwriting existing files"
+run = '''
+set -eu
+test ! -e proxmox/lab.yaml
+umask 077
+cp proxmox/lab.yaml.example proxmox/lab.yaml
+chmod 600 proxmox/lab.yaml
+'''
+
+[tasks."tofu:lab:preflight"]
+description = "Check refresh access with a temporary PVE identity, then delete it"
+depends = ["tofu:init", "infra:build"]
+run = "tools/infra/target/release/infra check --lab"
+
+[tasks."tofu:preflight"]
+description = "Check refresh access with a temporary PVE identity, then delete it"
+depends = ["tofu:init", "infra:build"]
+run = "tools/infra/target/release/infra check"
+
+[tasks."tofu:lab:plan"]
+description = "Plan using scoped refresh credentials and audit the proposed permission requirements"
+depends = ["tofu:init", "infra:build"]
+run = "tools/infra/target/release/infra plan --lab"
+
+[tasks."tofu:lab:apply"]
+description = "Apply the reviewed plan with temporary exact-path privileges, then delete its API identity"
+depends = ["tofu:init", "infra:build"]
+run = "tools/infra/target/release/infra apply --lab"
+
+[tasks."tofu:plan"]
+description = "Plan with temporary refresh access for the configured deployment"
+depends = ["tofu:init", "infra:build"]
+run = "tools/infra/target/release/infra plan"
+
+[tasks."tofu:apply"]
+description = "Apply with temporary plan-specific permissions for the configured deployment"
+depends = ["tofu:init", "infra:build"]
+run = "tools/infra/target/release/infra apply"
+
+[tasks."tofu:lab:access:delete"]
+description = "Delete the obsolete permanent tofu@pve user and its tokens after installing the access broker"
+depends = ["infra:build"]
+run = "tools/infra/target/release/infra delete-legacy --lab"
+
+[tasks."tofu:access:delete"]
+description = "Delete the obsolete permanent tofu@pve user and its tokens on the configured PVE host"
+depends = ["infra:build"]
+run = "tools/infra/target/release/infra delete-legacy"
+
+[tasks."tofu:lab:access:expire"]
+description = "Retry removal of expired lab API leases"
+depends = ["infra:build"]
+run = "tools/infra/target/release/infra expire --lab"
+
+[tasks."config:export"]
+description = "Evaluate tfvars without providers and capture immutable Nix inputs"
+depends = ["infra:build"]
+run = "tools/infra/target/release/infra config-export --tfvars \"proxmox/${INFRA_TFVARS_FILE:-infrastructure.tfvars}\""
+
+[tasks."nix:preflight"]
+run = "nix --version"
+
+[tasks."harbor:compose"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh harbor-compose --out-link .cache/harbor-compose"]
+
+[tasks."caddy:compose"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh caddy-compose --out-link .cache/caddy-compose"]
+
+[tasks."host:render"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh proxmox-host --out-link .cache/proxmox-host"]
+
+[tasks."nix:lock"]
+depends = ["nix:preflight"]
+run = "nix --extra-experimental-features 'nix-command flakes' flake lock path:./proxmox"
+
+[tasks."router:inspect"]
+depends = ["nix:preflight"]
+run = "bash proxmox/nix/task.sh nixosConfigurations.router.config.assertions"
+
+[tasks."router:build"]
+depends = ["nix:preflight"]
+run = "bash proxmox/nix/task.sh nixosConfigurations.router.config.system.build.toplevel --no-link"
+
+[tasks."router:image"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh router-image --out-link .cache/router-image"]
+
+[tasks."router:image-checksum"]
+run = '''
+vm_name="$(jq -r '.router.name' proxmox/generated/configuration.json)"
+sha256sum ".cache/router-image/nixos-$vm_name.qcow2"
+'''
+
+[tasks."workstation:build"]
+depends = ["nix:preflight"]
+run = "bash proxmox/nix/task.sh nixosConfigurations.workstation.config.system.build.toplevel --no-link"
+
+[tasks."workstation:image"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh workstation-image --out-link .cache/workstation-image"]
+
+[tasks."workstation:image-checksum"]
+run = '''
+vm_name="$(jq -r '.workstation.name' proxmox/generated/configuration.json)"
+sha256sum ".cache/workstation-image/nixos-$vm_name.qcow2"
+'''
+
+[tasks."authentik:inspect"]
+depends = ["nix:preflight"]
+run = "bash proxmox/nix/task.sh nixosConfigurations.authentik.config.assertions"
+
+[tasks."authentik:build"]
+depends = ["nix:preflight"]
+run = "bash proxmox/nix/task.sh nixosConfigurations.authentik.config.system.build.toplevel --no-link"
+
+[tasks."authentik:image"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh authentik-image --out-link .cache/authentik-image"]
+
+[tasks."authentik:image-checksum"]
+run = '''
+vm_name="$(jq -r '.authentik.name' proxmox/generated/configuration.json)"
+sha256sum ".cache/authentik-image/nixos-$vm_name.qcow2"
+'''
+
+[tasks."netbird:image"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh netbird-image --out-link .cache/netbird-image"]
+
+[tasks."caddy:image"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh caddy-image --out-link .cache/caddy-image"]
+
+[tasks."garage:image"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh garage-image --out-link .cache/garage-image"]
+
+[tasks."forgejo:image"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh forgejo-image --out-link .cache/forgejo-image"]
+
+[tasks."runner:image"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh runner-image --out-link .cache/runner-image"]
+
+[tasks."harbor:image"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh harbor-image --out-link .cache/harbor-image"]
+
+[tasks."nfs:image"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh nfs-image --out-link .cache/nfs-image"]
+
+[tasks."database:image"]
+depends = ["infra:build"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh database-image --out-link .cache/database-image"]
+
+[tasks."crowdsec:image"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh crowdsec-image --out-link .cache/crowdsec-image"]
+
+[tasks."garage:compose"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh garage-compose --out-link .cache/garage-compose"]
+
+[tasks."forgejo:compose"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh forgejo-compose --out-link .cache/forgejo-compose"]
+
+[tasks."runner:compose"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh runner-compose --out-link .cache/runner-compose"]
+
+[tasks."talos:access"]
+depends = ["nix:preflight"]
+run = ["mkdir -p .cache", "bash proxmox/nix/task.sh talos-access --out-link .cache/talos-access"]
+
+[tasks."netbird:init"]
+run = "tofu -chdir=proxmox/vms/netbird/terraform init -backend=false -lockfile=readonly"
+
+[tasks."netbird:validate"]
+depends = ["netbird:init", "config:export"]
+run = "tofu -chdir=proxmox/vms/netbird/terraform validate"
+
+[tasks."lab:check"]
+description = "Validate lab inputs and evaluate the bootstrap NixOS systems without contacting PVE"
+depends = ["infra:build"]
+run = "tools/infra/target/release/infra lab check"
+
+[tasks."lab:host:render"]
+description = "Render the local lab PVE host bundle with lab inputs"
+run = ["mkdir -p .cache/lab", "INFRA_TFVARS_FILE=lab.generated.tfvars.json bash proxmox/nix/task.sh proxmox-host --out-link .cache/lab/host"]
+
+[tasks."lab:image"]
+description = "Build one lab image and record its artifact metadata: mise run lab:image router"
+depends = ["infra:build"]
+run = "tools/infra/target/release/infra lab image"
+
+[tasks."lab:select"]
+description = "Append a built lab VM without removing earlier selections: mise run lab:select router"
+depends = ["infra:build"]
+run = "tools/infra/target/release/infra lab select"
+
+[tasks."lab:update"]
+description = "Build a system closure and print its guest update commands: mise run lab:update workstation"
+depends = ["infra:build"]
+run = "tools/infra/target/release/infra lab update"
+
+[tasks."lab:access"]
+description = "Generate SSH aliases for the PVE recovery tunnel and lab guests"
+depends = ["infra:build"]
+run = "tools/infra/target/release/infra lab access"
+
+[tasks."lab:access:workstation"]
+description = "Generate guest DNS aliases through workstation; LAB_WORKSTATION_HOST optionally selects direct access"
+depends = ["infra:build"]
+run = "tools/infra/target/release/infra lab access --workstation"
+
+[tasks."lab:pin-images"]
+description = "Pin metadata for existing lab image selections without changing image paths or VM state"
+depends = ["infra:build"]
+run = "tools/infra/target/release/infra lab pin-images"
+
+[tasks."lab:test"]
+description = "Test permission scopes, temporary access cleanup, and lab selection"
+depends = ["infra:test"]
+
+[tasks."infra:build"]
+description = "Build the infra Rust binary (tools/infra)"
+run = "cargo build --manifest-path tools/infra/Cargo.toml --release"
+
+[tasks."infra:test"]
+description = "Run the infra Rust binary tests"
+run = "cargo test --manifest-path tools/infra/Cargo.toml"

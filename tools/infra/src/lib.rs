@@ -1,0 +1,20 @@
+//! Library modules for the `infra` binary. Each module ports one Python tool
+//! from `proxmox/`; see `src/main.rs` for the subcommand wiring.
+
+pub mod apps;
+pub mod broker;
+pub mod config;
+pub mod host;
+pub mod job;
+pub mod lab;
+pub mod labconfig;
+pub mod labvm;
+pub mod lease;
+pub mod password;
+pub mod prodsecrets;
+pub mod plan;
+pub mod pve;
+pub mod rebuild;
+pub mod rotate;
+pub mod site;
+pub mod update;

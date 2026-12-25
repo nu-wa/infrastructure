@@ -1,0 +1,600 @@
+# Lab source of truth. Edit this file; `infra config-render` writes the OpenTofu variables.
+access:
+  admin_authorized_keys:
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIUf040lRAlMwnQ2PP+PHm9sOkXZxrcpWWww9RGNjZS2 example-only-admin
+  bootstrap_password_hash_files:
+    database: /var/lib/private/bootstrap-password.hash
+    authentik: /var/lib/private/bootstrap-password.hash
+    caddy: /var/lib/private/bootstrap-password.hash
+    crowdsec: /var/lib/private/bootstrap-password.hash
+    forgejo: /var/lib/private/bootstrap-password.hash
+    garage: /var/lib/private/bootstrap-password.hash
+    harbor: /var/lib/private/bootstrap-password.hash
+    netbird: /var/lib/private/bootstrap-password.hash
+    nfs: /var/lib/private/bootstrap-password.hash
+    router: /var/lib/private/bootstrap-password.hash
+    runner: /var/lib/private/bootstrap-password.hash
+    workstation: /var/lib/private/bootstrap-password.hash
+  bootstrap_username: bootstrap
+  ldap:
+    base_dn: dc=internal,dc=example,dc=com
+    bind_dn: cn=sssd-reader,ou=users,dc=internal,dc=example,dc=com
+    enabled_vms: []
+    environment_files: {}
+    login_group: linux-users
+    login_groups: {}
+    offline_expiration_days: 0
+    outpost_name: Linux LDAP outpost
+    port: 636
+    provider_name: Linux LDAP
+    sudo_group: administrators
+    sudo_groups: {}
+  recovery_authorized_keys:
+    database:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery
+    authentik:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery
+    caddy:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery
+    crowdsec:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery
+    forgejo:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery
+    garage:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery
+    harbor:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery
+    netbird:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery
+    nfs:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery
+    router:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery
+    runner:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery
+    workstation:
+    - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIL6mRmdQz0YhJOxX7LS+ZHySjEYXfZlYb0TtVL+YvLsU example-only-recovery
+  ssh_ca_public_keys: []
+  sudo_timeout_minutes: 5
+  username: admin
+authentik:
+  http_port: 9000
+  image: ghcr.io/goauthentik/server:2026.2.7
+  ldap_metrics_port: 9302
+  ldap_outpost_environment_file: /var/lib/private/authentik-ldap.env
+  ldap_port: 3389
+  public_hostname: authentik.lab.test
+  restore_approval_file: /var/lib/authentik/restore-approved
+  server_metrics_port: 9300
+  service_gid: 4000
+  service_uid: 4000
+  worker_metrics_port: 9301
+apps:
+  address: 10.54.25.110
+  client_id: ksbh
+  domain: apps.test
+  groups:
+  - administrators
+  - technical
+  - friends
+  - family
+  names:
+  - sonarr
+  slug: apps
+bgp:
+  node_asn: 64513
+  router_asn: 64512
+  service_prefixes:
+  - 10.54.25.30/32
+  - 10.54.25.110/32
+bootstrap_password_hash_file: ~/.config/proxmox-lab/recovery-password.hash
+caddy:
+  address: 10.54.10.14
+  compose_directory: /var/local/docker/caddy
+  config_volume_name: caddy_config
+  data_volume_name: caddy_data
+  dns_resolvers:
+  - 1.1.1.1
+  http_port: 80
+  http_routes:
+    forge:
+      stream: false
+      upstream: http://10.54.10.220:3000
+    garage:
+      listener: garage
+      stream: false
+      upstream: http://10.54.10.15:3902
+    garage.s3:
+      listener: garage
+      stream: true
+      upstream: http://10.54.10.15:3900
+    harbor:
+      stream: true
+      upstream: http://10.54.10.12:80
+  https_port: 443
+  layer4_plugin_ref: 96e1a6bf063c206c3bd09ca6dc4a0484a158d83f
+  ovh_endpoint: ovh-eu
+  ovh_plugin_ref: 17fd665136b593153167bf9dfee9a3c0bd2c7ac0
+  listeners:
+    garage: 10.54.10.25
+  private_sources:
+  - 10.54.0.0/16
+  - 100.96.0.0/16
+  tcp_routes:
+    '2222':
+    - 10.54.10.220:2222
+  version: 2.11.7
+configuration_export_only: true
+dns:
+  bootstrap_upstreams:
+  - 1.1.1.1
+  - 9.9.9.9
+  log_privacy: true
+  metrics_port: 4000
+  metrics_sources:
+  - 10.54.20.0/24
+  upstreams:
+  - https://cloudflare-dns.com/dns-query
+  - https://dns.quad9.net/dns-query
+forgejo:
+  bind_address: 10.54.10.220
+  compose_directory: /srv/containers/forgejo
+  data_directory: /srv/containers/forgejo/forge/data
+  environment_file: /var/lib/private/forgejo.env
+  http_port: 3000
+  image: codeberg.org/forgejo/forgejo:15.0.2-rootless
+  ssh_port: 2222
+garage:
+  compose_directory: /srv/containers/garage
+  config_file: /var/lib/private/garage.toml
+  data_directory: /var/lib/garage
+  image: dxflrs/garage:v2.6.0
+  s3_port: 3900
+  web_port: 3902
+harbor:
+  bind_address: 10.54.10.12
+  compose_directory: /var/local/docker/harbor
+  data_directory: /var/local/docker/harbor/data
+  hostname: harbor.lab.test
+  http_port: 80
+  job_workers: 10
+  log_directory: /var/log/harbor
+  network_name: harbor
+  redis_directory: /var/local/docker/harbor-db-redis/data/redis
+  redis_image: docker.io/bitnamilegacy/redis:7.0
+  version: 2.13.3
+host:
+  additional_public_addresses: {}
+  dns_resolvers:
+  - 10.0.2.3
+  gui_port: 8006
+  public_address: 10.0.2.15/24
+  public_bridge: vmbr0
+  public_gateway: 10.0.2.2
+  public_gui_sources: []
+  public_nic: nic0
+  public_ssh_sources: []
+  recovery_wireguard:
+    address: 10.54.250.254/24
+    cidr: 10.54.250.0/24
+    interface: wg-recovery
+    peers:
+    - address: 10.54.250.10
+      public_key: R4R63Gofkghort7OukxkqROdE4+GoAMukGvKY2F/7Xo=
+    port: 51821
+    private_key_file: /etc/wireguard/recovery.key
+identity:
+  blueprint_environment_file: /var/lib/private/authentik-oidc.env
+  groups:
+    administrators: administrators
+    family: family
+    friends: friends
+    technical: tech
+  kubernetes:
+    admin_certificate_lifetime: 24h
+    client_id: kubernetes
+    cluster_name: infrastructure
+    endpoint: https://kubernetes.lab.test:6443
+    groups_prefix: 'authentik:'
+    redirect_uri: http://localhost:8000/
+    slug: kubernetes
+    technical_namespaces: []
+    username_prefix: 'authentik:'
+  proxmox:
+    client_id: proxmox
+    slug: proxmox
+  signing_certificate_name: authentik Self-signed Certificate
+  ssh:
+    client_id: ssh
+    hostname: ssh-ca.lab.test
+    lifetime: 1h
+    password_file: /var/lib/private/step-ca-password
+    port: 8444
+    slug: ssh
+    state_directory: /var/lib/step-ca
+    username_claim: linux_username
+internal_domain: vm.lab.test
+lab:
+  local_tls_enabled: true
+  tls_ca_trusted_nixos_roles: []
+netbird:
+  activation_file: /var/lib/netbird/start-approved
+  client_id: netbird
+  dashboard_image: netbirdio/dashboard:v2.96.0
+  dashboard_port: 8082
+  environment_file: /var/lib/private/netbird.env
+  hostname: netbird.lab.test
+  http_port: 8081
+  interface: nb-infra
+  overlay_cidr: 100.96.0.0/16
+  peer_login_expiration: 43200
+  peer_port: 51822
+  public_access_enabled: true
+  resources:
+    apps:
+      address: 10.54.25.110/32
+      groups:
+      - administrators
+      - tech
+      - friends
+      - family
+      ports:
+      - 443
+      protocol: tcp
+    dns-tcp:
+      address: 10.54.2.254/32
+      groups:
+      - administrators
+      - tech
+      - friends
+      - family
+      ports:
+      - 53
+      protocol: tcp
+    dns-udp:
+      address: 10.54.2.254/32
+      groups:
+      - administrators
+      - tech
+      - friends
+      - family
+      ports:
+      - 53
+      protocol: udp
+    garage:
+      address: 10.54.10.25/32
+      groups:
+      - administrators
+      - tech
+      ports:
+      - 443
+      protocol: tcp
+    git:
+      address: 10.54.10.14/32
+      groups:
+      - administrators
+      - tech
+      - friends
+      ports:
+      - 2222
+      protocol: tcp
+    private-web:
+      address: 10.54.10.14/32
+      groups:
+      - administrators
+      - tech
+      - friends
+      ports:
+      - 443
+      protocol: tcp
+    proxmox-admin:
+      address: 10.54.2.1/32
+      groups:
+      - administrators
+      ports:
+      - 22
+      protocol: tcp
+    proxmox-gui:
+      address: 10.54.2.1/32
+      groups:
+      - administrators
+      - tech
+      ports:
+      - 8006
+      protocol: tcp
+    ssh-ca:
+      address: 10.54.10.16/32
+      groups:
+      - administrators
+      - tech
+      ports:
+      - 8444
+      protocol: tcp
+    talos:
+      address: 10.54.20.0/24
+      groups:
+      - administrators
+      ports:
+      - 6443
+      - 50000
+      protocol: tcp
+    workstation:
+      address: 10.54.2.10/32
+      groups:
+      - administrators
+      - tech
+      ports:
+      - 22
+      protocol: tcp
+  router_activation_file: /var/lib/netbird-infrastructure/policies-approved
+  router_setup_key_file: /var/lib/private/netbird-setup-key
+  server_image: netbirdio/netbird-server:0.82.0
+  slug: netbird
+  stun_port: 3478
+networks:
+  k8s:
+    address: 10.54.20.254/24
+    bridge: vmbr2
+    cidr: 10.54.20.0/24
+    mac: bc:24:11:78:74:25
+    nickname: k8s
+    vlan_id: 20
+  lan:
+    address: 10.54.1.254/24
+    bridge: vmbr2
+    cidr: 10.54.1.0/24
+    mac: bc:24:11:f7:7e:f2
+    nickname: lan
+    vlan_id: 2
+  mgmt:
+    address: 10.54.2.254/24
+    bridge: vmbr2
+    cidr: 10.54.2.0/24
+    mac: bc:24:11:c1:77:34
+    nickname: mgmt
+    vlan_id: 1
+  services:
+    address: 10.54.25.254/24
+    bridge: vmbr2
+    cidr: 10.54.25.0/24
+    mac: bc:24:11:9e:e3:4c
+    nickname: services
+    vlan_id: 25
+  tech:
+    address: 10.54.10.254/24
+    bridge: vmbr2
+    cidr: 10.54.10.0/24
+    mac: bc:24:11:3d:0b:f9
+    nickname: tech
+    vlan_id: 10
+  wan:
+    address: 10.54.254.2/29
+    bridge: vmbr1
+    cidr: 10.54.254.0/29
+    mac: bc:24:11:e0:86:15
+    nickname: wan
+nfs:
+  client_cidrs:
+  - 10.54.20.0/24
+  data_directory: /srv/media
+  data_label: MEDIA_DATA
+  export_rules:
+  - /srv/media 10.54.20.0/24(ro,sync,fsid=0,no_subtree_check)
+provision:
+  nixos: {}
+  talos: []
+proxmox:
+  access_broker_user: infra-access
+  bootstrap_jump_user: infra-jump
+  disk_datastore_id: local-lvm
+  endpoint: https://10.54.250.254:8006/
+  gui_url: https://pve-lab.lab.test:8006
+  image_datastore_id: local
+  iso_datastore_id: local
+  management_address: 10.54.2.1
+  node_name: pve-lab
+  ssh_port: 22
+public_domain: lab.test
+router:
+  bgp_export_prefixes: []
+  bootstrap_admin_addresses:
+  - 10.54.2.1
+  interface_order:
+  - wan
+  - lan
+  - mgmt
+  - tech
+  - k8s
+  - services
+  public_forwards: []
+  public_ingress_addresses:
+    primary: 10.54.254.3/29
+  upstream_gateway: 10.54.254.1
+runner:
+  cache_directory: /srv/containers/forgejo-runner-cocaine/cache
+  compose_directory: /srv/containers/forgejo-runner-cocaine
+  config_file: /srv/containers/forgejo-runner-cocaine/config.yaml
+  data_directory: /srv/containers/forgejo-runner-cocaine/data
+  docker_auth_directory: /srv/containers/forgejo-runner-cocaine/docker-auth
+  environment_file: /var/lib/private/forgejo-runner.env
+  image: code.forgejo.org/forgejo/runner:12.13.3
+secrets:
+  database:
+    encrypted_file: lab/secrets/vms/database.sops.yaml
+  authentik: {}
+talos:
+  cluster_dns_ip: 10.43.0.10
+  control_plane_vip: 10.54.20.13
+  install_disk: /dev/sda
+  installer_image: factory.talos.dev/installer/53513e54bb39202f35694412577a6bc53d484744d35a126e5d42ef34785c0d83:v1.14.0
+  interface_name: eth0
+  iso_path: ../.cache/talos/metal-amd64.iso
+  iso_sha256: 09d140ae7f114d180b0811049efeda8f9fe627eebc8ba79d62157d40667be20f
+  nodes:
+    talos-01:
+      address: 10.54.20.10
+      cpu_cores: 4
+      direct_disk_path: /dev/disk/by-id/REPLACE_AFTER_PROXMOX_INSTALL
+      disk_size_gib: 64
+      mac: 02:15:20:00:04:00
+      memory_mib: 10922
+      name: talos-01
+      on_boot: true
+      started: false
+      vm_id: 400
+    talos-02:
+      address: 10.54.20.11
+      cpu_cores: 4
+      direct_disk_path: /dev/disk/by-id/REPLACE_AFTER_PROXMOX_INSTALL
+      disk_size_gib: 64
+      mac: 02:15:20:00:04:01
+      memory_mib: 10923
+      name: talos-02
+      on_boot: true
+      started: false
+      vm_id: 401
+    talos-03:
+      address: 10.54.20.12
+      cpu_cores: 4
+      direct_disk_path: /dev/disk/by-id/REPLACE_AFTER_PROXMOX_INSTALL
+      disk_size_gib: 64
+      mac: 02:15:20:00:04:02
+      memory_mib: 10923
+      name: talos-03
+      on_boot: true
+      started: false
+      vm_id: 402
+  pod_cidr: 10.42.0.0/16
+  service_cidr: 10.43.0.0/16
+  version: v1.14.0
+timezone: Europe/Paris
+vms:
+  database:
+    address: 10.54.10.19/24
+    cpu_cores: 2
+    data_disk_size_gib: 0
+    disk_size_gib: 32
+    mac: 02:15:10:00:03:09
+    memory_mib: 2048
+    name: database
+    network: tech
+    startup_order: 2
+    vm_id: 309
+  authentik:
+    address: 10.54.10.16/24
+    cpu_cores: 2
+    data_disk_size_gib: 0
+    disk_size_gib: 32
+    mac: 02:15:10:00:02:16
+    memory_mib: 4096
+    name: authentik
+    network: tech
+    startup_order: 3
+    vm_id: 301
+  caddy:
+    address: 10.54.10.14/24
+    cpu_cores: 2
+    data_disk_size_gib: 0
+    disk_size_gib: 32
+    mac: 02:15:10:00:03:00
+    memory_mib: 1024
+    name: caddy
+    network: tech
+    startup_order: 5
+    vm_id: 300
+  crowdsec:
+    address: 10.54.10.18/24
+    cpu_cores: 2
+    data_disk_size_gib: 0
+    disk_size_gib: 32
+    mac: 02:15:10:00:03:08
+    memory_mib: 1024
+    name: crowdsec
+    network: tech
+    startup_order: 6
+    vm_id: 308
+  forgejo:
+    address: 10.54.10.220/24
+    cpu_cores: 2
+    data_disk_size_gib: 0
+    disk_size_gib: 32
+    mac: 02:15:10:00:03:04
+    memory_mib: 1024
+    name: forgejo
+    network: tech
+    startup_order: 7
+    vm_id: 304
+  garage:
+    address: 10.54.10.15/24
+    cpu_cores: 2
+    data_disk_size_gib: 0
+    disk_size_gib: 32
+    mac: 02:15:10:00:03:03
+    memory_mib: 1024
+    name: garage
+    network: tech
+    startup_order: 6
+    vm_id: 303
+  harbor:
+    address: 10.54.10.12/24
+    cpu_cores: 2
+    data_disk_size_gib: 0
+    disk_size_gib: 32
+    mac: 02:15:10:00:03:06
+    memory_mib: 1024
+    name: harbor
+    network: tech
+    startup_order: 7
+    vm_id: 306
+  netbird:
+    address: 10.54.10.17/24
+    cpu_cores: 2
+    data_disk_size_gib: 0
+    disk_size_gib: 32
+    mac: 02:15:10:00:03:02
+    memory_mib: 1024
+    name: netbird
+    network: tech
+    startup_order: 4
+    vm_id: 302
+  nfs:
+    address: 10.54.10.230/24
+    cpu_cores: 2
+    data_disk_size_gib: 0
+    disk_size_gib: 32
+    mac: 02:15:10:00:03:07
+    memory_mib: 1024
+    name: nfs
+    network: tech
+    startup_order: 6
+    vm_id: 307
+  router:
+    cpu_cores: 2
+    data_disk_size_gib: 0
+    disk_size_gib: 32
+    memory_mib: 1024
+    name: router
+    startup_order: 1
+    vm_id: 100
+  runner:
+    address: 10.54.10.221/24
+    cpu_cores: 2
+    data_disk_size_gib: 0
+    disk_size_gib: 32
+    mac: 02:15:10:00:03:05
+    memory_mib: 1024
+    name: cocaine
+    network: tech
+    startup_order: 8
+    vm_id: 305
+  workstation:
+    address: 10.54.2.10/24
+    cpu_cores: 2
+    data_disk_size_gib: 0
+    disk_size_gib: 32
+    mac: bc:24:11:a1:c8:0f
+    memory_mib: 2048
+    name: workstation
+    network: mgmt
+    startup_order: 2
+    vm_id: 200

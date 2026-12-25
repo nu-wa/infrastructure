@@ -1,0 +1,37 @@
+KSBH was installed into namespace `{{ .Release.Namespace }}`.
+
+Public Service:
+{{- if contains "LoadBalancer" .Values.service.type }}
+- HTTP is exposed through the `{{ include "ksbh.fullname" . }}` Service on port `{{ .Values.service.http }}`.
+- Watch the LoadBalancer address with:
+  `kubectl get svc -n {{ .Release.Namespace }} -w {{ include "ksbh.fullname" . }}`
+{{- else if contains "NodePort" .Values.service.type }}
+- HTTP is exposed through the NodePort on the `{{ include "ksbh.fullname" . }}` Service.
+{{- else if contains "ClusterIP" .Values.service.type }}
+- HTTP is only available inside the cluster unless you port-forward the Service or a pod.
+{{- end }}
+
+Operational endpoints (metrics listener, port `{{ .Values.app.listeners.metrics }}`):
+- Metrics: `http://{{ include "ksbh.fullname" . }}-metrics.{{ .Release.Namespace }}:{{ .Values.service.prometheus }}/metrics` (a ClusterIP Service, not on the public one)
+- Liveness: `/healthz`. Readiness: `/readyz`. Both are on the pod port named `prometheus`.
+{{- if and .Values.app.listeners.profiling .Values.service.profiling }}
+- Profiling: `http://{{ include "ksbh.fullname" . }}-metrics.{{ .Release.Namespace }}:{{ .Values.service.profiling }}/`. Served only by images built with the `profiling-heap` feature.
+{{- end }}
+
+Configuration:
+- The rendered ksbh.yaml is mounted at /app/config/ksbh.yaml and selected with KSBH_CONFIG_FILE. Its keys are validated by the process at startup, and unknown keys stop it.
+- The cookie key comes from the Secret `{{ include "ksbh.cookieKeySecretName" . }}`, through KSBH__SESSIONS__COOKIE__KEY.
+
+Provider mode: {{ .Values.configProvider.mode }}
+{{- if eq .Values.configProvider.mode "kubernetes" }}
+- ksbh watches{{ with .Values.configProvider.kubernetes.watchNamespace }} the namespace `{{ . }}`{{ else }} all namespaces{{ end }}:
+  - `Ingress` objects with `spec.ingressClassName: ksbh`
+  - cluster-scoped `ModuleConfiguration` resources
+- This chart installs the `ModuleConfiguration` CRD. Use `--skip-crds` if your platform manages CRDs separately.
+- It needs cluster-wide read access to `ModuleConfiguration` and `Namespace`, and to `Ingress`, `Secret` and `Service` where it watches.
+- Helm never upgrades CRDs. After upgrading the chart, run `kubectl apply --server-side -f` on its `crds/` folder.
+- The chart creates no `Ingress` objects. Create them separately.
+- TLS secrets and backend Services referenced by an `Ingress` must be in the same namespace as that `Ingress`.
+{{- else if eq .Values.configProvider.mode "file" }}
+- The file provider reads /app/config/provider.yaml, rendered from `configProvider.file`.
+{{- end }}

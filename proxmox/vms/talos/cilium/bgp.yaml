@@ -1,0 +1,61 @@
+# Service addresses and their BGP announcement to the router. The pool holds exactly the VIPs in
+# bgp.service_prefixes (the router rejects anything else): ksbh .110, Mailu .30,
+# .121 for the log gateway.
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: service-vips
+spec:
+  blocks:
+    - cidr: 10.54.25.30/32
+    - cidr: 10.54.25.110/32
+    - cidr: 10.54.25.121/32
+---
+apiVersion: cilium.io/v2
+kind: CiliumBGPClusterConfig
+metadata:
+  name: cilium-bgp
+spec:
+  bgpInstances:
+    - name: instance-64513
+      localASN: 64513
+      peers:
+        - name: router
+          peerASN: 64512
+          peerAddress: 10.54.20.254
+          peerConfigRef:
+            name: cilium-peer
+---
+apiVersion: cilium.io/v2
+kind: CiliumBGPPeerConfig
+metadata:
+  name: cilium-peer
+spec:
+  timers:
+    holdTimeSeconds: 9
+    keepAliveTimeSeconds: 3
+  gracefulRestart:
+    enabled: true
+    restartTimeSeconds: 15
+  families:
+    - afi: ipv4
+      safi: unicast
+      advertisements:
+        matchLabels:
+          advertise: bgp
+---
+apiVersion: cilium.io/v2
+kind: CiliumBGPAdvertisement
+metadata:
+  name: service-vips
+  labels:
+    advertise: bgp
+spec:
+  advertisements:
+    - advertisementType: Service
+      service:
+        addresses: [LoadBalancerIP]
+      # Every LoadBalancer service: the pool above already limits which addresses exist.
+      selector:
+        matchExpressions:
+          - { key: never, operator: NotIn, values: [used] }

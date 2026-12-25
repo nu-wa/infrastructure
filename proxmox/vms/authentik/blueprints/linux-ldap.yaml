@@ -1,0 +1,140 @@
+version: 1
+metadata:
+  name: Linux LDAP authentication
+entries:
+  - model: authentik_core.group
+    id: linux-admins
+    identifiers:
+      name: !Env INFRA_LDAP_LOGIN_GROUP
+    attrs:
+      is_superuser: false
+  - model: authentik_rbac.role
+    id: ldap-reader-role
+    identifiers:
+      name: Linux LDAP directory reader
+  - model: authentik_core.user
+    id: ldap-reader
+    identifiers:
+      username: !Env INFRA_LDAP_BIND_USERNAME
+    attrs:
+      name: Linux LDAP directory reader
+      type: service_account
+      is_active: true
+      roles:
+        - !KeyOf ldap-reader-role
+  - model: authentik_flows.flow
+    id: ldap-bind-flow
+    identifiers:
+      slug: infrastructure-ldap-bind
+    attrs:
+      name: Linux LDAP bind
+      title: Linux LDAP bind
+      designation: authentication
+  - model: authentik_stages_identification.identificationstage
+    id: ldap-identification
+    identifiers:
+      name: infrastructure-ldap-identification
+    attrs:
+      user_fields: [username]
+  - model: authentik_stages_password.passwordstage
+    id: ldap-password
+    identifiers:
+      name: infrastructure-ldap-password
+    attrs:
+      backends: [authentik.core.auth.InbuiltBackend]
+      failed_attempts_before_cancel: 3
+  - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+    id: ldap-totp-validation
+    identifiers:
+      name: infrastructure-ldap-totp-validation
+    attrs:
+      device_classes: [totp]
+      last_auth_threshold: seconds=0
+      not_configured_action: deny
+  - model: authentik_stages_user_login.userloginstage
+    id: ldap-login
+    identifiers:
+      name: infrastructure-ldap-login
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf ldap-bind-flow
+      stage: !KeyOf ldap-identification
+      order: 10
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf ldap-bind-flow
+      stage: !KeyOf ldap-password
+      order: 20
+  - model: authentik_flows.flowstagebinding
+    id: ldap-mfa-binding
+    identifiers:
+      target: !KeyOf ldap-bind-flow
+      stage: !KeyOf ldap-totp-validation
+      order: 30
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf ldap-bind-flow
+      stage: !KeyOf ldap-login
+      order: 40
+  - model: authentik_policies_expression.expressionpolicy
+    id: ldap-service-account-mfa-skip
+    identifiers:
+      name: Linux LDAP service account MFA exemption
+    attrs:
+      expression: |
+        flow_plan = request.context.get("flow_plan")
+        if not flow_plan:
+            return True
+        pending_user = flow_plan.context.get("pending_user")
+        return not (pending_user and pending_user.type == "service_account")
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf ldap-mfa-binding
+      policy: !KeyOf ldap-service-account-mfa-skip
+      order: 10
+    attrs:
+      failure_result: true
+  - model: authentik_providers_ldap.ldapprovider
+    id: linux-ldap-provider
+    identifiers:
+      name: !Env INFRA_LDAP_PROVIDER_NAME
+    attrs:
+      authentication_flow: !KeyOf ldap-bind-flow
+      # The LDAP outpost runs the provider's authorization flow as its bind flow.
+      authorization_flow: !KeyOf ldap-bind-flow
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      base_dn: !Env INFRA_LDAP_BASE_DN
+      bind_mode: direct
+      search_mode: direct
+      mfa_support: true
+    permissions:
+      - permission: authentik_providers_ldap.search_full_directory
+        role: !KeyOf ldap-reader-role
+  - model: authentik_core.application
+    id: linux-ldap-application
+    identifiers:
+      slug: infrastructure-linux-ldap
+    attrs:
+      name: Linux LDAP
+      provider: !KeyOf linux-ldap-provider
+      policy_engine_mode: any
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf linux-ldap-application
+      group: !KeyOf linux-admins
+      order: 10
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf linux-ldap-application
+      user: !KeyOf ldap-reader
+      order: 20
+  # Only created here: media-directory.nix adds a second provider to it.
+  - model: authentik_outposts.outpost
+    state: created
+    identifiers:
+      name: !Env INFRA_LDAP_OUTPOST_NAME
+    attrs:
+      type: ldap
+      config: {}
+      providers:
+        - !KeyOf linux-ldap-provider
