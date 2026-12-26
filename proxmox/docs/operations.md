@@ -44,13 +44,13 @@ and anything while NetBird, Authentik or Caddy is down.
 ## Updates
 
 `.forgejo/workflows/updates.yaml` runs every hour (or from the Actions page): Renovate opens a pull
-request per new version, then `tools/update-risk/risk.py` comments with a risk level and what merging
+request per new version, then `infra update-risk` comments with a risk level and what merging
 does. It needs the repository secrets `RENOVATE_TOKEN` and `GH_COM_TOKEN`. Merging a change under
 `flux/` deploys it; a version in `infrastructure.tfvars.example` still has to be copied into
 `infrastructure.tfvars`.
 
 The VMs' packages come from `proxmox/flake.lock`, which gets a pull request once a day (4:00 UTC).
-`risk.py` reads the nixpkgs commits in it and, for security fixes in what the VMs run (and new
+`infra update-risk` reads the nixpkgs commits in it and, for security fixes in what the VMs run (and new
 kernels), adds the `security` label and a comment. Merge, then `infra update <vm>...`. It compares
 with the merged lock file, not with what the VMs run: after merging, update them.
 

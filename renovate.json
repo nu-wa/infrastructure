@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "labels": ["updates"],
   "dependencyDashboard": true,
   "prConcurrentLimit": 10,
@@ -71,7 +71,7 @@
   "packageRules": [
     {
       "description": "Our own images, which Flux already follows",
-      "matchPackageNames": ["harbor.internal.yannis.codes/**", "nuwa24/**"],
+      "matchPackageNames": ["harbor.internal.*/**", "nuwa24/**"],
       "enabled": false
     },
     {

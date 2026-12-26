@@ -226,6 +226,8 @@ enum Commands {
         #[command(subcommand)]
         step: AppStep,
     },
+    /// CI: comment on the open update pull requests with their risk and security fixes.
+    UpdateRisk,
     /// Update running NixOS guests one at a time; a guest that comes out unhealthy goes back.
     Update {
         /// Guests to update, in this order.
@@ -555,6 +557,7 @@ fn main() -> anyhow::Result<()> {
         Commands::Expire { target } => {
             infra::lease::run(provision_args("expire", target, SshAccess::default(), 3600))
         }
+        Commands::UpdateRisk => infra::updaterisk::run(),
         Commands::Update { roles, lab, admin, tfvars, ssh_config, sudo_password_file, reboot, rollback_after } => {
             update(&roles, lab, !lab && infra::admin::wanted(admin), tfvars, ssh_config, sudo_password_file, reboot, rollback_after)
         }
