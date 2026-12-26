@@ -28,6 +28,8 @@ pub struct Options {
     /// Put before a role name to get its SSH host alias (`lab-` in the lab).
     pub host_prefix: String,
     pub sudo_password: String,
+    /// Your own account: no stored password, one root shell per guest.
+    pub admin: bool,
     /// Reboot a guest whose kernel changed, and check it again.
     pub reboot: bool,
     /// Minutes before the guest returns to the old system by itself.
@@ -126,12 +128,16 @@ struct Guest<'a> {
 impl Guest<'_> {
     fn ssh(&self, timeout: u32) -> Command {
         let mut command = Command::new("timeout");
+        if self.options.admin {
+            // Lets ssh ask for a security key's PIN on the terminal.
+            command.arg("--foreground");
+        }
         command.arg(timeout.to_string()).arg("ssh");
         if let Some(config) = &self.options.ssh_config {
             command.arg("-F").arg(config);
         }
         command
-            .args(["-o", "BatchMode=yes", "-o", "ConnectTimeout=20"])
+            .args(["-o", if self.options.admin { "BatchMode=no" } else { "BatchMode=yes" }, "-o", "ConnectTimeout=20"])
             .arg(format!("{}{}", self.options.host_prefix, self.role));
         command
     }
@@ -161,6 +167,10 @@ impl Guest<'_> {
     }
 
     fn root(&self, script: &str, timeout: u32) -> Result<String> {
+        if self.options.admin {
+            let alias = format!("{}{}", self.options.host_prefix, self.role);
+            return crate::admin::root(&alias, || self.ssh(SWITCH_TIMEOUT), script, 0, &mut std::io::empty(), timeout);
+        }
         // -k forces the prompt, so the password line is always consumed by sudo.
         let remote = format!("sudo -k -S -p '' bash -c {}", quote(script));
         self.output(&remote, &format!("{}\n", self.options.sudo_password), timeout)
@@ -207,6 +217,18 @@ impl Guest<'_> {
             return Ok(());
         }
         let mut export = Command::new("nix-store").arg("--export").args(&ordered).stdout(Stdio::piped()).spawn().context("start export")?;
+        if self.options.admin {
+            // The root shell needs the size up front.
+            let mut file = tempfile::tempfile().context("temporary file for the store paths")?;
+            let length = std::io::copy(&mut export.stdout.take().context("no stdout")?, &mut file).context("export store paths")?;
+            if !export.wait()?.success() {
+                bail!("exporting the store paths for {} failed", self.role);
+            }
+            std::io::Seek::rewind(&mut file)?;
+            let alias = format!("{}{}", self.options.host_prefix, self.role);
+            crate::admin::root(&alias, || self.ssh(SWITCH_TIMEOUT), "nix-store --import >/dev/null", length, &mut file, SWITCH_TIMEOUT)?;
+            return Ok(());
+        }
         let mut import = self
             .ssh(SWITCH_TIMEOUT)
             .arg("sudo -k -S -p '' nix-store --import")

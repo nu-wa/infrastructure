@@ -6,6 +6,54 @@ Real names, addresses and disk IDs are in the configuration, not here. Start eve
 prod() { tools/infra/target/release/infra prod "$@"; }
 ```
 
+## Two ways in
+
+| | Recovery (default) | Admin (`--admin`, or `export INFRA_ADMIN=1`) |
+|---|---|---|
+| Path | WireGuard | NetBird |
+| VMs | bootstrap account, recovery password | your account; asks `password;code` once per VM |
+| Host | root, recovery key | root, your key (the host has no personal accounts) |
+| Proxmox API | `proxmox.endpoint` | `proxmox.gui_url`, the page's proxy |
+
+Admin mode uses your own `~/.ssh/config`. Each VM needs an alias made of `access.ssh_prefix` and its
+role (the router through the workstation). `plan`, `apply`, `upload`, `proxmox-login` and the state
+copies also need the host, as `<prefix>pve-access` and `<prefix>pve-recovery`; put these above any
+`Host <prefix>*` block, because SSH keeps the first value it finds:
+
+```
+Host lab-host-pve-recovery
+  User root
+Host lab-host-pve-recovery lab-host-pve-access
+  HostName <proxmox.management_address>
+  Port <proxmox.ssh_port>
+```
+
+Then use `--admin` on `prod`, `plan`, `apply`, `check` and `update`:
+
+```sh
+ssh-add ~/.ssh/<your key>
+export INFRA_ADMIN=1
+tools/infra/target/release/infra update caddy --tfvars proxmox/infrastructure.tfvars
+tools/infra/target/release/infra plan      # apply in the same mode as the plan
+```
+
+Keep the recovery path for what admin mode cannot do: installing the host, its firewall
+(`host-setup` and `host-firewall` refuse `--admin`), VMs without the directory login (database),
+and anything while NetBird, Authentik or Caddy is down.
+
+## Updates
+
+`.forgejo/workflows/updates.yaml` runs every hour (or from the Actions page): Renovate opens a pull
+request per new version, then `tools/update-risk/risk.py` comments with a risk level and what merging
+does. It needs the repository secrets `RENOVATE_TOKEN` and `GH_COM_TOKEN`. Merging a change under
+`flux/` deploys it; a version in `infrastructure.tfvars.example` still has to be copied into
+`infrastructure.tfvars`.
+
+The VMs' packages come from `proxmox/flake.lock`, which gets a pull request once a day (4:00 UTC).
+`risk.py` reads the nixpkgs commits in it and, for security fixes in what the VMs run (and new
+kernels), adds the `security` label and a comment. Merge, then `infra update <vm>...`. It compares
+with the merged lock file, not with what the VMs run: after merging, update them.
+
 ## Who can reach what
 
 A site served by ksbh is private unless its Ingress carries

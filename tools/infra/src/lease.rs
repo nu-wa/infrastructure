@@ -157,6 +157,8 @@ pub struct ProvisionArgs {
     pub provisioning_file: Option<String>,
     pub ssh_config: Option<String>,
     pub ssh_target: Option<String>,
+    /// Your own key over NetBird instead of the recovery tunnel.
+    pub admin: bool,
     pub ttl: u64,
 }
 
@@ -165,7 +167,10 @@ pub fn run(args: ProvisionArgs) -> Result<()> {
     if !(300..=14400).contains(&args.ttl) {
         bail!("Choose a lease TTL between 300 and 14400 seconds");
     }
-    let production_ssh = repo_root().join(".cache/prod/ssh_config");
+    if args.admin && args.lab {
+        bail!("--admin is for production only");
+    }
+    let production_ssh = crate::site::production_ssh_config();
     let (tfvars, provisioning_file, ssh_config, ssh_target) = if args.lab {
         crate::lab::access(false)?;
         (
@@ -184,6 +189,16 @@ pub fn run(args: ProvisionArgs) -> Result<()> {
             args.ssh_config.clone().or_else(|| production_ssh.is_file().then(|| production_ssh.display().to_string())),
             args.ssh_target.clone().or_else(|| production_ssh.is_file().then(|| "prod-pve-access".to_string())),
         )
+    };
+    // Admin mode goes by your own ~/.ssh/config instead of the recovery aliases.
+    let (ssh_config, ssh_target) = if args.admin {
+        let (own, prefix) = crate::site::admin_ssh(&proxmox_dir().join(&tfvars))?;
+        (
+            Some(args.ssh_config.clone().unwrap_or_else(|| own.display().to_string())),
+            Some(args.ssh_target.clone().unwrap_or_else(|| format!("{prefix}pve-access"))),
+        )
+    } else {
+        (ssh_config, ssh_target)
     };
     let tfvars_path = proxmox_dir().join(&tfvars);
     let mut inputs: Vec<&Path> = vec![tfvars_path.as_path()];
@@ -212,7 +227,8 @@ pub fn run(args: ProvisionArgs) -> Result<()> {
     // Options and target only: `Lease::call` runs the `ssh` program with this vector.
     let mut ssh: Vec<String> = vec![
         "-o".into(),
-        "BatchMode=yes".into(),
+        // A security key may need its PIN.
+        if args.admin { "BatchMode=no" } else { "BatchMode=yes" }.into(),
         "-o".into(),
         "ConnectTimeout=10".into(),
     ];
@@ -312,7 +328,13 @@ pub fn run(args: ProvisionArgs) -> Result<()> {
     lease.grant(&config, paths, args.ttl)?;
     let result = (|lease: &Lease| -> Result<()> {
         let token = lease.token().context("lease token")?;
-        let endpoint = config["proxmox"]["endpoint"].as_str().context("endpoint")?;
+        // The API's own name points into the recovery tunnel. Over NetBird it answers behind the
+        // page's proxy, with a certificate the system already trusts.
+        let endpoint = if args.admin {
+            config["proxmox"]["gui_url"].as_str().context("proxmox.gui_url is needed for --admin")?
+        } else {
+            config["proxmox"]["endpoint"].as_str().context("endpoint")?
+        };
         let policy = if args.lab {
             let host = endpoint
                 .trim_start_matches("https://")
@@ -321,6 +343,8 @@ pub fn run(args: ProvisionArgs) -> Result<()> {
                 .unwrap_or("")
                 .to_string();
             TlsPolicy::lab(endpoint, &host)?
+        } else if args.admin {
+            TlsPolicy::Verify
         } else {
             TlsPolicy::production()
         };
@@ -334,7 +358,9 @@ pub fn run(args: ProvisionArgs) -> Result<()> {
         cmd.args(&tofu[1..]).current_dir(repo_root()).envs(&env);
         cmd.env("PROXMOX_VE_API_TOKEN", token);
         let authority = crate::host::authority();
-        if !args.lab && authority.is_file() {
+        if args.admin {
+            cmd.env("TF_VAR_api_endpoint", endpoint);
+        } else if !args.lab && authority.is_file() {
             // OpenTofu talks to nothing but the Proxmox host here.
             cmd.env("SSL_CERT_FILE", authority);
         }

@@ -1,0 +1,27 @@
+# While Mailu is the real mail server, this one must not be able to send anything out: no port 25,
+# 465 or 587 leaves the namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: no-outgoing-mail
+  namespace: mail-test
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    # Within the namespace, including webmail to Stalwart through its address.
+    - to:
+        - podSelector: {}
+    # Both download their web files and rules over HTTPS.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+      ports:
+        - {protocol: TCP, port: 443}

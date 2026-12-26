@@ -1,0 +1,92 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "labels": ["updates"],
+  "dependencyDashboard": true,
+  "prConcurrentLimit": 10,
+  "prBodyNotes": [
+    "<!-- update name={{{depName}}} from={{{currentVersion}}} to={{{newVersion}}} type={{{updateType}}} file={{{packageFile}}} -->"
+  ],
+  "ignorePaths": [
+    "flux/authentik/**",
+    "flux/gitlab/**",
+    "flux/gitlab-runner/**",
+    "flux/kong/**",
+    "flux/tools/cloudnative-pg/**",
+    "flux/tools/discord-mc-whitelister/**",
+    "flux/tools/fizzy/**",
+    "flux/tools/parca/**",
+    "flux/tools/prom/**",
+    "flux/tools/pyroscope/**",
+    "flux/victoria-metrics/operator/**",
+    "lab/**"
+  ],
+  "nix": {
+    "enabled": true,
+    "lockFileMaintenance": { "enabled": true, "schedule": ["* 4 * * *"], "updateNotScheduled": false }
+  },
+  "flux": { "managerFilePatterns": ["/^flux/.+\\.ya?ml$/"] },
+  "kubernetes": { "managerFilePatterns": ["/^flux/.+\\.ya?ml$/"] },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "VM images in the example configuration",
+      "managerFilePatterns": ["/^proxmox/infrastructure\\.tfvars\\.example$/"],
+      "matchStrings": [
+        "\"?(?:image|server_image|dashboard_image|redis_image)\"?\\s*=\\s*\"(?<depName>[^\":@]+):(?<currentValue>[^\"@]+)\""
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "description": "Versions marked with a renovate comment on the line above",
+      "managerFilePatterns": [
+        "/^proxmox/infrastructure\\.tfvars\\.example$/",
+        "/^flux/.+\\.ya?ml$/",
+        "/^\\.forgejo/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\n[^\\n]*?[=:]\\s*\"(?<currentValue>[^\"]+)\""
+      ]
+    },
+    {
+      "customType": "regex",
+      "description": "Cilium, installed with the cluster",
+      "managerFilePatterns": ["/^proxmox/vms/talos/cilium/install\\.sh$/"],
+      "matchStrings": ["--repo https://helm\\.cilium\\.io --version (?<currentValue>\\S+)"],
+      "depNameTemplate": "cilium/cilium",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Kubernetes version of the Talos cluster",
+      "managerFilePatterns": ["/^proxmox/vms/talos/access\\.nix$/"],
+      "matchStrings": ["--kubernetes-version (?<currentValue>[0-9.]+)"],
+      "depNameTemplate": "kubernetes/kubernetes",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Our own images, which Flux already follows",
+      "matchPackageNames": ["harbor.internal.yannis.codes/**", "nuwa24/**"],
+      "enabled": false
+    },
+    {
+      "description": "Talos: the installer image and the version go together",
+      "matchPackageNames": ["siderolabs/talos", "factory.talos.dev/**"],
+      "groupName": "talos"
+    },
+    {
+      "description": "One pull request for the Authentik server",
+      "matchPackageNames": ["ghcr.io/goauthentik/**"],
+      "groupName": "authentik"
+    },
+    {
+      "matchPackageNames": ["docker.io/netbirdio/**"],
+      "groupName": "netbird"
+    }
+  ]
+}

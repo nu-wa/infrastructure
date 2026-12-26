@@ -1,0 +1,106 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stalwart-etc
+  namespace: mail-test
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: stalwart-data
+  namespace: mail-test
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 32Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stalwart
+  namespace: mail-test
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: stalwart
+  template:
+    metadata:
+      labels:
+        app: stalwart
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 2000
+        runAsGroup: 2000
+        fsGroup: 2000
+        seccompProfile:
+          type: RuntimeDefault
+        # Mail and HTTPS ports without root.
+        sysctls:
+          - name: net.ipv4.ip_unprivileged_port_start
+            value: "0"
+      containers:
+        - name: stalwart
+          image: stalwartlabs/stalwart:v1.3.2
+          env:
+            - name: STALWART_PUBLIC_URL
+              value: https://mail-test.kys.dog
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: https, containerPort: 443}
+            - {name: smtps, containerPort: 465}
+            - {name: submission, containerPort: 587}
+            - {name: imaps, containerPort: 993}
+            - {name: sieve, containerPort: 4190}
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 2Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            # The program file carries this capability and does not start without it.
+            capabilities:
+              drop: [ALL]
+              add: [NET_BIND_SERVICE]
+          volumeMounts:
+            - {name: etc, mountPath: /etc/stalwart}
+            - {name: data, mountPath: /var/lib/stalwart}
+            - {name: certificate, mountPath: /certificate, readOnly: true}
+      volumes:
+        - name: etc
+          persistentVolumeClaim: {claimName: stalwart-etc}
+        - name: data
+          persistentVolumeClaim: {claimName: stalwart-data}
+        # Copied into every namespace by reflector.
+        - name: certificate
+          secret: {secretName: kys-dog}
+---
+# Its own address, so mail programs and the web page share one name. Only NetBird reaches it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: stalwart
+  namespace: mail-test
+spec:
+  type: LoadBalancer
+  loadBalancerIP: 10.54.25.31
+  externalTrafficPolicy: Local
+  selector:
+    app: stalwart
+  ports:
+    - {name: https, port: 443, targetPort: https}
+    - {name: smtps, port: 465, targetPort: smtps}
+    - {name: submission, port: 587, targetPort: submission}
+    - {name: imaps, port: 993, targetPort: imaps}
+    - {name: sieve, port: 4190, targetPort: sieve}

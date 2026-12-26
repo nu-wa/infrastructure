@@ -11,6 +11,8 @@ use crate::config::{evaluate, proxmox_dir, repo_root};
 
 pub struct Site {
     pub lab: bool,
+    /// Production as the signed-in administrator over NetBird, not through the recovery path.
+    pub admin: bool,
     pub tfvars: PathBuf,
     pub ssh_config: PathBuf,
     /// Put before a role name to get its SSH alias.
@@ -30,6 +32,19 @@ pub struct Site {
 
 static SITE: OnceLock<Site> = OnceLock::new();
 
+/// Where `infra prod access` writes the recovery path's aliases.
+pub fn production_ssh_config() -> PathBuf {
+    repo_root().join(".cache/prod/ssh_config")
+}
+
+/// Admin mode writes no SSH config of its own: it uses yours, where each VM's alias is
+/// `access.ssh_prefix` followed by the role.
+pub fn admin_ssh(tfvars: &Path) -> Result<(PathBuf, String)> {
+    let prefix = evaluate(tfvars, "jsonencode({ssh_prefix = var.access.ssh_prefix})", &[])?["ssh_prefix"].clone();
+    let prefix = prefix.as_str().context("--admin needs access.ssh_prefix: what your ~/.ssh/config puts before a VM's name")?;
+    Ok((home().join(".ssh/config"), prefix.to_string()))
+}
+
 fn home() -> PathBuf {
     PathBuf::from(std::env::var_os("HOME").unwrap_or_default())
 }
@@ -37,6 +52,7 @@ fn home() -> PathBuf {
 pub fn site() -> &'static Site {
     SITE.get_or_init(|| Site {
         lab: true,
+        admin: false,
         tfvars: crate::labconfig::rendered_path(),
         ssh_config: repo_root().join(".cache/lab/ssh_config"),
         prefix: "lab-",
@@ -52,17 +68,25 @@ pub fn site() -> &'static Site {
 }
 
 /// Work on production from here on. Must come before any setup step.
-pub fn use_production(tfvars: &Path, sudo_password_file: Option<PathBuf>) -> Result<()> {
+pub fn use_production(tfvars: &Path, sudo_password_file: Option<PathBuf>, admin: bool) -> Result<()> {
     let tfvars = tfvars.canonicalize().with_context(|| format!("no variables file {}", tfvars.display()))?;
     let keys = home().join(".config/infrastructure");
     if !keys.join("age-key.txt").is_file() {
         bail!("{} is missing: it opens the production secrets", keys.join("age-key.txt").display());
     }
+    let (ssh_config, prefix) = if admin {
+        let (config, prefix) = admin_ssh(&tfvars)?;
+        // Chosen once for the whole run.
+        (config, &*prefix.leak())
+    } else {
+        (production_ssh_config(), "prod-")
+    };
     let production = Site {
         lab: false,
         tfvars,
-        ssh_config: repo_root().join(".cache/prod/ssh_config"),
-        prefix: "prod-",
+        admin,
+        ssh_config,
+        prefix,
         keys,
         admin_key: "age-key.txt",
         identity: "secrets/identity.sops.yaml",
@@ -123,14 +147,30 @@ impl Site {
         command
     }
 
-    /// Production: write the SSH aliases. Everything goes through the recovery tunnel, so this
-    /// works before NetBird does.
+    /// Admin mode: run `script` as root on the guest, in the one root shell it has.
+    pub fn admin_root(&self, role: &str, script: &str, length: u64, data: &mut dyn std::io::Read, timeout: u32) -> Result<String> {
+        let enrolled = self.configuration()?["access"]["ldap"]["enabled_vms"].clone();
+        if !enrolled.as_array().is_some_and(|vms| vms.iter().any(|vm| vm == role)) {
+            bail!("{role} has no directory login, so your account cannot manage it: run this without --admin");
+        }
+        let ssh = || {
+            let mut command = Command::new("ssh");
+            command.arg("-F").arg(&self.ssh_config).args(["-o", "ConnectTimeout=45"]).arg(format!("{}{role}", self.prefix));
+            command
+        };
+        crate::admin::root(&format!("{}{role}", self.prefix), ssh, script, length, data, timeout)
+    }
+
+    /// Production: write the recovery path's SSH aliases, which work before NetBird does.
     pub fn write_ssh_config(&self, key: Option<&Path>) -> Result<()> {
+        if self.admin {
+            bail!("admin mode uses your own ~/.ssh/config: there is nothing to write");
+        }
         let folder = self.ssh_config.parent().context("cache directory")?;
         fs::create_dir_all(folder)?;
         fs::write(&self.ssh_config, ssh_config(&self.configuration()?, &folder.join("known_hosts"), key)?)?;
         let file = self.ssh_config.strip_prefix(repo_root()).unwrap_or(&self.ssh_config).display();
-        println!("{file}: aliases prod-pve-recovery, prod-<vm>. Try: ssh -F {file} prod-workstation");
+        println!("{file}: aliases prod-pve-recovery (root on the host), prod-<vm>. Try: ssh -F {file} prod-workstation");
         Ok(())
     }
 

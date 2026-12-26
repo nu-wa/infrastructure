@@ -16,7 +16,8 @@ let
   ) p.infra.caddy.http_routes;
   appRecords = lib.optionalAttrs (p.apps != null) (lib.genAttrs
     (map (name: "${name}.${p.apps.domain}") p.apps.names ++ p.apps.admin_hosts or [ ])
-    (_: p.apps.address));
+    (_: p.apps.address)
+  // lib.mapAttrs' (name: lib.nameValuePair "${name}.${p.apps.domain}") (p.apps.services or { }));
   lab = p.infra.lab or { };
   labRecords = lib.optionalAttrs (lab.local_tls_enabled or false) {
     "${p.infra.authentik.public_hostname}" = p.caddy;

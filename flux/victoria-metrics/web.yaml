@@ -21,7 +21,7 @@ metadata:
   name: victoria-logs-web
   namespace: victoria-metrics
   annotations:
-    ksbh.rs/modules: "sso"
+    ksbh.rs/modules: "sso-admins"
 spec:
   ingressClassName: ksbh
   tls:
@@ -62,7 +62,7 @@ metadata:
   name: alertmanager-web
   namespace: victoria-metrics
   annotations:
-    ksbh.rs/modules: "sso"
+    ksbh.rs/modules: "sso-admins"
 spec:
   ingressClassName: ksbh
   tls:

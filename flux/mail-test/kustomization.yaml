@@ -1,0 +1,8 @@
+# Stalwart and Bulwark, to try before they replace Mailu. Internal only: see README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - stalwart.yaml
+  - webmail.yaml
+  - network.yaml

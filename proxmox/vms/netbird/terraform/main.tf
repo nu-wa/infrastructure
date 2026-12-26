@@ -12,7 +12,7 @@ locals {
   apps      = try(local.config.apps, null)
   # Names only the router's DNS knows. Everything else keeps using the device's own DNS.
   private_domains = concat([local.config.public_domain], local.apps == null ? [] : concat(
-    [for label in local.apps.names : "${label}.${local.apps.domain}"],
+    [for label in concat(local.apps.names, keys(try(local.apps.services, {}))) : "${label}.${local.apps.domain}"],
     try(local.apps.admin_hosts, []),
   ))
   groups = toset(flatten([for resource in values(local.resources) : resource.groups]))

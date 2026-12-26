@@ -163,7 +163,7 @@ spec:
         enabled: true
         ingressClassName: ksbh
         annotations:
-          ksbh.rs/modules: "sso"
+          ksbh.rs/modules: "sso-admins"
         hosts:
           - vm.kys.dog
         tls:
@@ -179,7 +179,7 @@ spec:
         enabled: true
         ingressClassName: ksbh
         annotations:
-          ksbh.rs/modules: "sso"
+          ksbh.rs/modules: "sso-admins"
         hosts:
           - vm-al.kys.dog
         tls:
@@ -312,7 +312,7 @@ spec:
         enabled: true
         ingressClassName: ksbh
         annotations:
-          ksbh.rs/modules: "sso"
+          ksbh.rs/modules: "sso-admins"
         hosts:
           - vm-ag.kys.dog
         tls:

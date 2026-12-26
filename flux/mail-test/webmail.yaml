@@ -1,0 +1,100 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: webmail-data
+  namespace: mail-test
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webmail
+  namespace: mail-test
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: webmail
+  template:
+    metadata:
+      labels:
+        app: webmail
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 65533
+        fsGroup: 65533
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: webmail
+          image: ghcr.io/bulwarkmail/webmail:1.25.2
+          env:
+            # The browser and this server both talk to Stalwart at this address.
+            - name: JMAP_SERVER_URL
+              value: https://mail-test.kys.dog
+            - name: APP_NAME
+              value: Mail test
+            - name: SESSION_SECRET
+              valueFrom:
+                secretKeyRef: {name: webmail, key: session_secret}
+          ports:
+            - {name: http, containerPort: 3000}
+          readinessProbe:
+            tcpSocket: {port: http}
+          resources:
+            requests: {cpu: 20m, memory: 128Mi}
+            limits: {memory: 1Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /app/data}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: webmail-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: webmail
+  namespace: mail-test
+spec:
+  selector:
+    app: webmail
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+# Private-only, like every ksbh site. Bulwark has its own login, against Stalwart.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: webmail
+  namespace: mail-test
+spec:
+  ingressClassName: ksbh
+  tls:
+    - hosts:
+        - webmail-test.kys.dog
+      secretName: kys-dog
+  rules:
+    - host: webmail-test.kys.dog
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: webmail
+                port:
+                  number: 80

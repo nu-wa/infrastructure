@@ -59,6 +59,7 @@ spec:
     domain: yannis.codes
     existingSecret: "mailu-secrets"
     timezone: "Europe/Berlin"
+    # renovate: datasource=docker depName=ghcr.io/mailu/admin
     mailuVersion: "2024.06.32"
     initialAccount:
       enabled: true

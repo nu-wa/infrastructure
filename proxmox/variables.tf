@@ -414,6 +414,7 @@ variable "access" {
   type = object({
     username                      = string
     bootstrap_username            = string
+    ssh_prefix                    = optional(string)
     admin_authorized_keys         = list(string)
     recovery_authorized_keys      = map(list(string))
     bootstrap_password_hash_files = map(string)
@@ -559,6 +560,8 @@ variable "apps" {
     groups    = list(string)
     names     = list(string)
     grafana   = optional(string)
+    # Names under the domain for services with an address of their own, not behind ksbh.
+    services = optional(map(string), {})
     # Names that only admin_groups may open.
     admin_names = optional(list(string), [])
     # Full names under other domains, also only for admin_groups.
@@ -576,6 +579,7 @@ variable "apps" {
       can(regex("^([a-z0-9-]+\\.)+[a-z]+$", var.apps.domain)) && var.apps.domain != var.public_domain &&
       alltrue([for name in concat(var.apps.names, [var.apps.client_id, var.apps.slug]) : can(regex("^[a-z0-9-]+$", name))]) &&
       contains(var.bgp.service_prefixes, "${var.apps.address}/32") &&
+      alltrue([for name, address in var.apps.services : can(regex("^[a-z0-9-]+$", name)) && !contains(var.apps.names, name) && contains(var.bgp.service_prefixes, "${address}/32")]) &&
       alltrue([for group in concat(var.apps.groups, var.apps.admin_groups) : contains(keys(var.identity.groups), group)]) &&
       alltrue([for name in var.apps.admin_names : contains(var.apps.names, name)]) &&
       alltrue([for host in var.apps.admin_hosts : can(regex("^([a-z0-9-]+\\.)+[a-z]+$", host)) && !endswith(".${host}", ".${var.public_domain}")]) &&

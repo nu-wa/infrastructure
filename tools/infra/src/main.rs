@@ -26,6 +26,9 @@ struct Target {
 /// SSH reachability for the PVE host, used by commands that connect to it.
 #[derive(Args, Clone, Default)]
 struct SshAccess {
+    /// Your own account over NetBird instead of the recovery path (or INFRA_ADMIN=1).
+    #[arg(long)]
+    admin: bool,
     #[arg(long)]
     ssh_config: Option<String>,
     #[arg(long)]
@@ -198,6 +201,9 @@ enum Commands {
         /// File holding the VMs' recovery password; otherwise INFRA_SUDO_PASSWORD, or it is asked for.
         #[arg(long)]
         sudo_password_file: Option<PathBuf>,
+        /// Your own account over NetBird instead of the recovery path (or INFRA_ADMIN=1).
+        #[arg(long)]
+        admin: bool,
         #[command(subcommand)]
         step: ProdStep,
     },
@@ -228,6 +234,9 @@ enum Commands {
         /// The lab: its rendered config, SSH aliases and stored sudo password.
         #[arg(long, conflicts_with = "tfvars")]
         lab: bool,
+        /// Your own account over NetBird, asking for your password and code on each guest.
+        #[arg(long)]
+        admin: bool,
         /// Production variables, e.g. proxmox/infrastructure.tfvars.
         #[arg(long, required_unless_present = "lab")]
         tfvars: Option<PathBuf>,
@@ -433,6 +442,7 @@ fn provision_args(
         provisioning_file: target.provisioning_file,
         ssh_config: ssh.ssh_config,
         ssh_target: ssh.ssh_target,
+        admin: !target.lab && infra::admin::wanted(ssh.admin),
         ttl,
     }
 }
@@ -471,8 +481,12 @@ fn main() -> anyhow::Result<()> {
             JobAction::Wait { log, stall } => infra::job::wait(&log, stall),
         },
         Commands::LabRebuild { from, list } => infra::rebuild::run(from, list),
-        Commands::Prod { tfvars, sudo_password_file, step } => {
-            infra::site::use_production(&tfvars, sudo_password_file)?;
+        Commands::Prod { tfvars, sudo_password_file, admin, step } => {
+            let admin = infra::admin::wanted(admin);
+            if admin && matches!(step, ProdStep::HostSetup { .. } | ProdStep::HostFirewall) {
+                anyhow::bail!("this step can cut off the way you came in: run it through the recovery path, without --admin");
+            }
+            infra::site::use_production(&tfvars, sudo_password_file, admin)?;
             match step {
                 ProdStep::Access { ssh_key } => infra::site::site().write_ssh_config(ssh_key.as_deref()),
                 ProdStep::HostSetup { address, port, ssh_key } => infra::host::setup(address, port, ssh_key.as_deref()),
@@ -541,8 +555,8 @@ fn main() -> anyhow::Result<()> {
         Commands::Expire { target } => {
             infra::lease::run(provision_args("expire", target, SshAccess::default(), 3600))
         }
-        Commands::Update { roles, lab, tfvars, ssh_config, sudo_password_file, reboot, rollback_after } => {
-            update(&roles, lab, tfvars, ssh_config, sudo_password_file, reboot, rollback_after)
+        Commands::Update { roles, lab, admin, tfvars, ssh_config, sudo_password_file, reboot, rollback_after } => {
+            update(&roles, lab, !lab && infra::admin::wanted(admin), tfvars, ssh_config, sudo_password_file, reboot, rollback_after)
         }
         Commands::Lab { action } => match action {
             LabAction::Check => infra::lab::check(),
@@ -614,6 +628,7 @@ fn main() -> anyhow::Result<()> {
 fn update(
     roles: &[String],
     lab: bool,
+    admin: bool,
     tfvars: Option<PathBuf>,
     ssh_config: Option<PathBuf>,
     sudo_password_file: Option<PathBuf>,
@@ -624,14 +639,23 @@ fn update(
     let lab_password = || std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config/proxmox-lab/recovery-password"));
     let password_file = sudo_password_file.or_else(|| lab.then(lab_password).flatten());
     let sudo_password = match password_file {
+        _ if admin => String::new(),
         Some(file) => std::fs::read_to_string(&file)?,
         None => std::env::var("INFRA_SUDO_PASSWORD")
             .map_err(|_| anyhow::anyhow!("set INFRA_SUDO_PASSWORD or pass --sudo-password-file"))?,
     };
+    let tfvars = tfvars.unwrap_or_else(infra::labconfig::rendered_path);
+    let (ssh_config, host_prefix) = if admin {
+        let (own, prefix) = infra::site::admin_ssh(&tfvars)?;
+        (ssh_config.or(Some(own)), prefix)
+    } else {
+        (ssh_config.or_else(|| lab.then(|| root.join(".cache/lab/ssh_config"))), if lab { "lab-".into() } else { String::new() })
+    };
     let options = infra::update::Options {
-        tfvars: tfvars.unwrap_or_else(infra::labconfig::rendered_path),
-        ssh_config: ssh_config.or_else(|| lab.then(|| root.join(".cache/lab/ssh_config"))),
-        host_prefix: if lab { "lab-".into() } else { String::new() },
+        tfvars,
+        ssh_config,
+        host_prefix,
+        admin,
         sudo_password: sudo_password.trim_end_matches('\n').to_string(),
         reboot,
         rollback_minutes,

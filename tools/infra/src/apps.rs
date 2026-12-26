@@ -62,6 +62,9 @@ pub(crate) fn feed(mut command: Command, input: &[u8]) -> Result<std::process::O
 
 /// Run `script` as root on the guest. `input` is what the script reads on stdin.
 fn root(role: &str, script: &str, input: &str, timeout: u32) -> Result<String> {
+    if site().admin {
+        return site().admin_root(role, script, input.len() as u64, &mut input.as_bytes(), timeout);
+    }
     let mut command = ssh_command(role, timeout);
     // -k forces the password prompt, so the first input line is never mistaken for data.
     command
@@ -221,11 +224,28 @@ fn copy_closure_local(role: &str, system: &str) -> Result<()> {
     if ordered.is_empty() {
         return Ok(());
     }
-    let mut export = Command::new("nix-store").arg("--export").args(&ordered).stdout(Stdio::piped()).spawn().context("start export")?;
+    import_paths(role, &ordered)
+}
+
+/// Send these store paths from this PC into the guest's store.
+fn import_paths(role: &str, paths: &[&str]) -> Result<()> {
+    let mut export = Command::new("nix-store").arg("--export").args(paths).stdout(Stdio::piped()).spawn().context("start export")?;
+    let mut stream = export.stdout.take().context("no stdout")?;
+    if site().admin {
+        // The root shell needs the size up front.
+        let mut file = tempfile::tempfile().context("temporary file for the store paths")?;
+        let length = std::io::copy(&mut stream, &mut file).context("export store paths")?;
+        if !export.wait()?.success() {
+            bail!("exporting the store paths for {role} failed");
+        }
+        std::io::Seek::rewind(&mut file)?;
+        site().admin_root(role, "nix-store --import >/dev/null", length, &mut file, SWITCH_TIMEOUT)?;
+        return Ok(());
+    }
     let mut import = ssh_command(role, SWITCH_TIMEOUT).arg("sudo -k -S -p '' nix-store --import").stdin(Stdio::piped()).stdout(Stdio::null()).spawn().context("start import")?;
     let mut sink = import.stdin.take().context("no stdin")?;
     writeln!(sink, "{}", sudo_password()?)?;
-    std::io::copy(&mut export.stdout.take().context("no stdout")?, &mut sink).context("relay store paths")?;
+    std::io::copy(&mut stream, &mut sink).context("relay store paths")?;
     drop(sink);
     let (exported, imported) = (export.wait()?, import.wait()?);
     if !exported.success() || !imported.success() {
@@ -260,26 +280,7 @@ fn switch_local(role: &str) -> Result<()> {
     let ordered: Vec<&str> = closure.lines().filter(|p| missing.contains(p)).collect();
     println!("{role}: copying {} new store paths", ordered.len());
     if !ordered.is_empty() {
-        let mut export = Command::new("nix-store")
-            .arg("--export")
-            .args(&ordered)
-            .stdout(Stdio::piped())
-            .spawn()
-            .context("start export")?;
-        let mut import = ssh_command(role, SWITCH_TIMEOUT)
-            .arg("sudo -k -S -p '' nix-store --import")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .spawn()
-            .context("start import")?;
-        let mut sink = import.stdin.take().context("no stdin")?;
-        writeln!(sink, "{}", sudo_password()?)?;
-        std::io::copy(&mut export.stdout.take().context("no stdout")?, &mut sink).context("relay store paths")?;
-        drop(sink);
-        let (exported, imported) = (export.wait()?, import.wait()?);
-        if !exported.success() || !imported.success() {
-            bail!("copying store paths to {role} failed (export {exported}, import {imported})");
-        }
+        import_paths(role, &ordered)?;
     }
     activate(role, &system)
 }
@@ -1342,6 +1343,7 @@ pub fn network() -> Result<()> {
     let mut domains = vec![text(&config["public_domain"], "public_domain")?.to_string()];
     if let Some(domain) = config["apps"]["domain"].as_str() {
         domains.extend(config["apps"]["names"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|name| format!("{name}.{domain}")));
+        domains.extend(config["apps"]["services"].as_object().into_iter().flatten().map(|(name, _)| format!("{name}.{domain}")));
     }
     domains.extend(config["apps"]["admin_hosts"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string));
     save("/api/dns/nameservers", "Private names", &json!({

@@ -219,7 +219,8 @@ pub fn firewall() -> Result<()> {
 /// tech can look. Root's own login stays. Safe to rerun.
 pub fn login() -> Result<()> {
     let config = site().configuration()?;
-    on(site().ssh("pve-recovery", 60), "true").context("no answer through the tunnel: is WireGuard up?")?;
+    let hint = if site().admin { "no answer from the host: is NetBird connected?" } else { "no answer through the tunnel: is WireGuard up?" };
+    on(site().ssh("pve-recovery", 60), "true").context(hint)?;
     println!("{}", on(site().ssh("pve-recovery", 300), &login_script(&config)?)?);
     Ok(())
 }
