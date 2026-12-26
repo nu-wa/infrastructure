@@ -104,7 +104,8 @@ let
       --exec-arg=${lib.escapeShellArg "--oidc-issuer-url=${issuer}"} \
       --exec-arg=${lib.escapeShellArg "--oidc-client-id=${k.client_id}"} \
       --exec-arg=--oidc-extra-scope=groups \
-      --exec-arg=${lib.escapeShellArg "--listen-address=${lib.removeSuffix "/" (lib.removePrefix "http://" k.redirect_uri)}"}
+      --exec-arg=${lib.escapeShellArg "--listen-address=${lib.removeSuffix "/" (lib.removePrefix "http://" k.redirect_uri)}"} \
+      --exec-arg=${lib.escapeShellArg "--oidc-redirect-url=${k.redirect_uri}"}
     kubectl config set-context authentik --cluster=${lib.escapeShellArg k.cluster_name} --user=authentik
     kubectl config use-context authentik
   '';
