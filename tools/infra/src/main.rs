@@ -232,6 +232,12 @@ enum Commands {
     },
     /// CI: comment on the open update pull requests with their risk and security fixes.
     UpdateRisk,
+    /// Copy the versions of these VMs from the example variables file, which Renovate updates,
+    /// into infrastructure.tfvars.
+    SyncVersions {
+        #[arg(required = true)]
+        vms: Vec<String>,
+    },
     /// Make the ntfy server's logins, encrypted, in secrets/ntfy.yaml.
     NtfySecret,
     /// Create the mail server's domains, DKIM keys and accounts. Needs kubectl, docker and openssl.
@@ -630,6 +636,7 @@ fn main() -> anyhow::Result<()> {
             infra::lease::run(provision_args("expire", target, SshAccess::default(), 3600))
         }
         Commands::UpdateRisk => infra::updaterisk::run(),
+        Commands::SyncVersions { vms } => infra::versions::run(&vms),
         Commands::NtfySecret => infra::ntfysecret::run(),
         Commands::MailSetup { accounts } => infra::mailsetup::run(&accounts),
         Commands::MailCopy { accounts, dry_run } => infra::mailcopy::run(&accounts, dry_run),

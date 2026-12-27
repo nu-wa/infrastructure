@@ -5,6 +5,7 @@
 //! notes. Renovate writes one `<!-- update ... -->` line per update into the description. A pull
 //! request that moves the VMs' `flake.lock` carries no notes: its nixpkgs commits are read for
 //! security fixes instead. Anything that fixes a security problem gets the `security` label.
+use crate::versions;
 use anyhow::{Context, Result};
 use regex::Regex;
 use serde_json::{json, Value};
@@ -73,15 +74,39 @@ fn release_notes(body: &str) -> &str {
     notes.split("\n### Configuration").next().unwrap_or(notes)
 }
 
-fn effect(file: &str) -> &'static str {
-    if file.starts_with("flux/") {
-        "Merging **deploys it**: Flux applies it within about ten minutes."
-    } else if file.ends_with(".tfvars.example") {
-        "Merging changes nothing running: copy the version into `proxmox/infrastructure.tfvars`, then `infra prod switch <vm>`."
+/// What merging does, then the commands to run. `vms` are those whose version it changes.
+fn effect(file: &str, vms: &[String]) -> String {
+    let infra = "tools/infra/target/release/infra";
+    let block = |text: &str, commands: &[String]| format!("{text}\n\n  ```sh\n  {}\n  ```", commands.join("\n  "));
+    let pull = "git pull".to_string();
+    if file.starts_with("flux/flux-system/") {
+        block("Merging changes nothing running: Flux does not apply itself.", &[pull, "kubectl apply --server-side --force-conflicts -k flux/flux-system".into()])
+    } else if file.starts_with("flux/") {
+        block(
+            "Merging **deploys it**: Flux applies it within about ten minutes. To check:",
+            &["kubectl get kustomizations,helmreleases -A".into()],
+        )
+    } else if file == versions::EXAMPLE {
+        let mut commands = vec![pull];
+        let rest: Vec<&str> = vms.iter().map(String::as_str).filter(|vm| !["forgejo", "talos"].contains(vm)).collect();
+        if vms.iter().any(|vm| vm == "forgejo") {
+            commands.push(format!("{infra} forgejo-upgrade --admin"));
+        }
+        if !rest.is_empty() {
+            commands.push(format!("cargo build --release --manifest-path tools/infra/Cargo.toml"));
+            commands.push(format!("{infra} sync-versions {}", rest.join(" ")));
+            commands.push(format!("INFRA_ADMIN=1 {infra} update {} --tfvars proxmox/infrastructure.tfvars", rest.join(" ")));
+        }
+        if commands.len() == 1 {
+            return "Merging changes nothing running: it is applied to the cluster by hand.".into();
+        }
+        block("Merging changes nothing running. Afterwards, from the repository:", &commands)
+    } else if file == "proxmox/vms/talos/access.nix" {
+        block("Merging changes nothing running. Afterwards:", &[pull, format!("{infra} cluster-upgrade")])
     } else if file.starts_with("proxmox/vms/talos/") {
-        "Merging changes nothing running: it is applied to the cluster by hand."
+        "Merging changes nothing running: it is applied to the cluster by hand.".into()
     } else {
-        "Merging changes nothing running: it takes effect at the next build."
+        "Merging changes nothing running: it takes effect at the next build.".into()
     }
 }
 
@@ -91,7 +116,7 @@ fn quiet(text: &str, length: usize) -> String {
 }
 
 /// The level and the comment for a pull request description, or nothing without markers.
-fn assess(body: &str) -> Option<(&'static str, String)> {
+fn assess(body: &str, vms: &[String]) -> Option<(&'static str, String)> {
     let mut updates: Vec<[&str; 5]> = Vec::new();
     for found in MARKER.captures_iter(body) {
         let update = found.extract::<5>().1;
@@ -119,7 +144,7 @@ fn assess(body: &str) -> Option<(&'static str, String)> {
         }
         worst = worst.max(points);
         rows.push(format!("| `{name}` | `{old}` → `{new}` | {} |", reasons.join("; ")));
-        let line = format!("- {}", effect(file));
+        let line = format!("- {}", effect(file, vms));
         if !effects.contains(&line) {
             effects.push(line);
         }
@@ -212,7 +237,7 @@ fn security_report(fixes: &[Fix], old: &str, new: &str, complete: bool) -> Strin
     if !complete {
         parts.extend(["**Too many commits to read them all**: treat this one as urgent.".into(), String::new()]);
     }
-    parts.push("Merging changes nothing running: merge, then `infra update <vm>...` for the VMs.".into());
+    parts.push("Merging changes nothing running. Afterwards, with the VMs to update:\n\n```sh\ngit pull\nINFRA_ADMIN=1 tools/infra/target/release/infra update <vm>... --tfvars proxmox/infrastructure.tfvars\n```".into());
     parts.join("\n")
 }
 
@@ -254,6 +279,17 @@ impl Forge {
         };
         self.send("POST", &format!("/issues/{number}/labels"), &json!({"labels": [id]}))?;
         Ok(())
+    }
+
+    fn raw(&self, path: &str, reference: &str) -> Result<String> {
+        Ok(self.request("GET", &format!("/raw/{path}?ref={reference}")).call().with_context(|| format!("read {path}"))?.into_string()?)
+    }
+
+    /// The VMs whose version a pull request changes.
+    fn changed_vms(&self, pull: &Value) -> Result<Vec<String>> {
+        let base = pull["merge_base"].as_str().context("pull request without merge base")?;
+        let head = pull["head"]["sha"].as_str().context("pull request without head")?;
+        Ok(versions::changed_blocks(&self.raw(versions::EXAMPLE, base)?, &self.raw(versions::EXAMPLE, head)?))
     }
 
     fn revision(&self, reference: &str) -> Result<String> {
@@ -331,7 +367,9 @@ pub fn run() -> Result<()> {
                 continue;
             }
             let body = pull["body"].as_str().unwrap_or_default();
-            let Some((level, text)) = assess(body) else { continue };
+            let example = files.as_array().into_iter().flatten().any(|f| f["filename"] == versions::EXAMPLE);
+            let vms = if example { forge.changed_vms(pull)? } else { Vec::new() };
+            let Some((level, text)) = assess(body, &vms) else { continue };
             if SECURITY.is_match(release_notes(body)) {
                 forge.label_security(number)?;
             }
@@ -361,24 +399,24 @@ mod tests {
 
     #[test]
     fn a_patch_of_an_app_is_low() {
-        let (level, text) = assess(&body("ghcr.io/hotio/bazarr", "1.6.3", "1.6.4", "patch", "flux/media/bazarr/deployment.yaml", "fixes")).unwrap();
+        let (level, text) = assess(&body("ghcr.io/hotio/bazarr", "1.6.3", "1.6.4", "patch", "flux/media/bazarr/deployment.yaml", "fixes"), &[]).unwrap();
         assert_eq!(level, "LOW");
         assert!(text.contains("deploys it"));
     }
 
     #[test]
     fn a_major_login_upgrade_is_high() {
-        let (level, text) = assess(&body("ghcr.io/goauthentik/server", "2026.11.1", "2027.2.0", "major", "proxmox/infrastructure.tfvars.example", "")).unwrap();
+        let (level, text) = assess(&body("ghcr.io/goauthentik/server", "2026.11.1", "2027.2.0", "major", "proxmox/infrastructure.tfvars.example", ""), &["authentik".to_string()]).unwrap();
         assert_eq!(level, "HIGH");
-        assert!(text.contains("No release notes") && text.contains("infra prod switch"));
+        assert!(text.contains("No release notes") && text.contains("infra sync-versions authentik"));
     }
 
     #[test]
     fn words_in_the_notes_raise_the_level_and_names_do_not_notify() {
-        let (level, text) = assess(&body("recyclarr", "8.0.0", "8.0.1", "patch", "flux/media/setup/cron.yaml", "Breaking: thanks @someone")).unwrap();
+        let (level, text) = assess(&body("recyclarr", "8.0.0", "8.0.1", "patch", "flux/media/setup/cron.yaml", "Breaking: thanks @someone"), &[]).unwrap();
         assert_eq!(level, "MEDIUM");
         assert!(!text.contains("@someone"));
-        assert!(assess("a normal pull request").is_none());
+        assert!(assess("a normal pull request", &[]).is_none());
     }
 
     fn commit(message: &str, parents: usize) -> Value {

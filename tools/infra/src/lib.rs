@@ -28,3 +28,4 @@ pub mod secretfile;
 pub mod site;
 pub mod update;
 pub mod updaterisk;
+pub mod versions;
