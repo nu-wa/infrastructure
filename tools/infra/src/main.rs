@@ -253,6 +253,26 @@ enum Commands {
         #[arg(long)]
         into: Option<PathBuf>,
     },
+    /// Upgrade Forgejo one release at a time, with a full backup on this machine before each.
+    ForgejoUpgrade {
+        #[arg(long, default_value = "proxmox/infrastructure.tfvars")]
+        tfvars: PathBuf,
+        /// Your own account over NetBird, asking for your password and code once per VM.
+        #[arg(long)]
+        admin: bool,
+        /// Last release to go to [default: the newest of the running major version].
+        #[arg(long, conflicts_with = "rollback")]
+        to: Option<String>,
+        /// Only the newest release of each major version on the way, not every one.
+        #[arg(long, conflicts_with = "rollback")]
+        skip_patches: bool,
+        /// Put back the backup taken before this release, and the version that ran then.
+        #[arg(long)]
+        rollback: Option<String>,
+        /// Folder for the backups [default: ~/backups/infrastructure/forgejo].
+        #[arg(long)]
+        into: Option<PathBuf>,
+    },
     /// Update running NixOS guests one at a time; a guest that comes out unhealthy goes back.
     Update {
         /// Guests to update, in this order.
@@ -587,6 +607,10 @@ fn main() -> anyhow::Result<()> {
         Commands::MailCopy { accounts, dry_run } => infra::mailcopy::run(&accounts, dry_run),
         Commands::MailDns => infra::mailsetup::dns(),
         Commands::BackupPull { tfvars, into } => infra::backup::run(&tfvars, into),
+        Commands::ForgejoUpgrade { tfvars, admin, to, skip_patches, rollback, into } => {
+            infra::site::use_production(&tfvars, None, infra::admin::wanted(admin))
+                .and_then(|()| infra::forgejo::run(to.as_deref(), rollback.as_deref(), skip_patches, into))
+        }
         Commands::Update { roles, lab, admin, tfvars, ssh_config, sudo_password_file, reboot, rollback_after } => {
             update(&roles, lab, !lab && infra::admin::wanted(admin), tfvars, ssh_config, sudo_password_file, reboot, rollback_after)
         }

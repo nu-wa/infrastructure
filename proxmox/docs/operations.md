@@ -54,6 +54,20 @@ The VMs' packages come from `proxmox/flake.lock`, which gets a pull request once
 kernels), adds the `security` label and a comment. Merge, then `infra update <vm>...`. It compares
 with the merged lock file, not with what the VMs run: after merging, update them.
 
+## Upgrading Forgejo
+
+```sh
+tools/infra/target/release/infra forgejo-upgrade --admin
+```
+
+It goes through every release from the running one to the newest of the same major version (`--to`
+picks another end; `--skip-patches` takes only the newest of each major). Before each, it stops Forgejo and copies the database and the whole data folder
+to `~/backups/infrastructure/forgejo/before-<version>/`, then updates the VM and waits until Forgejo
+answers. It asks before going on to the next one, and running it again goes on where it stopped.
+
+`--rollback <version>` puts back the backup taken before that release. Everything changed in Forgejo
+since then is lost.
+
 ## Who can reach what
 
 A site served by ksbh is private unless its Ingress carries

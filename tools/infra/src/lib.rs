@@ -6,6 +6,7 @@ pub mod admin;
 pub mod apps;
 pub mod broker;
 pub mod config;
+pub mod forgejo;
 pub mod host;
 pub mod job;
 pub mod lab;

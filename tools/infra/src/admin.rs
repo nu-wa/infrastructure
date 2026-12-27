@@ -58,6 +58,15 @@ impl RootShell {
     /// Run `script` with exactly `length` bytes of `data` on its stdin. The outer error means the
     /// shell is unusable, the inner one that the script failed.
     fn run(&mut self, script: &str, length: u64, data: &mut dyn Read, timeout: u32) -> Result<Result<String, String>> {
+        let mut output = Vec::new();
+        let status = self.run_into(script, length, data, timeout, &mut output)?;
+        output.pop();
+        Ok(status.map(|()| String::from_utf8_lossy(&output).into_owned()))
+    }
+
+    /// The same, writing the output to `out` line by line as it arrives, for output too big to
+    /// hold. Text only, and it ends with one newline more than the script wrote.
+    fn run_into(&mut self, script: &str, length: u64, data: &mut dyn Read, timeout: u32, out: &mut dyn Write) -> Result<Result<(), String>> {
         // `head` takes exactly the data, and what the script leaves unread is thrown away: none
         // of it may ever reach the shell as a command.
         let request = format!(
@@ -70,20 +79,17 @@ impl RootShell {
             bail!("the data for the root shell ended early");
         }
         self.input.flush()?;
-        let mut output = String::new();
         loop {
             let line = self.line()?.context("the root shell closed")?;
             if let Some(status) = line.strip_prefix(END) {
                 let errors = self.line()?.context("the root shell closed")?;
-                output.pop();
                 return Ok(if status == "0" {
-                    Ok(output)
+                    Ok(())
                 } else {
                     Err(format!("{} (exit status {status})", errors.trim_end_matches('|').replace('|', " | ")))
                 });
             }
-            output += &line;
-            output.push('\n');
+            writeln!(out, "{line}")?;
         }
     }
 }
@@ -101,9 +107,13 @@ pub fn ask(label: &str) -> Result<String> {
     Ok(String::from_utf8(output.stdout)?)
 }
 
-/// Run `script` as root behind the SSH alias, opening the shell on first use. `ssh` makes the
+/// Do something with the root shell behind the SSH alias, opening it on first use. `ssh` makes the
 /// command up to and including the alias.
-pub fn root(alias: &str, ssh: impl Fn() -> Command, script: &str, length: u64, data: &mut dyn Read, timeout: u32) -> Result<String> {
+fn with_shell<T>(
+    alias: &str,
+    ssh: impl Fn() -> Command,
+    job: impl FnOnce(&mut RootShell) -> Result<Result<T, String>>,
+) -> Result<T> {
     let mut shells = SHELLS.lock().map_err(|_| anyhow::anyhow!("the root shells are unusable"))?;
     let mut shell = match shells.remove(alias) {
         Some(shell) => shell,
@@ -119,9 +129,27 @@ pub fn root(alias: &str, ssh: impl Fn() -> Command, script: &str, length: u64, d
         }
     };
     // A shell that broke is not kept: the next call opens a new one.
-    let result = shell.run(script, length, data, timeout).with_context(|| alias.to_string())?;
+    let result = job(&mut shell).with_context(|| alias.to_string())?;
     shells.insert(alias.to_string(), shell);
     result.map_err(|error| anyhow::anyhow!("{alias}: {error}"))
+}
+
+/// Run `script` as root behind the SSH alias and return what it printed.
+pub fn root(alias: &str, ssh: impl Fn() -> Command, script: &str, length: u64, data: &mut dyn Read, timeout: u32) -> Result<String> {
+    with_shell(alias, ssh, |shell| shell.run(script, length, data, timeout))
+}
+
+/// `root`, with the output going to `out` as it arrives (see `RootShell::run_into`).
+pub fn root_into(
+    alias: &str,
+    ssh: impl Fn() -> Command,
+    script: &str,
+    length: u64,
+    data: &mut dyn Read,
+    timeout: u32,
+    out: &mut dyn Write,
+) -> Result<()> {
+    with_shell(alias, ssh, |shell| shell.run_into(script, length, data, timeout, out))
 }
 
 #[cfg(test)]
@@ -148,6 +176,21 @@ mod tests {
         let failed = run(&mut shell, "echo bad >&2; exit 3", b"");
         assert_eq!(failed, Err("bad (exit status 3)".into()));
         assert_eq!(run(&mut shell, "echo still", b""), Ok("still\n".into()));
+    }
+
+    #[test]
+    fn streams_large_output_through_base64() {
+        let mut shell = shell("right").unwrap();
+        let mut out = Vec::new();
+        shell.run_into("head -c 3000000 /dev/zero | base64", 0, &mut std::io::empty(), 30, &mut out).unwrap().unwrap();
+        let mut decode = Command::new("base64").arg("-d").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let mut input = decode.stdin.take().unwrap();
+        let writer = std::thread::spawn(move || input.write_all(&out).unwrap());
+        let decoded = decode.wait_with_output().unwrap();
+        writer.join().unwrap();
+        assert!(decoded.status.success());
+        assert_eq!(decoded.stdout, vec![0u8; 3_000_000]);
+        assert_eq!(run(&mut shell, "echo next", b""), Ok("next\n".into()));
     }
 
     #[test]
