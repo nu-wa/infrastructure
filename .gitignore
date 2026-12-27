@@ -44,3 +44,5 @@ talosconfig
 /tools/infra/target/
 # Your lab settings: copy proxmox/lab.yaml.example.
 proxmox/lab.yaml
+# The mail accounts `infra mail-setup` creates.
+proxmox/mail-accounts.json

@@ -1,0 +1,89 @@
+# The virus scanner. Stalwart asks it about every message (`infra mail-setup`); while it is down,
+# senders are told to try again later.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: clamav-milter
+  namespace: mail
+data:
+  clamav-milter.conf: |
+    MilterSocket inet:7357
+    ClamdSocket unix:/tmp/clamd.sock
+    User clamav
+    OnInfected Reject
+    RejectMsg Message refused, the virus scanner found %v
+    AddHeader Replace
+    MaxFileSize 125M
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: clamav-signatures
+  namespace: mail
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clamav
+  namespace: mail
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: clamav
+  template:
+    metadata:
+      labels:
+        app: clamav
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: clamav
+          image: docker.io/clamav/clamav-debian:1.4@sha256:9a761d591ece47ecbc0927480aa39fafc23c827fe578b61e5123c27e0eafd34d
+          env:
+            # Off by default in the image.
+            - {name: CLAMAV_NO_MILTERD, value: "false"}
+          ports:
+            - {name: milter, containerPort: 7357}
+          # The first start downloads the signatures.
+          startupProbe:
+            tcpSocket: {port: milter}
+            periodSeconds: 10
+            failureThreshold: 90
+          readinessProbe:
+            tcpSocket: {port: milter}
+          resources:
+            requests: {cpu: 50m, memory: 1200Mi}
+            limits: {memory: 3Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - {name: signatures, mountPath: /var/lib/clamav}
+            - {name: config, mountPath: /etc/clamav/clamav-milter.conf, subPath: clamav-milter.conf, readOnly: true}
+      volumes:
+        - name: signatures
+          persistentVolumeClaim: {claimName: clamav-signatures}
+        - name: config
+          configMap: {name: clamav-milter}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clamav
+  namespace: mail
+spec:
+  selector:
+    app: clamav
+  ports:
+    - {name: milter, port: 7357, targetPort: milter}

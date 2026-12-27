@@ -1,5 +1,5 @@
 # Service addresses and their BGP announcement to the router. The pool holds exactly the VIPs in
-# bgp.service_prefixes (the router rejects anything else): ksbh .110, Mailu .30, the Stalwart test .31,
+# bgp.service_prefixes (the router rejects anything else): ksbh .110, Mailu .30, Stalwart .31,
 # .121 for the log gateway.
 apiVersion: cilium.io/v2
 kind: CiliumLoadBalancerIPPool

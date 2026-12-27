@@ -1,0 +1,18 @@
+# Stalwart's. mail-test.kys.dog is its name until it takes over from Mailu.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: mail-certs
+  namespace: mail
+spec:
+  secretName: mail-certs
+  dnsNames:
+    - 'yannis.codes'
+    - 'mail.yannis.codes'
+    - 'mail.internal.yannis.codes'
+    - 'kys.dog'
+    - 'ksbh.rs'
+    - 'mail-test.kys.dog'
+  issuerRef:
+    name: le-prod
+    kind: ClusterIssuer

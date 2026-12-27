@@ -10,7 +10,7 @@ resources:
   - ./ksbh
   - ./media
   - ./longhorn
-  - ./mail-test
+  - ./mail
   - ./job-kustomization.yaml
 patches:
   # On a new cluster many charts first fail because something they need is not there yet.

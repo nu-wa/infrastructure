@@ -1,6 +1,7 @@
 //! Library modules for the `infra` binary. Each module ports one Python tool
 //! from `proxmox/`; see `src/main.rs` for the subcommand wiring.
 
+pub mod backup;
 pub mod admin;
 pub mod apps;
 pub mod broker;

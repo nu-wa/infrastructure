@@ -25,6 +25,9 @@ let
       db-harbor = { key = "harbor_password"; };
       db-mailu = { key = "mailu_password"; };
       db-ksbh = { key = "ksbh_password"; };
+    } // lib.optionalAttrs (settings.database.stalwart or false) {
+      # A file of its own, so adding it did not mean opening the others.
+      db-stalwart = { key = "stalwart_password"; sopsFile = ../secrets/vms/database-stalwart.sops.yaml; };
     } // lib.optionalAttrs ((settings.database.offsite_repository or null) != null) {
       restic_password = { };
       storagebox_key = { };
@@ -39,9 +42,6 @@ let
       bootstrap_env = { mode = "0400"; };
     } // lib.optionalAttrs ((settings.authentik.email or null) != null) {
       authentik-smtp-password = authentikOwned "authentik_smtp_password";
-    } // lib.optionalAttrs ((settings.apps.mail_directory or null) != null) {
-      # A file of its own, so adding it did not mean opening the others.
-      mail_env = { sopsFile = ../secrets/vms/authentik-mail.sops.yaml; mode = "0400"; };
     };
     netbird.netbird_env = at settings.netbird.environment_file;
     caddy = lib.optionalAttrs (!localTls) { ovh_env = at "${settings.caddy.compose_directory}/.env.ovh"; };

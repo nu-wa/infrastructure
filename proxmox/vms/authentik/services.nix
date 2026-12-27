@@ -7,7 +7,6 @@ let
   theme = import ./theme.nix { inherit pkgs; };
   mediaDirectory = (infra.apps.media_directory or null) != null;
   mail = infra.authentik.email or null;
-  mailDirectory = (infra.apps.mail_directory or null) != null;
   container = command: {
     image = p.image;
     cmd = [ command ];
@@ -51,8 +50,7 @@ let
       INFRA_LDAP_OUTPOST_NAME = infra.access.ldap.outpost_name;
     };
     environmentFiles = lib.optionals (command == "worker") ([ infra.identity.blueprint_environment_file ]
-      ++ lib.optional (config.sops.secrets ? bootstrap_env) config.sops.secrets.bootstrap_env.path
-      ++ lib.optional (config.sops.secrets ? mail_env) config.sops.secrets.mail_env.path);
+      ++ lib.optional (config.sops.secrets ? bootstrap_env) config.sops.secrets.bootstrap_env.path);
     volumes = [
       "/var/lib/authentik/data:/data"
       "${./templates}:/templates:ro"
@@ -67,8 +65,6 @@ let
       "${./blueprints}:/blueprints/infrastructure:ro"
       "${import ./invitations.nix { inherit pkgs; settings = infra; }}:/blueprints/identity/invitations.yaml:ro"
       "${import ./oidc.nix { inherit pkgs; settings = infra; }}:/blueprints/identity/oidc.yaml:ro"
-    ] ++ lib.optionals (command == "worker" && mailDirectory) [
-      "${import ./mail-directory.nix { inherit pkgs; settings = infra; }}:/blueprints/identity/mail-directory.yaml:ro"
     ] ++ lib.optionals (command == "worker" && mediaDirectory) [
       "${import ./media-directory.nix { inherit pkgs; settings = infra; }}:/blueprints/identity/media-directory.yaml:ro"
     ];
@@ -122,7 +118,7 @@ in
     inherit (gatedService) unitConfig;
     path = [ pkgs.podman pkgs.coreutils pkgs.gnugrep ];
     script = ''
-      for blueprint in identity/oidc.yaml identity/invitations.yaml ${lib.optionalString (mediaDirectory || mailDirectory) "infrastructure/linux-ldap.yaml"} ${lib.optionalString mailDirectory "identity/mail-directory.yaml"} ${lib.optionalString mediaDirectory "identity/media-directory.yaml"}; do
+      for blueprint in identity/oidc.yaml identity/invitations.yaml ${lib.optionalString mediaDirectory "infrastructure/linux-ldap.yaml identity/media-directory.yaml"}; do
         until output=$(timeout 120 podman exec authentik-worker ak apply_blueprint "$blueprint" 2>&1); do
           echo "$blueprint is not accepted yet: $(grep -A3 -m1 invalid <<<"$output" | cut -c1-400)"
           sleep 10

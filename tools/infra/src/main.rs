@@ -228,8 +228,22 @@ enum Commands {
     },
     /// CI: comment on the open update pull requests with their risk and security fixes.
     UpdateRisk,
-    /// Set up the Stalwart mail test in place of its wizard. Needs kubectl and docker.
-    MailSetup,
+    /// Create the mail server's domains, DKIM keys and accounts. Needs kubectl, docker and openssl.
+    MailSetup {
+        /// Addresses and aliases to create (JSON, not in the repository).
+        #[arg(long, default_value = "proxmox/mail-accounts.json")]
+        accounts: PathBuf,
+    },
+    /// The mail domains' DNS records, compared with what is published.
+    MailDns,
+    /// Dump every database now and copy the dumps to this machine. Asks for your password and a code.
+    BackupPull {
+        #[arg(long, default_value = "proxmox/infrastructure.tfvars")]
+        tfvars: PathBuf,
+        /// Folder for the backups [default: ~/backups/infrastructure].
+        #[arg(long)]
+        into: Option<PathBuf>,
+    },
     /// Update running NixOS guests one at a time; a guest that comes out unhealthy goes back.
     Update {
         /// Guests to update, in this order.
@@ -560,7 +574,9 @@ fn main() -> anyhow::Result<()> {
             infra::lease::run(provision_args("expire", target, SshAccess::default(), 3600))
         }
         Commands::UpdateRisk => infra::updaterisk::run(),
-        Commands::MailSetup => infra::mailsetup::run(),
+        Commands::MailSetup { accounts } => infra::mailsetup::run(&accounts),
+        Commands::MailDns => infra::mailsetup::dns(),
+        Commands::BackupPull { tfvars, into } => infra::backup::run(&tfvars, into),
         Commands::Update { roles, lab, admin, tfvars, ssh_config, sudo_password_file, reboot, rollback_after } => {
             update(&roles, lab, !lab && infra::admin::wanted(admin), tfvars, ssh_config, sudo_password_file, reboot, rollback_after)
         }

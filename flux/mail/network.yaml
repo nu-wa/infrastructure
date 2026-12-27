@@ -4,7 +4,7 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: no-outgoing-mail
-  namespace: mail-test
+  namespace: mail
 spec:
   podSelector: {}
   policyTypes: [Egress]
@@ -19,10 +19,10 @@ spec:
     # Within the namespace, including webmail to Stalwart through its address.
     - to:
         - podSelector: {}
-    # Both download their web files and rules over HTTPS. 636 is Authentik's directory.
+    # The database, and the web files and spam rules both download over HTTPS.
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
       ports:
         - {protocol: TCP, port: 443}
-        - {protocol: TCP, port: 636}
+        - {protocol: TCP, port: 5432}

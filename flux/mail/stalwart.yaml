@@ -1,32 +1,22 @@
+# Where everything is kept: the PostgreSQL server, whose nightly dumps are the backup. The rest of
+# the settings are in that database (`infra mail-setup`), so the pod itself holds nothing.
 apiVersion: v1
-kind: PersistentVolumeClaim
+kind: ConfigMap
 metadata:
-  name: stalwart-etc
-  namespace: mail-test
-spec:
-  accessModes: [ReadWriteOnce]
-  storageClassName: longhorn
-  resources:
-    requests:
-      storage: 1Gi
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: stalwart-data
-  namespace: mail-test
-spec:
-  accessModes: [ReadWriteOnce]
-  storageClassName: longhorn
-  resources:
-    requests:
-      storage: 32Gi
+  name: stalwart
+  namespace: mail
+data:
+  config.json: |
+    {"@type": "PostgreSql", "host": "database.vm.internal.yannis.codes", "port": 5432,
+     "database": "stalwart", "authUsername": "stalwart",
+     "authSecret": {"@type": "EnvironmentVariable", "variableName": "DB_PASSWORD"},
+     "useTls": false}
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: stalwart
-  namespace: mail-test
+  namespace: mail
 spec:
   replicas: 1
   strategy:
@@ -55,9 +45,11 @@ spec:
         - name: stalwart
           image: stalwartlabs/stalwart:v1.3.2
           env:
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: stalwart, key: db_password}}
             - name: STALWART_PUBLIC_URL
               value: https://mail-test.kys.dog
-            # The administrator that works whatever the directory says.
+            # The administrator `infra mail-setup` uses.
             - name: ADMIN_PASSWORD
               valueFrom: {secretKeyRef: {name: stalwart, key: recovery_password}}
             - name: STALWART_RECOVERY_ADMIN
@@ -65,6 +57,7 @@ spec:
           ports:
             - {name: http, containerPort: 8080}
             - {name: https, containerPort: 443}
+            - {name: smtp, containerPort: 25}
             - {name: smtps, containerPort: 465}
             - {name: submission, containerPort: 587}
             - {name: imaps, containerPort: 993}
@@ -74,29 +67,29 @@ spec:
             limits: {memory: 2Gi}
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             # The program file carries this capability and does not start without it.
             capabilities:
               drop: [ALL]
               add: [NET_BIND_SERVICE]
           volumeMounts:
-            - {name: etc, mountPath: /etc/stalwart}
-            - {name: data, mountPath: /var/lib/stalwart}
+            - {name: config, mountPath: /etc/stalwart, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
             - {name: certificate, mountPath: /certificate, readOnly: true}
       volumes:
-        - name: etc
-          persistentVolumeClaim: {claimName: stalwart-etc}
-        - name: data
-          persistentVolumeClaim: {claimName: stalwart-data}
-        # Copied into every namespace by reflector.
+        - name: config
+          configMap: {name: stalwart}
+        - name: tmp
+          emptyDir: {}
         - name: certificate
-          secret: {secretName: kys-dog}
+          secret: {secretName: mail-certs}
 ---
 # Its own address, so mail programs and the web page share one name. Only NetBird reaches it.
 apiVersion: v1
 kind: Service
 metadata:
   name: stalwart
-  namespace: mail-test
+  namespace: mail
 spec:
   type: LoadBalancer
   loadBalancerIP: 10.54.25.31
@@ -109,3 +102,15 @@ spec:
     - {name: submission, port: 587, targetPort: submission}
     - {name: imaps, port: 993, targetPort: imaps}
     - {name: sieve, port: 4190, targetPort: sieve}
+---
+# For the certificate reload, inside the namespace.
+apiVersion: v1
+kind: Service
+metadata:
+  name: stalwart-http
+  namespace: mail
+spec:
+  selector:
+    app: stalwart
+  ports:
+    - {name: http, port: 8080, targetPort: http}

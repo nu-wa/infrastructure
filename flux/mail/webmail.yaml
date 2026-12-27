@@ -2,7 +2,7 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: webmail-data
-  namespace: mail-test
+  namespace: mail
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: longhorn
@@ -14,7 +14,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: webmail
-  namespace: mail-test
+  namespace: mail
 spec:
   replicas: 1
   strategy:
@@ -43,7 +43,7 @@ spec:
             - name: JMAP_SERVER_URL
               value: https://mail-test.kys.dog
             - name: APP_NAME
-              value: Mail test
+              value: Mail
             - name: SESSION_SECRET
               valueFrom:
                 secretKeyRef: {name: webmail, key: session_secret}
@@ -68,7 +68,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: webmail
-  namespace: mail-test
+  namespace: mail
 spec:
   selector:
     app: webmail
@@ -80,7 +80,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: webmail
-  namespace: mail-test
+  namespace: mail
 spec:
   ingressClassName: ksbh
   tls:

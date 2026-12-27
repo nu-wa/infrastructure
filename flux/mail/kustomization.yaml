@@ -1,8 +1,10 @@
-# Stalwart and Bulwark, to try before they replace Mailu. Internal only: see README.md.
+# Stalwart and Bulwark, the mail server that replaces Mailu. Not receiving mail yet: see README.md.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
   - stalwart.yaml
   - webmail.yaml
+  - clamav.yaml
   - network.yaml
+  - reload-certificate.yaml

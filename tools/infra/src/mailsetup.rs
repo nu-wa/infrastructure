@@ -1,24 +1,32 @@
-//! `infra mail-setup`: the Stalwart mail test's settings, in place of its setup wizard. Safe to run
+//! `infra mail-setup`: the Stalwart server's domains, DKIM keys, settings and accounts. Safe to run
 //! again. Stalwart is changed with its own `stalwart-cli`, run in a container, through a
-//! port-forward. Needs kubectl signed in to the cluster, and docker. Passwords come from the
-//! cluster's secret and reach the container through its environment and stdin only.
+//! port-forward. Needs kubectl signed in to the cluster, docker and openssl. `infra mail-dns` shows
+//! the DNS records the domains need and how the published ones differ.
 use anyhow::{bail, Context, Result};
-use serde_json::{json, Value};
-use std::io::Write;
+use serde_json::{json, Map, Value};
+use std::collections::BTreeMap;
+use std::io::{Read, Write};
+use std::os::unix::fs::OpenOptionsExt;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::thread::sleep;
 use std::time::Duration;
 
 const CLI: &str = "stalwartlabs/cli@sha256:93ff3e9728aceea26862931ff073457a2252594633ae7a57d5583baab20e2a98";
-const HOST: &str = "mail-test.kys.dog";
-const DOMAIN: &str = "yannis.codes";
-const BASE_DN: &str = "dc=mail,dc=yannis,dc=codes";
-const DIRECTORY: &str = "ldaps://authentik.yannis.codes:636";
+/// What the server calls itself.
+const HOST: &str = "mail.yannis.codes";
+/// The domains it takes mail for; the first is the default.
+const DOMAINS: [&str; 4] = ["yannis.codes", "kys.dog", "ksbh.rs", "pitieunjob.fr"];
+/// Where mail goes, and the address it goes out from. kys.dog names itself.
+const MX: &str = "yannis.codes";
+const SELECTOR: &str = "nether";
+/// The one DMARC report address that exists.
+const REPORTS: (&str, &str) = ("yannis.codes", "admin@yannis.codes");
 const PORT: u16 = 18080;
 
 fn kubectl(args: &[&str]) -> Command {
     let mut command = Command::new("kubectl");
-    command.args(["-n", "mail-test"]).args(args);
+    command.args(["-n", "mail"]).args(args);
     command
 }
 
@@ -131,88 +139,300 @@ fn id_of(lines: &str, wanted: Option<(&str, &str)>) -> Option<String> {
         .and_then(|object| object["id"].as_str().map(str::to_string))
 }
 
-/// Authentik's directory. Only active members of mail-users have mail, at the addresses in their
-/// `mailbox` and `mailAlias` attributes. Not their Authentik email: that one stays where password
-/// resets reach them, and they can change it themselves.
-fn directory(password: &str) -> Value {
-    let member = format!("(objectClass=user)(ak-active=TRUE)(memberOf=cn=mail-users,ou=groups,{BASE_DN})");
-    json!({
-        "@type": "Ldap", "description": "authentik",
-        "url": DIRECTORY, "useTls": false, "baseDn": BASE_DN,
-        "bindDn": format!("cn=mail-reader,ou=users,{BASE_DN}"),
-        "bindSecret": {"@type": "Value", "secret": password},
-        "bindAuthentication": true,
-        "filterLogin": format!("(&{member}(mailbox=?))"),
-        "filterRecipient": format!("(&{member}(|(mailbox=?)(mailAlias=?)))"),
-        "attrEmail": {"mailbox": true}, "attrEmailAlias": {"mailAlias": true},
-        "attrDescription": {"displayName": true},
-        "attrMemberOf": {}, "attrSecretChanged": {}, "groupClass": "group",
-    })
+/// `{"accounts": ["a@example.com"], "aliases": {"b@example.com": "a@example.com"}}`
+#[derive(Debug, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Accounts {
+    accounts: Vec<String>,
+    #[serde(default)]
+    aliases: BTreeMap<String, String>,
 }
 
-pub fn run() -> Result<()> {
-    let stalwart = Stalwart { password: secret("recovery_password")? };
-    let ldap_password = secret("ldap_password")?;
-    let mut forward = connect()?;
-
-    // There only until the first setup is done.
-    let fresh = stalwart.command(&["get", "Bootstrap", "singleton"]).stdout(Stdio::null()).stderr(Stdio::null()).status()?;
-    if fresh.success() {
-        println!("first run: name and domain");
-        // What it prints holds a generated administrator password that nothing needs.
-        stalwart.run(
-            &[
-                "update", "Bootstrap", "singleton",
-                "--field", &format!("defaultHostname={HOST}"),
-                "--field", &format!("defaultDomain={DOMAIN}"),
-                "--field", "requestTlsCertificate=false",
-            ],
-            None,
-        )?;
-        forward = restart(forward)?;
+fn split(address: &str) -> Result<(&str, &str)> {
+    let (name, domain) = address.split_once('@').with_context(|| format!("{address} is not an address"))?;
+    if name.is_empty() || !DOMAINS.contains(&domain) {
+        bail!("{address} is not at one of {}", DOMAINS.join(", "));
     }
+    Ok((name, domain))
+}
 
-    println!("directory");
-    let mut settings = directory(&ldap_password);
-    let authentik = Some(("description", "authentik"));
-    match stalwart.find("Directory", authentik)? {
-        Some(id) => {
-            settings.as_object_mut().context("directory settings")?.remove("@type");
-            stalwart.run(&["update", "Directory", &id, "--stdin"], Some(&settings))?;
+fn read_accounts(path: &Path) -> Result<Accounts> {
+    let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    let wanted: Accounts = serde_json::from_str(&text).with_context(|| format!("reading {}", path.display()))?;
+    for account in &wanted.accounts {
+        split(account)?;
+    }
+    for (alias, target) in &wanted.aliases {
+        split(alias)?;
+        if !wanted.accounts.contains(target) {
+            bail!("alias {alias} points to {target}, which is not an account");
         }
+    }
+    Ok(wanted)
+}
+
+/// The aliases of one account, as Stalwart takes them.
+fn aliases(wanted: &Accounts, account: &str, domains: &BTreeMap<&str, String>) -> Result<Value> {
+    let mut list = Map::new();
+    for (alias, target) in &wanted.aliases {
+        if target == account {
+            let (name, domain) = split(alias)?;
+            list.insert(list.len().to_string(), json!({"name": name, "domainId": domains[domain]}));
+        }
+    }
+    Ok(Value::Object(list))
+}
+
+fn password() -> Result<String> {
+    // 64 characters, so every byte maps evenly.
+    const LETTERS: &[u8] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_";
+    let mut bytes = [0u8; 24];
+    std::fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
+    Ok(bytes.iter().map(|byte| LETTERS[usize::from(*byte) % LETTERS.len()] as char).collect())
+}
+
+fn passwords_file() -> Result<PathBuf> {
+    let home = std::env::var("HOME").context("HOME is not set")?;
+    let directory = Path::new(&home).join(".config/infrastructure");
+    std::fs::create_dir_all(&directory)?;
+    Ok(directory.join("mail-passwords.txt"))
+}
+
+/// The passwords file: an address and its password on each line. A password left out is made up.
+fn read_passwords(text: &str) -> Vec<(String, String)> {
+    text.lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.starts_with('#'))
+        .map(|line| {
+            let (address, password) = line.split_once(char::is_whitespace).unwrap_or((line, ""));
+            (address.to_string(), password.trim().to_string())
+        })
+        .collect()
+}
+
+/// The account's password from the list, adding a made-up one if there is none.
+fn password_for(list: &mut Vec<(String, String)>, account: &str) -> Result<String> {
+    let index = match list.iter().position(|(address, _)| address == account) {
+        Some(index) => index,
         None => {
-            stalwart.run(&["create", "Directory", "--stdin"], Some(&settings))?;
+            list.push((account.to_string(), String::new()));
+            list.len() - 1
+        }
+    };
+    if list[index].1.is_empty() {
+        list[index].1 = password()?;
+    }
+    Ok(list[index].1.clone())
+}
+
+fn write_passwords(file: &Path, list: &[(String, String)]) -> Result<()> {
+    let mut out = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(file)?;
+    for (address, password) in list {
+        writeln!(out, "{address} {password}")?;
+    }
+    Ok(())
+}
+
+impl Stalwart {
+    /// The objects of this kind, with these fields.
+    fn list(&self, object: &str, fields: &str) -> Result<Vec<Value>> {
+        let lines = self.run(&["query", object, "--json", "--fields", fields], None)?;
+        Ok(lines.lines().filter_map(|line| serde_json::from_str(line).ok()).collect())
+    }
+
+    fn create(&self, object: &str, value: &Value) -> Result<()> {
+        self.run(&["create", object, "--stdin"], Some(value)).map(drop)
+    }
+
+    fn domains(&self) -> Result<BTreeMap<&'static str, String>> {
+        let mut found = BTreeMap::new();
+        for name in DOMAINS {
+            if self.find("Domain", Some(("name", name)))?.is_none() {
+                println!("domain {name}");
+                // Manual keys: Stalwart would otherwise replace them every 90 days, and DNS here is
+                // edited by hand.
+                self.create(
+                    "Domain",
+                    &json!({"name": name, "certificateManagement": {"@type": "Manual"},
+                            "dnsManagement": {"@type": "Manual"}, "dkimManagement": {"@type": "Manual"}}),
+                )?;
+            }
+            let id = self.find("Domain", Some(("name", name)))?.with_context(|| format!("{name} was not created"))?;
+            found.insert(name, id);
+        }
+        Ok(found)
+    }
+
+    /// Our DKIM public key of each domain that has one.
+    fn keys(&self, domains: &BTreeMap<&'static str, String>) -> Result<BTreeMap<&'static str, String>> {
+        let keys = self.list("DkimSignature", "id,domainId,selector,publicKey")?;
+        Ok(domains
+            .iter()
+            .filter_map(|(name, id)| {
+                let key = keys.iter().find(|key| key["domainId"] == id.as_str() && key["selector"] == SELECTOR)?;
+                Some((*name, key["publicKey"].as_str()?.to_string()))
+            })
+            .collect())
+    }
+}
+
+pub fn run(accounts: &Path) -> Result<()> {
+    let wanted = read_accounts(accounts)?;
+    let stalwart = Stalwart { password: secret("recovery_password")? };
+    let forward = connect()?;
+
+    let domains = stalwart.domains()?;
+    let keys = stalwart.keys(&domains)?;
+    for (name, id) in &domains {
+        if !keys.contains_key(name) {
+            println!("DKIM key for {name}");
+            let mut openssl = Command::new("openssl");
+            openssl.args(["genpkey", "-quiet", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048"]);
+            let key = output(openssl, "openssl genpkey")?;
+            stalwart.create(
+                "DkimSignature",
+                &json!({"@type": "Dkim1RsaSha256", "domainId": id, "selector": SELECTOR,
+                        "privateKey": {"@type": "Text", "secret": key}}),
+            )?;
         }
     }
-    let id = stalwart.find("Directory", authentik)?.context("the directory was not created")?;
-    stalwart.set("Authentication", "singleton", &format!("directoryId={id}"))?;
 
-    println!("certificate");
+    println!("certificate, name, listeners");
     if stalwart.find("Certificate", None)?.is_none() {
-        let files = json!({
-            "certificate": {"@type": "File", "filePath": "/certificate/tls.crt"},
-            "privateKey": {"@type": "File", "filePath": "/certificate/tls.key"},
-        });
-        stalwart.run(&["create", "Certificate", "--stdin"], Some(&files))?;
+        stalwart.create(
+            "Certificate",
+            &json!({"certificate": {"@type": "File", "filePath": "/certificate/tls.crt"},
+                    "privateKey": {"@type": "File", "filePath": "/certificate/tls.key"}}),
+        )?;
     }
     let certificate = stalwart.find("Certificate", None)?.context("the certificate was not added")?;
-    stalwart.set("SystemSettings", "singleton", &format!("defaultCertificateId={certificate}"))?;
-
-    println!("webmail, port 587, removal");
+    stalwart.run(
+        &[
+            "update", "SystemSettings", "singleton",
+            "--field", &format!("defaultHostname={HOST}"),
+            "--field", &format!("defaultDomainId={}", domains[DOMAINS[0]]),
+            "--field", &format!("defaultCertificateId={certificate}"),
+        ],
+        None,
+    )?;
     // The webmail is on another name than the server.
     stalwart.set("Http", "singleton", "usePermissiveCors=true")?;
     if stalwart.find("NetworkListener", Some(("name", "submission")))?.is_none() {
-        let listener = json!({"name": "submission", "protocol": "smtp", "bind": {"[::]:587": true}, "implicitTls": false});
-        stalwart.run(&["create", "NetworkListener", "--stdin"], Some(&listener))?;
+        stalwart.create(
+            "NetworkListener",
+            &json!({"name": "submission", "protocol": "smtp", "bind": {"[::]:587": true}, "implicitTls": false}),
+        )?;
     }
-    // Stalwart's own app passwords would keep working after someone leaves mail-users.
-    let role = stalwart.find("Role", Some(("description", "User")))?.context("no User role")?;
-    stalwart.set("Role", &role, r#"disabledPermissions={"sysAppPasswordCreate":true,"sysApiKeyCreate":true}"#)?;
-    // Someone removed stops receiving within a minute, not ten.
-    stalwart.set("Cache", "singleton", "directoryRecipientsTtl=60000")?;
+
+    if stalwart.find("MtaMilter", Some(("host", "clamav")))?.is_none() {
+        println!("virus scanner");
+        stalwart.create(
+            "MtaMilter",
+            &json!({"host": "clamav", "port": 7357, "stages": {"data": true}, "enable": {"else": "true"},
+                    "tempFailOnError": true}),
+        )?;
+    }
+
+    let existing = stalwart.list("Account", "id,emailAddress")?;
+    let file = passwords_file()?;
+    let mut passwords = match std::fs::read_to_string(&file) {
+        Ok(text) => read_passwords(&text),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(error) => return Err(error).with_context(|| format!("reading {}", file.display())),
+    };
+    for account in &wanted.accounts {
+        let (name, domain) = split(account)?;
+        let list = aliases(&wanted, account, &domains)?;
+        match existing.iter().find(|found| found["emailAddress"] == account.as_str()) {
+            Some(found) => {
+                let id = found["id"].as_str().context("an account without an id")?;
+                stalwart.run(&["update", "Account", id, "--stdin"], Some(&json!({"aliases": list})))?;
+            }
+            None => {
+                println!("account {account}");
+                let password = password_for(&mut passwords, account)?;
+                // Written first: a password that is set but nowhere to be read helps nobody.
+                write_passwords(&file, &passwords)?;
+                stalwart.create(
+                    "Account",
+                    &json!({"@type": "User", "name": name, "domainId": domains[domain],
+                            "credentials": {"0": {"@type": "Password", "secret": password}},
+                            "aliases": list}),
+                )?;
+            }
+        }
+    }
 
     drop(restart(forward)?);
-    println!("done: https://{HOST}");
+    println!("done. Passwords of new accounts: {}", file.display());
+    println!("next: infra mail-dns");
+    Ok(())
+}
+
+struct Record {
+    name: String,
+    kind: &'static str,
+    value: String,
+    /// How to recognise a published record of the same purpose.
+    prefix: &'static str,
+}
+
+fn records(domain: &str, key: &str) -> Vec<Record> {
+    let reports = if domain == REPORTS.0 { format!("; rua=mailto:{}", REPORTS.1) } else { String::new() };
+    let record = |name: String, kind, value: String, prefix| Record { name, kind, value, prefix };
+    vec![
+        record(domain.into(), "MX", format!("10 {}.", if domain == "kys.dog" { domain } else { MX }), ""),
+        record(domain.into(), "TXT", "v=spf1 mx -all".into(), "v=spf1"),
+        record(format!("{SELECTOR}._domainkey.{domain}"), "TXT", format!("v=DKIM1; k=rsa; p={key}"), "v=DKIM1"),
+        record(format!("_dmarc.{domain}"), "TXT", format!("v=DMARC1; p=reject; adkim=s; aspf=s{reports}"), "v=DMARC1"),
+    ]
+}
+
+/// `dig +short` output as values: a long TXT record comes as several quoted pieces.
+fn published(lines: &str) -> Vec<String> {
+    lines
+        .lines()
+        .map(|line| match line.strip_prefix('"') {
+            Some(rest) => rest.trim_end_matches('"').replace("\" \"", "").replace("\\;", ";"),
+            None => line.to_string(),
+        })
+        .collect()
+}
+
+fn verdict(record: &Record, found: &[String]) -> String {
+    let same: Vec<&String> = found.iter().filter(|value| value.starts_with(record.prefix)).collect();
+    match same.as_slice() {
+        [] => "missing".into(),
+        [one] if **one == record.value => "ok".into(),
+        [one] => format!("differs, now: {one}"),
+        many => format!("{} records, only this one may stay", many.len()),
+    }
+}
+
+fn dig(kind: &str, name: &str) -> Result<Vec<String>> {
+    // A public resolver: the network's own answers differently for some of these names.
+    let mut command = Command::new("dig");
+    command.args(["+short", "+time=5", "@1.1.1.1", kind, name]);
+    Ok(published(&output(command, "dig")?))
+}
+
+pub fn dns() -> Result<()> {
+    let stalwart = Stalwart { password: secret("recovery_password")? };
+    let _forward = connect()?;
+    let domains = stalwart.domains()?;
+    let keys = stalwart.keys(&domains)?;
+    for domain in DOMAINS {
+        let key = keys.get(domain).with_context(|| format!("{domain} has no key yet: run infra mail-setup"))?;
+        println!("\n== {domain}");
+        for record in records(domain, key) {
+            let verdict = verdict(&record, &dig(record.kind, &record.name)?);
+            println!("{} {}  {}\n    {verdict}", record.kind, record.name, record.value);
+        }
+        let apex = dig("TXT", domain)?;
+        if apex.iter().any(|value| value.starts_with("v=DMARC1")) {
+            println!("remove the DMARC record on {domain} itself: it belongs on _dmarc.{domain} only");
+        }
+    }
     Ok(())
 }
 
@@ -230,12 +450,30 @@ mod tests {
     }
 
     #[test]
-    fn only_active_members_match() {
-        let settings = directory("x");
-        for filter in ["filterLogin", "filterRecipient"] {
-            let filter = settings[filter].as_str().unwrap();
-            assert!(filter.contains("(ak-active=TRUE)(memberOf=cn=mail-users,ou=groups,dc=mail,"));
-            assert!(!filter.contains("(mail="), "the Authentik email is not a mail address");
-        }
+    fn aliases_must_point_to_an_account() {
+        let mut file = tempfile::NamedTempFile::new().unwrap();
+        write!(file, r#"{{"accounts":["a@kys.dog"],"aliases":{{"b@kys.dog":"c@kys.dog"}}}}"#).unwrap();
+        assert!(read_accounts(file.path()).is_err());
+        assert!(split("a@example.com").is_err());
+    }
+
+    #[test]
+    fn compares_published_records() {
+        let records = records("kys.dog", "KEY");
+        let dmarc = &records[3];
+        assert_eq!(dmarc.name, "_dmarc.kys.dog");
+        assert_eq!(verdict(dmarc, &[]), "missing");
+        assert_eq!(verdict(dmarc, &published("\"v=DMARC1; p=reject; adkim=s; aspf=s\"\n")), "ok");
+        assert!(verdict(dmarc, &published("\"v=DMARC1; p=none\"\n\"v=DMARC1; p=reject\"")).starts_with('2'));
+        assert_eq!(published("\"v=DKIM1; p=AB\" \"CD\""), ["v=DKIM1; p=ABCD"]);
+    }
+
+    #[test]
+    fn keeps_given_passwords_and_fills_the_rest() {
+        let mut list = read_passwords("# mine\na@kys.dog  two words \nb@kys.dog\n");
+        assert_eq!(password_for(&mut list, "a@kys.dog").unwrap(), "two words");
+        assert_eq!(password_for(&mut list, "b@kys.dog").unwrap().len(), 24);
+        assert_eq!(password_for(&mut list, "c@kys.dog").unwrap().len(), 24);
+        assert_eq!(list.len(), 3);
     }
 }
