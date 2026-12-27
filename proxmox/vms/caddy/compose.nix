@@ -237,15 +237,20 @@ let
       }
     }
   '';
+  buildArgs = {
+    CADDY_VERSION = c.version;
+    OVH_PLUGIN_REF = c.ovh_plugin_ref;
+    LAYER4_PLUGIN_REF = c.layer4_plugin_ref;
+  };
+  # Compose only builds an image it does not have, so the name changes with what goes into it.
+  imageTag = "${c.version}-${builtins.substring 0 12 (builtins.hashString "sha256"
+    (builtins.toJSON buildArgs + builtins.readFile ./Dockerfile))}";
   compose = {
     services.caddy = {
+      image = "localhost/infra-caddy:${imageTag}";
       build = {
         context = ".";
-        args = {
-          CADDY_VERSION = c.version;
-          OVH_PLUGIN_REF = c.ovh_plugin_ref;
-          LAYER4_PLUGIN_REF = c.layer4_plugin_ref;
-        };
+        args = buildArgs;
       };
       restart = "unless-stopped";
       ports = [
