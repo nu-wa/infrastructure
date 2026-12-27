@@ -58,7 +58,7 @@ spec:
       forceDeployDatasource: true
       image:
         repository: grafana/grafana
-        tag: "12.2.1"
+        tag: "13.4.1"
       grafana.ini:
         server:
           domain: vm-gr.kys.dog
