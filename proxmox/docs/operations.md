@@ -47,7 +47,8 @@ and anything while NetBird, Authentik or Caddy is down.
 request per new version, then `infra update-risk` comments with a risk level and what merging
 does. It needs the repository secrets `RENOVATE_TOKEN` and `GH_COM_TOKEN`. Merging a change under
 `flux/` deploys it; a version in `infrastructure.tfvars.example` still has to be copied into
-`infrastructure.tfvars`.
+`infrastructure.tfvars`. Flux's own manifests (`flux/flux-system/`) are the exception: Flux does not
+apply them, so after a change run `kubectl apply --server-side --force-conflicts -k flux/flux-system`.
 
 The VMs' packages come from `proxmox/flake.lock`, which gets a pull request once a day (4:00 UTC).
 `infra update-risk` reads the nixpkgs commits in it and, for security fixes in what the VMs run (and new
