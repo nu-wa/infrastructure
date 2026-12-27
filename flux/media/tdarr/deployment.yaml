@@ -1,0 +1,112 @@
+# Converts what lands in the library to what the TVs should get (see the plugin next to this file).
+# There is no graphics card: it encodes on the processor, so it may take hours for a 4K film.
+# The media-setup job makes its libraries. The original file is replaced, no copy is kept.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tdarr
+  namespace: media
+  labels:
+    app.kubernetes.io/name: tdarr
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: tdarr
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tdarr
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: usage
+                    operator: In
+                    values:
+                      - worker
+        # Away from the player where possible.
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                topologyKey: kubernetes.io/hostname
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: jellyfin
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: tdarr
+          image: ghcr.io/haveagitgat/tdarr:3.14.00@sha256:ed671e45a30d3d28ea0d29358953db17a61c7174990202015ee84f68dcbcdc34
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8265
+            - name: api
+              containerPort: 8266
+          env:
+            - name: PUID
+              value: "1001"
+            - name: PGID
+              value: "1001"
+            - name: UMASK
+              value: "002"
+            - name: TZ
+              value: Europe/Berlin
+            # ksbh has already asked for an Authentik login; only it and media-setup get in.
+            - name: auth
+              value: "false"
+            - name: internalNode
+              value: "true"
+            - name: nodeName
+              value: media
+            - name: serverIP
+              value: 0.0.0.0
+            # One file at a time.
+            - name: transcodecpuWorkers
+              value: "1"
+            - name: transcodegpuWorkers
+              value: "0"
+            - name: healthcheckcpuWorkers
+              value: "0"
+          resources:
+            # A small request and a high limit: it takes what is idle and gives way to the rest.
+            requests:
+              cpu: 10m
+              memory: 1Gi
+            limits:
+              cpu: "8"
+              memory: 8Gi
+          readinessProbe:
+            httpGet:
+              path: /api/v2/status
+              port: api
+          volumeMounts:
+            - name: config
+              mountPath: /app/server
+              subPath: server
+            - name: config
+              mountPath: /app/configs
+              subPath: configs
+            - name: plugin
+              mountPath: /app/server/Tdarr/Plugins/Local/Tdarr_Plugin_home_hevc_surround.js
+              subPath: Tdarr_Plugin_home_hevc_surround.js
+              readOnly: true
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: tdarr-config
+        - name: plugin
+          configMap:
+            name: tdarr-plugin
+        - name: data
+          persistentVolumeClaim:
+            claimName: media-nfs
