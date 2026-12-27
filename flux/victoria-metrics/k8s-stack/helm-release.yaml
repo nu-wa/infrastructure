@@ -30,11 +30,16 @@ spec:
         tag: "v0.66.1"
       crds:
         enabled: true
+        # The chart would use rancher/kubectl with the cluster's version as the tag, and not every
+        # patch release has one: a missing image leaves the upgrade hanging.
         cleanup:
           enabled: true
+          image: {tag: "v1.36.2"}
         upgrade:
           enabled: true
           forceConflicts: true
+          kubectl:
+            image: {tag: "v1.36.2"}
       operator:
         disable_prometheus_converter: true
         service:

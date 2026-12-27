@@ -1,6 +1,10 @@
 # CrowdSec itself, apart from the VM it runs on, so it can be booted on its own in a test.
-{ ... }:
+{ config, ... }:
 {
+  # A reload runs alongside the setup that installs new collections, and finishes first: the engine
+  # would run on without them. A restart waits for the setup.
+  systemd.services.crowdsec.restartTriggers = [ (builtins.toJSON config.services.crowdsec.hub) ];
+
   services.crowdsec = {
     enable = true;
     hub.collections = [ "crowdsecurity/linux" ];
