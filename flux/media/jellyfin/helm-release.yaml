@@ -11,7 +11,7 @@ spec:
   sourceRef:
     kind: HelmRepository
     name: jellyfin
-  version: "3.2.0"
+  version: "3.7.0"
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/refs/heads/main/helmrelease-helm-v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
