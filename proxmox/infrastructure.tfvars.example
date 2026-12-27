@@ -363,7 +363,7 @@ access = {
     crowdsec    = "/var/lib/private/bootstrap-password.hash"
   }
   ldap = {
-    enabled_vms = ["router", "workstation", "caddy", "authentik", "netbird", "garage", "forgejo", "runner", "harbor", "nfs", "crowdsec"]
+    enabled_vms = ["router", "workstation", "caddy", "authentik", "netbird", "garage", "forgejo", "runner", "harbor", "nfs", "crowdsec", "database"]
     port        = 636
     base_dn     = "dc=internal,dc=example,dc=com"
     bind_dn     = "cn=sssd-reader,ou=users,dc=internal,dc=example,dc=com"
@@ -382,6 +382,7 @@ access = {
       harbor      = ["administrators", "tech"]
       nfs         = ["administrators", "tech"]
       crowdsec    = ["administrators", "tech"]
+      database    = ["administrators", "tech"]
     }
     sudo_groups = {
       router      = ["administrators"]
@@ -395,6 +396,7 @@ access = {
       harbor      = ["administrators"]
       nfs         = ["administrators"]
       crowdsec    = ["administrators"]
+      database    = ["administrators"]
     }
     provider_name = "Linux LDAP"
     outpost_name  = "Linux LDAP outpost"
@@ -410,6 +412,7 @@ access = {
       harbor      = "/var/lib/private/sssd.env"
       nfs         = "/var/lib/private/sssd.env"
       crowdsec    = "/var/lib/private/sssd.env"
+      database    = "/var/lib/private/sssd.env"
     }
     ca_certificate_file     = null
     offline_expiration_days = 0

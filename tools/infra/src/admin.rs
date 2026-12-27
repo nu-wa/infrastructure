@@ -88,14 +88,15 @@ impl RootShell {
     }
 }
 
-fn ask(label: &str) -> Result<String> {
+/// Read a secret from the terminal without showing it.
+pub fn ask(label: &str) -> Result<String> {
     let output = Command::new("bash")
         .args(["-c", "IFS= read -rsp \"$1\" p < /dev/tty 2> /dev/tty && echo > /dev/tty && printf '%s' \"$p\"", "ask"])
         .arg(label)
         .output()
         .context("ask for the password")?;
     if !output.status.success() {
-        bail!("admin mode needs a terminal to ask for your password");
+        bail!("no terminal to ask for the password");
     }
     Ok(String::from_utf8(output.stdout)?)
 }

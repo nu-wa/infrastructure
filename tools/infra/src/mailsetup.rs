@@ -30,7 +30,7 @@ fn kubectl(args: &[&str]) -> Command {
     command
 }
 
-fn output(mut command: Command, what: &str) -> Result<String> {
+pub(crate) fn output(mut command: Command, what: &str) -> Result<String> {
     let output = command.stderr(Stdio::inherit()).output().with_context(|| what.to_string())?;
     if !output.status.success() {
         bail!("{what} failed ({})", output.status);
@@ -38,7 +38,7 @@ fn output(mut command: Command, what: &str) -> Result<String> {
     Ok(String::from_utf8(output.stdout)?)
 }
 
-fn secret(key: &str) -> Result<String> {
+pub(crate) fn secret(key: &str) -> Result<String> {
     let template = format!("go-template={{{{.data.{key} | base64decode}}}}");
     let value = output(kubectl(&["get", "secret", "stalwart", "-o", &template]), "reading the stalwart secret")?;
     if value.is_empty() {
@@ -142,8 +142,8 @@ fn id_of(lines: &str, wanted: Option<(&str, &str)>) -> Option<String> {
 /// `{"accounts": ["a@example.com"], "aliases": {"b@example.com": "a@example.com"}}`
 #[derive(Debug, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Accounts {
-    accounts: Vec<String>,
+pub(crate) struct Accounts {
+    pub(crate) accounts: Vec<String>,
     #[serde(default)]
     aliases: BTreeMap<String, String>,
 }
@@ -156,7 +156,7 @@ fn split(address: &str) -> Result<(&str, &str)> {
     Ok((name, domain))
 }
 
-fn read_accounts(path: &Path) -> Result<Accounts> {
+pub(crate) fn read_accounts(path: &Path) -> Result<Accounts> {
     let text = std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
     let wanted: Accounts = serde_json::from_str(&text).with_context(|| format!("reading {}", path.display()))?;
     for account in &wanted.accounts {
@@ -317,6 +317,8 @@ pub fn run(accounts: &Path) -> Result<()> {
     )?;
     // The webmail is on another name than the server.
     stalwart.set("Http", "singleton", "usePermissiveCors=true")?;
+    // The web requests come through ksbh: count and block the visitor, not the proxy.
+    stalwart.set("Http", "singleton", "clientIpSource=xForwardedFor")?;
     if stalwart.find("NetworkListener", Some(("name", "submission")))?.is_none() {
         stalwart.create(
             "NetworkListener",

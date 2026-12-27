@@ -234,6 +234,15 @@ enum Commands {
         #[arg(long, default_value = "proxmox/mail-accounts.json")]
         accounts: PathBuf,
     },
+    /// Copy Mailu's mail into the same accounts on Stalwart. Safe to run again.
+    MailCopy {
+        /// The accounts file `mail-setup` uses.
+        #[arg(long, default_value = "proxmox/mail-accounts.json")]
+        accounts: PathBuf,
+        /// Only ask the cluster whether it would accept the job.
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// The mail domains' DNS records, compared with what is published.
     MailDns,
     /// Dump every database now and copy the dumps to this machine. Asks for your password and a code.
@@ -575,6 +584,7 @@ fn main() -> anyhow::Result<()> {
         }
         Commands::UpdateRisk => infra::updaterisk::run(),
         Commands::MailSetup { accounts } => infra::mailsetup::run(&accounts),
+        Commands::MailCopy { accounts, dry_run } => infra::mailcopy::run(&accounts, dry_run),
         Commands::MailDns => infra::mailsetup::dns(),
         Commands::BackupPull { tfvars, into } => infra::backup::run(&tfvars, into),
         Commands::Update { roles, lab, admin, tfvars, ssh_config, sudo_password_file, reboot, rollback_after } => {
@@ -663,8 +673,10 @@ fn update(
     let sudo_password = match password_file {
         _ if admin => String::new(),
         Some(file) => std::fs::read_to_string(&file)?,
-        None => std::env::var("INFRA_SUDO_PASSWORD")
-            .map_err(|_| anyhow::anyhow!("set INFRA_SUDO_PASSWORD or pass --sudo-password-file"))?,
+        None => match std::env::var("INFRA_SUDO_PASSWORD") {
+            Ok(password) if !password.is_empty() => password,
+            _ => infra::admin::ask("Recovery password of the VMs: ")?,
+        },
     };
     let tfvars = tfvars.unwrap_or_else(infra::labconfig::rendered_path);
     let (ssh_config, host_prefix) = if admin {

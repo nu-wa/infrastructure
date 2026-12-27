@@ -217,9 +217,7 @@ pub fn run(from: &Path) -> Result<()> {
     for role in ROLES {
         let file = format!("secrets/vms/{role}.sops.yaml");
         let mut entry = Entry { value: store.load(&file)?, notes: Vec::new() };
-        if role != "database" {
-            entry.set("sssd_env", format!("SSSD_LDAP_DEFAULT_AUTHTOK={}\n", identity.get("ldap_bind_password")?), "generated");
-        }
+        entry.set("sssd_env", format!("SSSD_LDAP_DEFAULT_AUTHTOK={}\n", identity.get("ldap_bind_password")?), "generated");
         if !matches!(role, "authentik" | "database" | "netbird") {
             entry.later("netbird_setup_key");
         }
