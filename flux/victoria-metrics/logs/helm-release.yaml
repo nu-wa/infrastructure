@@ -30,7 +30,7 @@ spec:
       enabled: true
       image:
         repository: victoriametrics/victoria-logs
-        tag: "v1.43.1"
+        tag: "v1.57.0"
       replicaCount: 1
       retentionPeriod: 30d
       retentionDiskSpaceUsage: "16GiB"
