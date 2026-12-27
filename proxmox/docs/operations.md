@@ -111,7 +111,7 @@ To change what NetBird users can reach, edit `netbird.resources`, then `prod net
 the pool. To add a replacement disk, on the host:
 
 ```sh
-zpool add main_pool /dev/disk/by-id/<new disk>
+zpool add -o ashift=12 main_pool /dev/disk/by-id/<new disk>
 ```
 
 Then add it to `pool=` in `host/disks`.
