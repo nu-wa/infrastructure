@@ -1,3 +1,6 @@
+# Replaced by flux/mail, and no longer applied. Its volumes are kept (reclaim policy Retain). To bring
+# it back: add it to flux/kustomization.yaml and secrets/mailu-secrets.yaml to the secrets list, and
+# let the released volumes be claimed again.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -6,3 +9,4 @@ resources:
   - helm-repository.yaml
   - proxy-config-map.yaml
   - network.yaml
+  - certificate.yaml

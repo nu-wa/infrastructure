@@ -28,23 +28,8 @@ every database and copies it to this machine; a nightly copy elsewhere needs
 3. `infra mail-dns` shows the records to publish and what differs from what is live. The reverse DNS
    of the mail address is set at Hetzner.
 
-## The switch from Mailu
+## Mailu
 
-Do this in one sitting, and only push the switch after the copy.
-
-1. Rehearse while Mailu still runs: `infra mail-copy`. It only reads from Mailu.
-2. Stop what comes in: `kubectl -n mailu scale deploy mailu-mailu-front --replicas=0`. Senders retry
-   for days. Check nothing waits to be delivered
-   (`kubectl -n mailu exec deploy/mailu-mailu-postfix -- postqueue -p`), then scale
-   `mailu-mailu-postfix` to 0 too.
-3. `infra mail-copy` again: it saves the mail volume here and copies what is new.
-4. `infra backup-pull`, for Mailu's and Stalwart's databases.
-5. Commit and push the switch (`flux/`). Stalwart takes Mailu's address, webmail its name.
-6. Send and receive with an outside address, then check what `infra mail-dns` says.
-
-To go back before the push: scale front and postfix to 1.
-
-Afterwards, once it has proven itself: remove `flux/mailu` (its volumes go with it, so take a last
-copy first), the `dkim._domainkey` records, and `mailu` from the database VM.
-
-Not carried over: passwords, webmail contacts and sender names.
+Stalwart replaced it. `flux/mailu` is kept but no longer applied, and its volumes remain in
+Longhorn. Still to remove once nothing needs them: those volumes, the `dkim._domainkey` DNS records,
+and the `mailu` and `roundcube` databases.
