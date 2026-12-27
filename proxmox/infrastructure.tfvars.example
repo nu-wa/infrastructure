@@ -278,7 +278,7 @@ authentik = {
 harbor = {
   hostname             = "harbor.internal.example.com"
   # renovate: datasource=github-releases depName=goharbor/harbor
-  version              = "2.13.3"
+  version              = "2.16.0"
   redis_image          = "docker.io/bitnamilegacy/redis:7.0"
   bind_address         = "10.54.10.12"
   http_port            = 80
