@@ -2466,7 +2466,7 @@ configuration:
         .arg(format!("@{}", proxmox_dir().join("vms/talos/control-plane-workloads.yaml").display()))
         .arg("--config-patch")
         .arg(format!("@{}", proxmox_dir().join("vms/talos/no-flannel.yaml").display()))
-        .args(["--kubernetes-version", "1.35.0", "--output-dir"])
+        .args(["--kubernetes-version", "1.36.8", "--output-dir"])
         .arg(dir)
         .arg("--force")
         .stderr(Stdio::inherit())

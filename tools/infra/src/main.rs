@@ -273,6 +273,25 @@ enum Commands {
         #[arg(long)]
         into: Option<PathBuf>,
     },
+    /// Upgrade Longhorn, then Kubernetes, one minor version at a time, with a backup before each
+    /// step. Uses your current kubectl context.
+    ClusterUpgrade {
+        /// Show the steps and change nothing.
+        #[arg(long)]
+        plan: bool,
+        /// Longhorn release to end on [default: the newest].
+        #[arg(long)]
+        longhorn: Option<String>,
+        /// Kubernetes release to end on [default: the newest of the next minor version].
+        #[arg(long)]
+        kubernetes: Option<String>,
+        /// [default: ~/talos-cluster/talosconfig]
+        #[arg(long)]
+        talosconfig: Option<PathBuf>,
+        /// Folder for the backups [default: ~/backups/infrastructure/cluster].
+        #[arg(long)]
+        into: Option<PathBuf>,
+    },
     /// Update running NixOS guests one at a time; a guest that comes out unhealthy goes back.
     Update {
         /// Guests to update, in this order.
@@ -606,6 +625,9 @@ fn main() -> anyhow::Result<()> {
         Commands::MailSetup { accounts } => infra::mailsetup::run(&accounts),
         Commands::MailCopy { accounts, dry_run } => infra::mailcopy::run(&accounts, dry_run),
         Commands::MailDns => infra::mailsetup::dns(),
+        Commands::ClusterUpgrade { plan, longhorn, kubernetes, talosconfig, into } => {
+            infra::clusterupgrade::run(plan, longhorn.as_deref(), kubernetes.as_deref(), talosconfig, into)
+        }
         Commands::BackupPull { tfvars, into } => infra::backup::run(&tfvars, into),
         Commands::ForgejoUpgrade { tfvars, admin, to, skip_patches, rollback, into } => {
             infra::site::use_production(&tfvars, None, infra::admin::wanted(admin))

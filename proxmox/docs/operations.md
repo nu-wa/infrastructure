@@ -55,6 +55,22 @@ The VMs' packages come from `proxmox/flake.lock`, which gets a pull request once
 kernels), adds the `security` label and a comment. Merge, then `infra update <vm>...`. It compares
 with the merged lock file, not with what the VMs run: after merging, update them.
 
+## Upgrading Longhorn and Kubernetes
+
+```sh
+tools/infra/target/release/infra cluster-upgrade --plan   # show the steps
+tools/infra/target/release/infra cluster-upgrade
+```
+
+Longhorn goes one minor version at a time (it cannot go back), then Kubernetes, also one minor at a
+time and never past what the installed Cilium is tested with. Before each step it saves an etcd
+snapshot to `~/backups/infrastructure/cluster/` (it holds every cluster secret) and backs up each
+attached volume to Garage. It waits for the volumes to be healthy, asks before the next step, and
+running it again goes on where it stopped. It uses your current kubectl context and
+`~/talos-cluster/talosconfig`.
+
+The volumes are also backed up every night (`flux/longhorn/nightly-backup.yaml`).
+
 ## Upgrading Forgejo
 
 ```sh

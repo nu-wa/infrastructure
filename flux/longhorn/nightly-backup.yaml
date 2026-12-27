@@ -1,0 +1,18 @@
+# Every volume in use goes to the backup store (Garage) at night, the last seven are kept. Volumes
+# without their own jobs are in the "default" group. Garage runs on the same server: this guards
+# against a bad change or upgrade, not against losing the disk pool.
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: nightly-backup
+  namespace: longhorn-system
+spec:
+  name: nightly-backup
+  task: backup
+  # UTC.
+  cron: "0 1 * * *"
+  groups:
+    - default
+  retain: 7
+  concurrency: 2
+  labels: {}

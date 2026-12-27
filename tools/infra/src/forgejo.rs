@@ -23,11 +23,11 @@ const SHORT: u32 = 300;
 const LONG: u32 = 3600;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Version(u32, u32, u32);
+pub struct Version(pub u32, pub u32, pub u32);
 
 impl Version {
     /// `15.0.2` or `v15.0.2`; release candidates and the like are not versions here.
-    fn parse(text: &str) -> Option<Version> {
+    pub(crate) fn parse(text: &str) -> Option<Version> {
         let mut parts = text.strip_prefix('v').unwrap_or(text).split('.').map(|p| p.parse().ok());
         let version = Version(parts.next()??, parts.next()??, parts.next()??);
         parts.next().is_none().then_some(version)
@@ -104,7 +104,7 @@ fn quote(script: &str) -> String {
     format!("'{}'", script.replace('\'', r"'\''"))
 }
 
-fn confirm(question: &str) -> Result<bool> {
+pub(crate) fn confirm(question: &str) -> Result<bool> {
     print!("{question} [y/N] ");
     std::io::stdout().flush()?;
     let mut answer = String::new();

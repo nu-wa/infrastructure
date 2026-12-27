@@ -1,5 +1,7 @@
-# Longhorn itself is installed with the cluster; this only publishes its page.
+# Longhorn itself is installed with the cluster (`infra cluster-upgrade` updates it); this publishes its
+# page and backs its volumes up.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - ingress.yaml
+  - nightly-backup.yaml
