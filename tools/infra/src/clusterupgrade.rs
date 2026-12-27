@@ -84,7 +84,8 @@ fn output(program: &str, args: &[&str], input: Option<&str>) -> Result<String> {
         .args(args)
         .stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() })
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        // kubectl may need you to sign in again: its login address must reach the terminal.
+        .stderr(Stdio::inherit())
         .spawn()
         .with_context(|| format!("start {program}"))?;
     if let Some(input) = input {
@@ -92,7 +93,7 @@ fn output(program: &str, args: &[&str], input: Option<&str>) -> Result<String> {
     }
     let done = child.wait_with_output()?;
     if !done.status.success() {
-        bail!("{program} {}: {}", args.join(" "), String::from_utf8_lossy(&done.stderr).trim());
+        bail!("{program} {} failed ({})", args.join(" "), done.status);
     }
     Ok(String::from_utf8(done.stdout)?)
 }
