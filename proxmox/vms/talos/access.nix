@@ -56,7 +56,7 @@ let
     mkdir -p "$out"
     [ -f "$out/secrets.yaml" ] || talosctl gen secrets -o "$out/secrets.yaml"
     talosctl gen config ${lib.escapeShellArg k.cluster_name} ${lib.escapeShellArg k.endpoint} \
-      --kubernetes-version 1.35.0 \
+      --kubernetes-version 1.36.8 \
       --with-secrets "$out/secrets.yaml" --output-dir "$out" --force \
       --additional-sans ${lib.escapeShellArg "${apiHostname},${settings.talos.control_plane_vip}"} \
       --config-patch @"$here/longhorn.yaml" \

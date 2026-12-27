@@ -2,7 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
   "labels": ["updates"],
-  "dependencyDashboard": true,
+  "dependencyDashboard": { "enabled": true },
   "prConcurrentLimit": 10,
   "prBodyNotes": [
     "<!-- update name={{{depName}}} from={{{currentVersion}}} to={{{newVersion}}} type={{{updateType}}} file={{{packageFile}}} -->"
@@ -12,6 +12,7 @@
     "flux/gitlab/**",
     "flux/gitlab-runner/**",
     "flux/kong/**",
+    "flux/mailu/**",
     "flux/tools/cloudnative-pg/**",
     "flux/tools/discord-mc-whitelister/**",
     "flux/tools/fizzy/**",
@@ -78,6 +79,17 @@
       "description": "Talos: the installer image and the version go together",
       "matchPackageNames": ["siderolabs/talos", "factory.talos.dev/**"],
       "groupName": "talos"
+    },
+    {
+      "description": "The Talos factory cannot list tags: its images follow the Talos releases",
+      "matchPackageNames": ["factory.talos.dev/**"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "siderolabs/talos"
+    },
+    {
+      "description": "Raise with Cilium: 1.20 is tested up to Kubernetes 1.36",
+      "matchPackageNames": ["kubernetes/kubernetes"],
+      "allowedVersions": "<1.37"
     },
     {
       "description": "One pull request for the Authentik server",
