@@ -81,8 +81,8 @@ spec:
               cpu: 10m
               memory: 1Gi
             limits:
-              cpu: "8"
-              memory: 8Gi
+              cpu: "14"
+              memory: 16Gi
           readinessProbe:
             httpGet:
               path: /api/v2/status
