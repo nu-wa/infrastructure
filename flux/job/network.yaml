@@ -41,9 +41,11 @@ spec:
             matchLabels: {app.kubernetes.io/name: searxng}
       ports:
         - {protocol: TCP, port: 8080}
-    # Mailu (mail.internal.yannis.codes), to send mail with an account.
+    # The mail server (mail.internal.yannis.codes), to send mail with an account.
     - to:
         - ipBlock: {cidr: 10.54.25.30/32}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: mail}
       ports:
         - {protocol: TCP, port: 465}
 ---

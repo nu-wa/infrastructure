@@ -87,7 +87,10 @@ spec:
         cert-manager.io/cluster-issuer: "le-prod"
         kubernetes.io/ingress.class: "kong"
         konghq.com/protocols: "https"
+    # Replaced by Stalwart (flux/mail). Nothing comes in any more; the rest and the volumes stay
+    # until the new server has proven itself.
     front:
+      replicaCount: 0
       extraEnvVarsCM: "extra-config"
       hostPort:
         enabled: false
@@ -95,7 +98,7 @@ spec:
         annotations:
           konghq.com/protocol: https
       externalService:
-        enabled: true
+        enabled: false
         type: LoadBalancer
         loadBalancerIP: "10.54.25.30"
         externalTrafficPolicy: Local

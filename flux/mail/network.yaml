@@ -1,9 +1,8 @@
-# While Mailu is the real mail server, this one must not be able to send anything out: no port 25,
-# 465 or 587 leaves the namespace.
+# What the mail server may reach.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: no-outgoing-mail
+  name: outgoing
   namespace: mail
 spec:
   podSelector: {}
@@ -19,10 +18,11 @@ spec:
     # Within the namespace, including webmail to Stalwart through its address.
     - to:
         - podSelector: {}
-    # The database, and the web files and spam rules both download over HTTPS.
+    # Mail to other servers, the database, and what is downloaded over HTTPS.
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
       ports:
+        - {protocol: TCP, port: 25}
         - {protocol: TCP, port: 443}
         - {protocol: TCP, port: 5432}

@@ -6,5 +6,3 @@ resources:
   - helm-repository.yaml
   - proxy-config-map.yaml
   - network.yaml
-
-  - routing/http-route.yaml

@@ -41,7 +41,7 @@ spec:
           env:
             # The browser and this server both talk to Stalwart at this address.
             - name: JMAP_SERVER_URL
-              value: https://mail-test.kys.dog
+              value: https://jmap.yannis.codes
             - name: APP_NAME
               value: Mail
             - name: SESSION_SECRET
@@ -75,26 +75,24 @@ spec:
   ports:
     - {name: http, port: 80, targetPort: http}
 ---
-# Private-only, like every ksbh site. Bulwark has its own login, against Stalwart.
+# Public, behind ksbh's proof of work. Bulwark has its own login, against Stalwart.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: webmail
   namespace: mail
+  annotations:
+    ksbh.rs/excluded-modules: "private-only"
+    ksbh.rs/modules: "pow"
 spec:
   ingressClassName: ksbh
   tls:
-    - hosts:
-        - webmail-test.kys.dog
-      secretName: kys-dog
+    - hosts: [mail.yannis.codes]
+      secretName: yannis-codes
   rules:
-    - host: webmail-test.kys.dog
+    - host: mail.yannis.codes
       http:
         paths:
           - path: /
             pathType: Prefix
-            backend:
-              service:
-                name: webmail
-                port:
-                  number: 80
+            backend: {service: {name: webmail, port: {number: 80}}}

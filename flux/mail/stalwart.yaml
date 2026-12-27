@@ -48,7 +48,7 @@ spec:
             - name: DB_PASSWORD
               valueFrom: {secretKeyRef: {name: stalwart, key: db_password}}
             - name: STALWART_PUBLIC_URL
-              value: https://mail-test.kys.dog
+              value: https://jmap.yannis.codes
             # The administrator `infra mail-setup` uses.
             - name: ADMIN_PASSWORD
               valueFrom: {secretKeyRef: {name: stalwart, key: recovery_password}}
@@ -62,6 +62,7 @@ spec:
             - {name: submission, containerPort: 587}
             - {name: imaps, containerPort: 993}
             - {name: sieve, containerPort: 4190}
+            - {name: pop3s, containerPort: 995}
           resources:
             requests: {cpu: 50m, memory: 256Mi}
             limits: {memory: 2Gi}
@@ -84,7 +85,28 @@ spec:
         - name: certificate
           secret: {secretName: mail-certs}
 ---
-# Its own address, so mail programs and the web page share one name. Only NetBird reaches it.
+# Mail from and to the world, on the address the router forwards to. The visitor's own address is
+# kept, for spam checks and blocking.
+apiVersion: v1
+kind: Service
+metadata:
+  name: stalwart-mail
+  namespace: mail
+spec:
+  type: LoadBalancer
+  loadBalancerIP: 10.54.25.30
+  externalTrafficPolicy: Local
+  selector:
+    app: stalwart
+  ports:
+    - {name: smtp, port: 25, targetPort: smtp}
+    - {name: smtps, port: 465, targetPort: smtps}
+    - {name: submission, port: 587, targetPort: submission}
+    - {name: imaps, port: 993, targetPort: imaps}
+    - {name: pop3s, port: 995, targetPort: pop3s}
+    - {name: sieve, port: 4190, targetPort: sieve}
+---
+# For administrators, over NetBird only: the admin pages.
 apiVersion: v1
 kind: Service
 metadata:
@@ -103,7 +125,7 @@ spec:
     - {name: imaps, port: 993, targetPort: imaps}
     - {name: sieve, port: 4190, targetPort: sieve}
 ---
-# For the certificate reload, inside the namespace.
+# Plain HTTP inside the cluster: for ksbh and the certificate reload.
 apiVersion: v1
 kind: Service
 metadata:
@@ -114,3 +136,40 @@ spec:
     app: stalwart
   ports:
     - {name: http, port: 8080, targetPort: http}
+---
+# What mail apps and the webmail use from anywhere, and where people change their password. The
+# admin pages (/admin) are deliberately not here.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: jmap
+  namespace: mail
+  annotations:
+    ksbh.rs/excluded-modules: "private-only"
+spec:
+  ingressClassName: ksbh
+  tls:
+    - hosts: [jmap.yannis.codes]
+      secretName: yannis-codes
+  rules:
+    - host: jmap.yannis.codes
+      http:
+        paths:
+          - path: /.well-known
+            pathType: Prefix
+            backend: {service: {name: stalwart-http, port: {number: 8080}}}
+          - path: /jmap
+            pathType: Prefix
+            backend: {service: {name: stalwart-http, port: {number: 8080}}}
+          - path: /auth
+            pathType: Prefix
+            backend: {service: {name: stalwart-http, port: {number: 8080}}}
+          - path: /login
+            pathType: Prefix
+            backend: {service: {name: stalwart-http, port: {number: 8080}}}
+          - path: /account
+            pathType: Prefix
+            backend: {service: {name: stalwart-http, port: {number: 8080}}}
+          - path: /api
+            pathType: Prefix
+            backend: {service: {name: stalwart-http, port: {number: 8080}}}
