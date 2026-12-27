@@ -92,6 +92,17 @@ A site served by ksbh is private unless its Ingress carries
 with Authentik. For a new private app, add its name to `apps.names` in `infrastructure.tfvars`,
 which creates its DNS name and its login redirect.
 
+## Monitoring logins
+
+Each makes an account and writes it encrypted into `secrets/`; commit the files. Running one again
+replaces the login.
+
+```sh
+infra ntfy-secret                  # the phone's password for the alerts
+infra prod pve-metrics             # read-only Proxmox token (WireGuard up)
+infra prod --admin crowdsec-web-ui # the CrowdSec page's login to its API
+```
+
 To change what NetBird users can reach, edit `netbird.resources`, then `prod network`.
 
 ## Disks
@@ -200,3 +211,10 @@ Each time, in Authentik: *Directory → Invitations → New Invitation*, flow `h
 or `homelab-invite-family` (this decides what they can open), single use, with an expiry. Then
 *Send via Email* with the template `invitation-fr-en.html`. The subject line is Authentik's own and
 stays in English.
+
+## CrowdSec
+
+It records and never blocks. It reads the logs of ksbh, Caddy and Authentik through the log reader in
+the cluster (`flux/victoria-metrics/log-reader.yaml`), which shows those three and nothing else; what
+is logged while CrowdSec is down is skipped. Alerts are on the *VM services* dashboard, and on the VM:
+`sudo cscli alerts list` and `sudo cscli metrics`.

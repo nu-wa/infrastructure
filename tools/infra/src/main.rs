@@ -168,6 +168,10 @@ enum ProdStep {
         #[arg(long)]
         undo: bool,
     },
+    /// Make the read-only Proxmox token for the metrics exporter (recovery path, WireGuard up).
+    PveMetrics,
+    /// Make the CrowdSec web page's login (needs --admin).
+    CrowdsecWebUi,
     /// Store an encrypted copy of the OpenTofu state on the Proxmox host.
     BackupState,
     /// Fetch that copy back.
@@ -228,6 +232,8 @@ enum Commands {
     },
     /// CI: comment on the open update pull requests with their risk and security fixes.
     UpdateRisk,
+    /// Make the ntfy server's logins, encrypted, in secrets/ntfy.yaml.
+    NtfySecret,
     /// Create the mail server's domains, DKIM keys and accounts. Needs kubectl, docker and openssl.
     MailSetup {
         /// Addresses and aliases to create (JSON, not in the repository).
@@ -549,7 +555,7 @@ fn main() -> anyhow::Result<()> {
         Commands::LabRebuild { from, list } => infra::rebuild::run(from, list),
         Commands::Prod { tfvars, sudo_password_file, admin, step } => {
             let admin = infra::admin::wanted(admin);
-            if admin && matches!(step, ProdStep::HostSetup { .. } | ProdStep::HostFirewall) {
+            if admin && matches!(step, ProdStep::HostSetup { .. } | ProdStep::HostFirewall | ProdStep::PveMetrics) {
                 anyhow::bail!("this step can cut off the way you came in: run it through the recovery path, without --admin");
             }
             infra::site::use_production(&tfvars, sudo_password_file, admin)?;
@@ -569,6 +575,8 @@ fn main() -> anyhow::Result<()> {
                 ProdStep::Directory => infra::apps::directory(),
                 ProdStep::EnrollRouter => infra::apps::enroll_router(),
                 ProdStep::Network => infra::apps::network(),
+                ProdStep::PveMetrics => infra::monitoringsecrets::pve_metrics(),
+                ProdStep::CrowdsecWebUi => infra::monitoringsecrets::crowdsec_web_ui(),
                 ProdStep::NetbirdAdmin => infra::apps::netbird_admin(),
                 ProdStep::Login { role } => infra::apps::login(&role),
                 ProdStep::Switch { role } => infra::apps::switch(&role),
@@ -622,6 +630,7 @@ fn main() -> anyhow::Result<()> {
             infra::lease::run(provision_args("expire", target, SshAccess::default(), 3600))
         }
         Commands::UpdateRisk => infra::updaterisk::run(),
+        Commands::NtfySecret => infra::ntfysecret::run(),
         Commands::MailSetup { accounts } => infra::mailsetup::run(&accounts),
         Commands::MailCopy { accounts, dry_run } => infra::mailcopy::run(&accounts, dry_run),
         Commands::MailDns => infra::mailsetup::dns(),

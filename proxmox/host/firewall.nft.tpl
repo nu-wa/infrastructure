@@ -18,7 +18,7 @@ table inet infrastructure_host {
         iifname "@PUBLIC_BRIDGE@" ip daddr @PUBLIC_IP@ ip saddr @public_gui_sources tcp dport @GUI_PORT@ accept
         iifname "@MANAGEMENT_INTERFACE@" ip saddr @WORKSTATION_IP@ ip daddr @MANAGEMENT_IP@ tcp dport { @SSH_PORT@, @GUI_PORT@ } accept
         iifname "@MANAGEMENT_INTERFACE@" ip saddr @ROUTER_MGMT_IP@ ip daddr @MANAGEMENT_IP@ tcp dport { @SSH_PORT@, @GUI_PORT@ } accept
-        iifname "@MANAGEMENT_INTERFACE@" ip saddr @CLUSTER_CIDR@ ip daddr @MANAGEMENT_IP@ tcp dport 9100 accept
+        iifname "@MANAGEMENT_INTERFACE@" ip saddr @CLUSTER_CIDR@ ip daddr @MANAGEMENT_IP@ tcp dport { 9100, @GUI_PORT@ } accept
         iifname "@RECOVERY_INTERFACE@" ip saddr @recovery_peers ip daddr @RECOVERY_IP@ tcp dport { @SSH_PORT@, @GUI_PORT@ } accept
     }
     chain forward {

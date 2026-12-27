@@ -1,0 +1,129 @@
+# A page over CrowdSec's alerts, read-only. The engine runs on its own VM; the login for its API is
+# in secrets/crowdsec-web-ui.yaml, made with `infra prod --admin crowdsec-web-ui`. The page has no
+# accounts of its own here: ksbh asks for an Authentik login first, and nothing else may connect.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: crowdsec
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: web-ui
+  namespace: crowdsec
+spec:
+  storageClassName: longhorn
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-ui
+  namespace: crowdsec
+  labels:
+    app.kubernetes.io/name: web-ui
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: web-ui
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: web-ui
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web-ui
+          image: ghcr.io/theduffman85/crowdsec-web-ui:2026.12.13-rootless
+          envFrom:
+            - secretRef: {name: crowdsec-web-ui}
+          env:
+            - {name: CONFIG_INSTANCE_LAPI_URL, value: "http://10.54.10.18:8080"}
+            - {name: CONFIG_UI_READ_ONLY, value: "true"}
+            - {name: CONFIG_AUTH_ENABLED, value: "false"}
+            - {name: CONFIG_UPDATES_ENABLED, value: "false"}
+          ports:
+            - {name: http, containerPort: 3000}
+          readinessProbe:
+            httpGet: {path: /api/health, port: http}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: data, mountPath: /app/data}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: web-ui
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-ui
+  namespace: crowdsec
+spec:
+  selector:
+    app.kubernetes.io/name: web-ui
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+# It has no login of its own, so only ksbh, which asks for one, may reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web-ui
+  namespace: crowdsec
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: web-ui
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ksbh
+      ports:
+        - {protocol: TCP, port: 3000}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web-ui
+  namespace: crowdsec
+  annotations:
+    ksbh.rs/modules: "sso-admins"
+spec:
+  ingressClassName: ksbh
+  tls:
+    - hosts: [crowdsec.kys.dog]
+      secretName: kys-dog
+  rules:
+    - host: crowdsec.kys.dog
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: web-ui
+                port: {number: 80}

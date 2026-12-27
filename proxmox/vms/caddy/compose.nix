@@ -26,6 +26,8 @@ let
     (builtins.attrNames extraListeners));
   indentRest = width: text: builtins.replaceStrings [ "\n" ] [ "\n${lib.concatStrings (builtins.genList (_: " ") width)}" ] text;
   proxy = route: ''
+    # Apps' metrics are for the cluster, which asks them directly.
+    respond /metrics 403
     reverse_proxy ${route.upstream} {
       header_up X-Real-IP {remote_host}
       ${lib.optionalString route.stream "flush_interval -1"}
@@ -123,6 +125,28 @@ let
       }
     }
 
+    # Who asked for what, for CrowdSec. Sign-in codes, tokens and keys are left out: the logs are
+    # kept for a month.
+    (access_log) {
+      log {
+        format filter {
+          wrap json
+          fields {
+            request>uri query {
+              ${lib.concatMapStringsSep "\n          " (name: "replace ${name} REDACTED")
+                [ "code" "token" "access_token" "id_token" "refresh_token" "client_secret" "password" "key" "X-Amz-Signature" "X-Amz-Credential" "X-Amz-Security-Token" ]}
+            }
+            request>headers>X-Api-Key delete
+            request>headers>X-Auth-Token delete
+            request>headers>Private-Token delete
+            request>headers>X-Amz-Security-Token delete
+            request>headers>Referer delete
+            resp_headers>Location delete
+          }
+        }
+      }
+    }
+
     (authentik) {
       reverse_proxy ${ip settings.authentik.address}:${toString settings.authentik.http_port}
     }
@@ -151,6 +175,7 @@ let
 
     https://${settings.authentik.public_hostname} {
       ${tlsDirective}
+      import access_log
       # The light that follows the mouse on the login pages (vms/authentik/theme.nix) runs in this frame.
       # "sandbox" gives it an origin of its own: its script cannot read the login page, cookies or the API.
       handle ${authentikTheme.mouse} {
@@ -163,11 +188,13 @@ let
 
     https://${n.hostname} {
       ${tlsDirective}
+      import access_log
       ${if n.public_access_enabled then "import netbird" else "respond 503"}
     }
 
     https://${n.name}-proxy.${settings.public_domain} {
       ${tlsDirective}
+      import access_log
       import private_only
       import netbird
     }
@@ -176,9 +203,7 @@ let
       ${routeLabel name}.${settings.public_domain} {
         ${tlsDirective}
         import private_only
-        log {
-          format console
-        }
+        import access_log
         ${indentRest 2 (proxy route)}
         handle_errors {
           respond "{http.error.status_code}" {
@@ -192,9 +217,7 @@ let
       https://${routeLabel name}.${settings.public_domain}:${containerPort.${route.listener}} {
         ${tlsDirective}
         ${indentRest 2 (access route)}
-        log {
-          format console
-        }
+        import access_log
         ${indentRest 2 (proxy route)}
       }
     '') listenerRoutes)}
@@ -202,9 +225,7 @@ let
     *.${settings.public_domain} {
       ${tlsDirective}
       import private_only
-      log {
-        format console
-      }
+      import access_log
       ${indentRest 2 (lib.concatStringsSep "\n" (lib.mapAttrsToList (name: route: ''
         @${name} host ${routeLabel name}.${settings.public_domain}
         handle @${name} {

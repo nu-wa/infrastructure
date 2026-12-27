@@ -11,6 +11,10 @@ resources:
   - ./collector/helm-release.yaml
 
   - ./log-gateway.yaml
+  - ./log-reader.yaml
+  - ./blackbox.yaml
+  - ./pve-exporter.yaml
+  - ./alerts.yaml
   - ./web.yaml
   - ./dashboards
 

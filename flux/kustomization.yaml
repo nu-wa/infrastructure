@@ -9,6 +9,8 @@ resources:
   - ./ksbh
   - ./media
   - ./longhorn
+  - ./ntfy
+  - ./crowdsec
   - ./mail
   - ./job-kustomization.yaml
 patches:

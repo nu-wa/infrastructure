@@ -1,0 +1,108 @@
+# Lets CrowdSec read its three log sources from VictoriaLogs, and nothing else. Every query gets this
+# filter added, whatever the caller asks for:
+#   (kubernetes.pod_namespace:="ksbh" AND kubernetes.container_name:="ksbh") OR (_HOSTNAME:="caddy" AND CONTAINER_NAME:="caddy-caddy-1") OR (_HOSTNAME:="authentik" AND CONTAINER_NAME:="authentik-server")
+# Who may connect: the CrowdSec VM only, by the NetworkPolicy below and by the router.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: log-reader
+  namespace: victoria-metrics
+data:
+  auth.yaml: |
+    unauthorized_user:
+      url_map:
+        - src_paths: ["/select/logsql/tail", "/select/logsql/query"]
+          url_prefix: "http://victoria-logs-single-server.victoria-metrics.svc.cluster.local:9428/?extra_filters=%28kubernetes.pod_namespace%3A%3D%22ksbh%22%20AND%20kubernetes.container_name%3A%3D%22ksbh%22%29%20OR%20%28_HOSTNAME%3A%3D%22caddy%22%20AND%20CONTAINER_NAME%3A%3D%22caddy-caddy-1%22%29%20OR%20%28_HOSTNAME%3A%3D%22authentik%22%20AND%20CONTAINER_NAME%3A%3D%22authentik-server%22%29"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: log-reader
+  namespace: victoria-metrics
+  labels:
+    app.kubernetes.io/name: log-reader
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: log-reader
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: log-reader
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: vmauth
+          image: victoriametrics/vmauth:v1.133.0
+          args:
+            - -auth.config=/config/auth.yaml
+            - -configCheckInterval=1m
+            - -httpListenAddr=:8427
+            # Its own metrics and reload pages stay off the port the VM reaches.
+            - -httpInternalListenAddr=127.0.0.1:8426
+          ports:
+            - name: http
+              containerPort: 8427
+          readinessProbe:
+            tcpSocket:
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: log-reader
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: log-reader
+  namespace: victoria-metrics
+  annotations:
+    lbipam.cilium.io/ips: "10.54.25.122"
+spec:
+  type: LoadBalancer
+  # Keeps the caller's address, which the NetworkPolicy goes by.
+  externalTrafficPolicy: Local
+  selector:
+    app.kubernetes.io/name: log-reader
+  ports:
+    - name: http
+      port: 8427
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: log-reader
+  namespace: victoria-metrics
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: log-reader
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 10.54.10.18/32
+      ports:
+        - port: 8427

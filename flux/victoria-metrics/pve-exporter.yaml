@@ -1,0 +1,61 @@
+# Proxmox's own figures: every VM's CPU, memory, disk and network, and the storage pools. It reads
+# the API with a read-only token, in secrets/pve-exporter.yaml (`infra prod pve-metrics`).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pve-exporter
+  namespace: victoria-metrics
+  labels:
+    app.kubernetes.io/name: pve-exporter
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pve-exporter
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pve-exporter
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pve-exporter
+          image: prompve/prometheus-pve-exporter:3.12.0
+          envFrom:
+            - secretRef: {name: pve-exporter}
+          env:
+            # The host's certificate comes from its own CA. The request stays on the internal
+            # networks, through the router, and the token can only read.
+            - {name: PVE_VERIFY_SSL, value: "false"}
+          ports:
+            - {name: http, containerPort: 9221}
+          readinessProbe:
+            tcpSocket: {port: http}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pve-exporter
+  namespace: victoria-metrics
+spec:
+  selector:
+    app.kubernetes.io/name: pve-exporter
+  ports:
+    - {name: http, port: 9221, targetPort: http}

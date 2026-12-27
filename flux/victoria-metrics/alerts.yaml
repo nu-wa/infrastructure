@@ -1,0 +1,76 @@
+# Our own alerts, on top of the chart's. They show in Grafana and Alertmanager.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+metadata:
+  name: homelab
+  namespace: victoria-metrics
+spec:
+  groups:
+    - name: homelab
+      rules:
+        - alert: MachineDown
+          expr: 'up{job="node-exporter",kind=~"vm|host"} == 0'
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: '{{ $labels.instance }} stopped answering'
+        - alert: DiskFailing
+          expr: 'smartmon_device_smart_healthy == 0'
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: 'SMART says {{ $labels.disk }} is failing'
+        - alert: DiskBadSectors
+          expr: '(smartmon_reallocated_sector_ct_raw_value > 0) or (smartmon_current_pending_sector_raw_value > 0) or (smartmon_offline_uncorrectable_raw_value > 0)'
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: '{{ $labels.disk }} has bad sectors'
+        - alert: DiskWornOut
+          expr: 'smartmon_percent_lifetime_remain_value < 10'
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: '{{ $labels.disk }} has under 10% of its life left'
+        - alert: DiskHot
+          expr: 'smartmon_temperature_celsius_raw_value > 60'
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: '{{ $labels.disk }} is above 60 C'
+        - alert: ZfsPoolNotOnline
+          expr: 'node_zfs_zpool_state{state!="online"} == 1'
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: 'ZFS pool {{ $labels.zpool }} is {{ $labels.state }}'
+        - alert: FilesystemAlmostFull
+          expr: '1 - node_filesystem_avail_bytes{fstype=~"ext4|xfs|zfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs|zfs"} > 0.9'
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: '{{ $labels.instance }} {{ $labels.mountpoint }} is over 90% full'
+        - alert: VolumeDegraded
+          expr: 'longhorn_volume_robustness{state=~"degraded|faulted"} == 1'
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: 'Longhorn volume {{ $labels.volume }} is {{ $labels.state }}'
+        - alert: VolumeBackupOld
+          expr: '(time() - (longhorn_volume_last_backup_at > 0) > 129600) and on(volume) (longhorn_volume_state{state="attached"} == 1)'
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: 'No backup of {{ $labels.volume }} for over 36 hours'
+        - alert: SiteDown
+          expr: 'probe_success == 0'
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: '{{ $labels.instance }} is not answering'
+        - alert: CertificateExpiring
+          expr: 'probe_ssl_earliest_cert_expiry - time() < 14 * 86400'
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: 'The certificate of {{ $labels.instance }} expires within 14 days'

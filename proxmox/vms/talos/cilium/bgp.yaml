@@ -1,6 +1,6 @@
 # Service addresses and their BGP announcement to the router. The pool holds exactly the VIPs in
 # bgp.service_prefixes (the router rejects anything else): ksbh .110, Mailu .30, Stalwart .31,
-# .121 for the log gateway.
+# .121 for the log gateway, .122 for the log reader.
 apiVersion: cilium.io/v2
 kind: CiliumLoadBalancerIPPool
 metadata:
@@ -11,6 +11,7 @@ spec:
     - cidr: 10.54.25.31/32
     - cidr: 10.54.25.110/32
     - cidr: 10.54.25.121/32
+    - cidr: 10.54.25.122/32
 ---
 apiVersion: cilium.io/v2
 kind: CiliumBGPClusterConfig

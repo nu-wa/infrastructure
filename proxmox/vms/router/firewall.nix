@@ -4,6 +4,7 @@ let
   members = values: lib.concatStringsSep ", " values;
   metrics = import ../../nix/metrics-ports.nix;
   logGateway = p.infra.monitoring.log_gateway or null;
+  logReader = p.infra.monitoring.log_reader or null;
   forwards = p.publicForwards;
   targetPort = rule: if rule.destination_port == null then rule.port else rule.destination_port;
   ingressAddress = role: p.ip p.publicIngressAddresses.${role};
@@ -91,8 +92,14 @@ in
           ${lib.optionalString (p.caddyListeners != [ ]) ''iifname "k8s" oifname "tech" ip daddr { ${members p.caddyListeners} } tcp dport ${toString p.infra.caddy.https_port} accept''}
           iifname "k8s" ip saddr ${p.interfaces.k8s.cidr} oifname "mgmt" ip daddr ${p.infra.proxmox.management_address} tcp dport ${toString metrics.node} accept
           ${lib.concatStringsSep "\n" (lib.mapAttrsToList (role: vm: ''iifname "k8s" ip saddr ${p.interfaces.k8s.cidr} oifname "${vm.network}" ip daddr ${p.ip vm.address} tcp dport { ${members (map toString ([ metrics.node ] ++ (metrics.byRole.${role} or [ ])))} } accept'') (builtins.removeAttrs p.infra.vms [ "router" ]))}
+          # The metrics exporter reads Proxmox's API, with a read-only token.
+          iifname "k8s" ip saddr ${p.interfaces.k8s.cidr} oifname "mgmt" ip daddr ${p.infra.proxmox.management_address} tcp dport ${toString p.infra.host.gui_port} accept
+          # CrowdSec's web page reads its API, with a login.
+          ${lib.optionalString (p.infra.vms ? crowdsec) ''iifname "k8s" ip saddr ${p.interfaces.k8s.cidr} oifname "${p.infra.vms.crowdsec.network}" ip daddr ${p.ip p.infra.vms.crowdsec.address} tcp dport 8080 accept''}
           ${lib.optionalString (logGateway != null) ''iifname { "tech", "mgmt" } oifname "k8s" ip daddr ${logGateway} tcp dport 9429 accept''}
+          ${lib.optionalString (logReader != null && p.infra.vms ? crowdsec) ''iifname "${p.infra.vms.crowdsec.network}" ip saddr ${p.ip p.infra.vms.crowdsec.address} oifname "k8s" ip daddr ${logReader} tcp dport 8427 accept''}
           ${lib.optionalString (p.infra.vms ? nfs) ''iifname "k8s" ip saddr ${p.interfaces.k8s.cidr} oifname "tech" ip daddr ${p.ip p.infra.vms.nfs.address} tcp dport 2049 accept''}
+          ${lib.optionalString (p.infra.vms ? forgejo) ''iifname "k8s" ip saddr ${p.interfaces.k8s.cidr} oifname "${p.infra.vms.forgejo.network}" ip daddr ${p.ip p.infra.vms.forgejo.address} tcp dport ${toString p.infra.forgejo.http_port} accept''}
           ${lib.optionalString (p.infra.vms ? database) ''iifname "k8s" ip saddr ${p.interfaces.k8s.cidr} oifname "tech" ip daddr ${p.ip p.infra.vms.database.address} tcp dport 5432 accept''}
           ${lib.optionalString ((p.infra.database.offsite_repository or null) != null) ''iifname "tech" ip saddr ${p.ip p.infra.vms.database.address} oifname "wan" tcp dport 23 accept''}
           iifname "k8s" ip saddr ${p.interfaces.k8s.cidr} oifname "wan" tcp dport { 25, 80, 443 } accept

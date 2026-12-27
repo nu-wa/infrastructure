@@ -315,6 +315,9 @@ pub fn run(accounts: &Path) -> Result<()> {
         ],
         None,
     )?;
+    // /metrics/prometheus for Grafana; it starts after a restart of the server. No password: the
+    // public sites do not forward that path.
+    stalwart.set("Metrics", "singleton", r#"prometheus={"@type":"Enabled"}"#)?;
     // The webmail is on another name than the server.
     stalwart.set("Http", "singleton", "usePermissiveCors=true")?;
     // The web requests come through ksbh: count and block the visitor, not the proxy.

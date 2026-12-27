@@ -14,6 +14,6 @@ in
     garage = docker ++ [ 3903 ];
     forgejo = docker;
     runner = docker;
-    harbor = docker;
+    harbor = docker ++ [ 9090 ];
   };
 }

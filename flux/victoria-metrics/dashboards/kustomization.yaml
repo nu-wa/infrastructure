@@ -15,6 +15,8 @@ configMapGenerator:
     files: [vms.json]
   - name: dashboard-proxmox-host
     files: [proxmox-host.json]
+  - name: dashboard-proxmox-vms
+    files: [proxmox-vms.json]
   - name: dashboard-vm-services
     files: [vm-services.json]
   - name: dashboard-vm-containers
@@ -23,3 +25,43 @@ configMapGenerator:
     files: [ksbh.json]
   - name: dashboard-vm-logs
     files: [vm-logs.json]
+  - name: dashboard-homelab-overview
+    files: [homelab-overview.json]
+  - name: dashboard-web-security
+    files: [web-security.json]
+  - name: dashboard-crowdsec-overview
+    files: [crowdsec-overview.json]
+  - name: dashboard-crowdsec-insight
+    files: [crowdsec-insight.json]
+  - name: dashboard-crowdsec-engine
+    files: [crowdsec-engine.json]
+  - name: dashboard-crowdsec-api
+    files: [crowdsec-api.json]
+  - name: dashboard-caddy
+    files: [caddy.json]
+  - name: dashboard-blocky
+    files: [blocky.json]
+  - name: dashboard-authentik
+    files: [authentik.json]
+  - name: dashboard-postgresql
+    files: [postgresql.json]
+  - name: dashboard-garage
+    files: [garage.json]
+  - name: dashboard-cert-manager
+    files: [cert-manager.json]
+  - name: dashboard-longhorn
+    files: [longhorn.json]
+  - name: dashboard-flux
+    files: [flux.json]
+  - name: dashboard-disks
+    files: [disks.json]
+  - name: dashboard-sites
+    files: [sites.json]
+  - name: dashboard-media-apps
+    files: [media-apps.json]
+  - name: dashboard-mail
+    files: [mail.json]
+  - name: dashboard-harbor
+    files: [harbor.json]
+  - name: dashboard-forgejo
+    files: [forgejo.json]

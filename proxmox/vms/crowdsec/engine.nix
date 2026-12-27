@@ -20,9 +20,10 @@
       # No online_client credentials: stays local, with no community lists or log sharing.
       config.api = {
         server.enable = true;
-        server.listen_uri = "127.0.0.1:8080";
+        # Beyond the VM itself only the cluster gets here (configuration.nix), and needs a login.
+        server.listen_uri = "0.0.0.0:8080";
       };
-      config.prometheus = { enabled = true; level = "aggregated"; listen_addr = "0.0.0.0"; listen_port = 6060; };
+      config.prometheus = { enabled = true; level = "full"; listen_addr = "0.0.0.0"; listen_port = 6060; };
     };
   };
 }

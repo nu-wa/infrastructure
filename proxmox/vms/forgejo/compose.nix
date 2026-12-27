@@ -32,6 +32,8 @@ let
           FORGEJO__OTHER__SHOW_FOOTER_VERSION = "false";
           FORGEJO__OTHER__ENABLE_FEED = "false";
           FORGEJO__OTHER__ENABLE_SITEMAP = "false";
+          # /metrics for the cluster. It has no password: Caddy refuses the path (vms/caddy).
+          FORGEJO__metrics__ENABLED = "true";
           FORGEJO__SERVICE__ENABLE_SWAGGER = "false";
           FORGEJO__SERVICE__REQUIRE_SIGNIN_VIEW = "true";
           FORGEJO__UI__EXPLORE__DISABLE_USERS_PAGE = "true";

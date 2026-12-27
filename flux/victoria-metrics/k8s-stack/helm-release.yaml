@@ -269,6 +269,89 @@ spec:
             static_configs:
               - targets: ["10.54.10.15:3903"]
                 labels: {instance: garage}
+          - job_name: longhorn
+            kubernetes_sd_configs:
+              - role: pod
+                namespaces:
+                  names: [longhorn-system]
+            relabel_configs:
+              - source_labels: [__meta_kubernetes_pod_label_app]
+                action: keep
+                regex: longhorn-manager
+              - source_labels: [__meta_kubernetes_pod_ip]
+                target_label: __address__
+                replacement: $1:9500
+              - source_labels: [__meta_kubernetes_pod_node_name]
+                target_label: node
+          # The sites as a visitor finds them, and their certificates (blackbox.yaml).
+          - job_name: sites
+            metrics_path: /probe
+            params: {module: [web]}
+            scrape_interval: 1m
+            static_configs:
+              - targets: ["https://mail.yannis.codes", "https://jmap.yannis.codes", "https://authentik.yannis.codes", "https://netbird.yannis.codes", "https://67mjelly.kys.dog", "https://seerr.kys.dog", "https://vm-gr.kys.dog", "https://ntfy.kys.dog", "https://ksbh.rs", "https://charts.ksbh.rs", "https://pitieunjob.fr"]
+            relabel_configs:
+              - source_labels: [__address__]
+                target_label: __param_target
+              - source_labels: [__address__]
+                target_label: instance
+              - target_label: __address__
+                replacement: blackbox.victoria-metrics.svc:9115
+          - job_name: mail-ports
+            metrics_path: /probe
+            params: {module: [tls]}
+            scrape_interval: 1m
+            static_configs:
+              - targets: ["mail.yannis.codes:465", "mail.yannis.codes:993"]
+            relabel_configs:
+              - source_labels: [__address__]
+                target_label: __param_target
+              - source_labels: [__address__]
+                target_label: instance
+              - target_label: __address__
+                replacement: blackbox.victoria-metrics.svc:9115
+          - job_name: exportarr
+            scrape_interval: 1m
+            static_configs:
+              - targets: ["exportarr.media.svc:9707"]
+                labels: {instance: sonarr}
+              - targets: ["exportarr.media.svc:9708"]
+                labels: {instance: radarr}
+              - targets: ["exportarr.media.svc:9709"]
+                labels: {instance: prowlarr}
+              - targets: ["exportarr.media.svc:9710"]
+                labels: {instance: bazarr}
+              - targets: ["exportarr.media.svc:9711"]
+                labels: {instance: sabnzbd}
+          - job_name: harbor
+            static_configs:
+              - targets: ["10.54.10.12:9090"]
+                labels: {instance: harbor, comp: exporter}
+              - targets: ["10.54.10.12:9090"]
+                labels: {instance: harbor, comp: core, __param_comp: core}
+              - targets: ["10.54.10.12:9090"]
+                labels: {instance: harbor, comp: registry, __param_comp: registry}
+              - targets: ["10.54.10.12:9090"]
+                labels: {instance: harbor, comp: jobservice, __param_comp: jobservice}
+          - job_name: forgejo
+            static_configs:
+              - targets: ["10.54.10.220:3000"]
+                labels: {instance: forgejo}
+          # Proxmox's figures per VM, through the exporter (pve-exporter.yaml).
+          - job_name: proxmox
+            metrics_path: /pve
+            params:
+              target: ["10.54.2.1:8006"]
+              cluster: ["1"]
+              node: ["1"]
+            static_configs:
+              - targets: ["pve-exporter.victoria-metrics.svc:9221"]
+                labels: {instance: proxmox}
+          - job_name: stalwart
+            metrics_path: /metrics/prometheus
+            static_configs:
+              - targets: ["stalwart-http.mail.svc:8080"]
+                labels: {instance: mail}
           # Anything in the cluster that carries the usual prometheus.io annotations, such as ksbh.
           - job_name: k8s-services
             kubernetes_sd_configs:
@@ -327,6 +410,32 @@ spec:
       # See web.yaml.
       ingress:
         enabled: false
+      spec:
+        # Mounted at /etc/vm/secrets/ntfy-alertmanager/token.
+        secrets:
+          - ntfy-alertmanager
+      # Warnings and critical alerts go to the phone through ntfy (flux/ntfy); the rest only shows
+      # in Grafana.
+      config:
+        route:
+          receiver: ntfy
+          group_by: [alertname]
+          group_wait: 30s
+          group_interval: 5m
+          repeat_interval: 12h
+          routes:
+            - matchers: ['severity!~"warning|critical"']
+              receiver: blackhole
+        receivers:
+          - name: blackhole
+          - name: ntfy
+            webhook_configs:
+              - url: http://ntfy.ntfy.svc.cluster.local/alerts?template=alertmanager
+                send_resolved: true
+                max_alerts: 5
+                http_config:
+                  authorization:
+                    credentials_file: /etc/vm/secrets/ntfy-alertmanager/token
     defaultDatasources:
       victoriametrics:
         perReplica: true

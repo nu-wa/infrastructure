@@ -84,7 +84,13 @@ let
           (mount "${h.compose_directory}/theme" "/etc/nginx/conf.d:ro")
           trust
         ];
-        ports = [ "${h.bind_address}:${toString h.http_port}:8080" ];
+        # 9090: metrics, for the cluster only (nix/metrics-ports.nix).
+        ports = [ "${h.bind_address}:${toString h.http_port}:8080" "${h.bind_address}:9090:9090" ];
+      };
+      exporter = service "harbor-exporter" "harbor-exporter" {
+        depends_on = [ "core" ];
+        env_file = [ "${common}/exporter/env" ];
+        volumes = [ trust ];
       };
       trivy-adapter = service "trivy-adapter-photon" "trivy-adapter" {
         cap_add = [ ];
@@ -146,6 +152,7 @@ let
       local = { rotate_count = 50; rotate_size = "200M"; location = h.log_directory; };
     };
     proxy = { http_proxy = ""; https_proxy = ""; no_proxy = ""; components = [ "core" "jobservice" "trivy" ]; };
+    metric = { enabled = true; port = 9090; path = "/metrics"; };
     upload_purging = { enabled = true; age = "168h"; interval = "24h"; dryrun = false; };
     cache = { enabled = false; expire_hours = 24; };
   };

@@ -593,14 +593,19 @@ variable "apps" {
 }
 
 variable "monitoring" {
-  description = "Where every VM sends its journal: the service VIP of the cluster's log gateway. Null keeps logs on the VMs."
+  description = "Service VIPs in the cluster: where every VM sends its journal (null keeps logs on the VMs), and where CrowdSec reads the web logs (null reads none)."
   type = object({
     log_gateway = optional(string)
+    log_reader  = optional(string)
   })
   default = {}
   validation {
     condition     = var.monitoring.log_gateway == null ? true : contains(var.bgp.service_prefixes, "${var.monitoring.log_gateway}/32")
     error_message = "The log gateway must be listed in bgp.service_prefixes."
+  }
+  validation {
+    condition     = var.monitoring.log_reader == null ? true : contains(var.bgp.service_prefixes, "${var.monitoring.log_reader}/32")
+    error_message = "The log reader must be listed in bgp.service_prefixes."
   }
 }
 

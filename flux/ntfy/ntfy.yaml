@@ -1,0 +1,136 @@
+# Carries the alerts to the phone (app "ntfy", server https://ntfy.kys.dog, topic "alerts").
+# Only the topic itself is reachable from the internet, so the phone needs no VPN, and it takes
+# ntfy's own login. The rest, the web page included, is private and behind ksbh's admin sign-in,
+# which the app could not follow. The logins are in secrets/ntfy.yaml (`infra ntfy-secret`).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ntfy
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ntfy
+  namespace: ntfy
+spec:
+  storageClassName: longhorn
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ntfy
+  namespace: ntfy
+  labels:
+    app.kubernetes.io/name: ntfy
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ntfy
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ntfy
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ntfy
+          image: binwiederhier/ntfy:v2.39.0
+          args: [serve]
+          envFrom:
+            - secretRef: {name: ntfy}
+          env:
+            - {name: NTFY_BASE_URL, value: "https://ntfy.kys.dog"}
+            - {name: NTFY_LISTEN_HTTP, value: ":8080"}
+            - {name: NTFY_CACHE_FILE, value: /var/lib/ntfy/cache.db}
+            - {name: NTFY_CACHE_DURATION, value: 72h}
+            - {name: NTFY_AUTH_FILE, value: /var/lib/ntfy/user.db}
+            - {name: NTFY_AUTH_DEFAULT_ACCESS, value: deny-all}
+            - {name: NTFY_AUTH_ACCESS, value: "smspl:alerts:read-write,alertmanager:alerts:write-only"}
+            - {name: NTFY_ENABLE_LOGIN, value: "true"}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /v1/health, port: http}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/ntfy}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: ntfy
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ntfy
+  namespace: ntfy
+spec:
+  selector:
+    app.kubernetes.io/name: ntfy
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ntfy
+  namespace: ntfy
+  annotations:
+    ksbh.rs/modules: "sso-admins"
+spec:
+  ingressClassName: ksbh
+  tls:
+    - hosts: [ntfy.kys.dog]
+      secretName: kys-dog
+  rules:
+    - host: ntfy.kys.dog
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ntfy
+                port: {number: 80}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ntfy-topic
+  namespace: ntfy
+  annotations:
+    ksbh.rs/excluded-modules: "private-only"
+spec:
+  ingressClassName: ksbh
+  tls:
+    - hosts: [ntfy.kys.dog]
+      secretName: kys-dog
+  rules:
+    - host: ntfy.kys.dog
+      http:
+        paths:
+          - path: /alerts
+            pathType: Prefix
+            backend:
+              service:
+                name: ntfy
+                port: {number: 80}

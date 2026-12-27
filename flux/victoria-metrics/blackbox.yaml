@@ -1,0 +1,80 @@
+# Visits the sites and mail ports like a visitor would: does it answer, and how long is the
+# certificate still good. A sign-in page or a refusal counts as answering.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: blackbox
+  namespace: victoria-metrics
+data:
+  blackbox.yml: |
+    modules:
+      web:
+        prober: http
+        timeout: 15s
+        http:
+          follow_redirects: false
+          preferred_ip_protocol: ip4
+          valid_status_codes: [200, 204, 301, 302, 303, 307, 308, 401, 403, 404]
+      tls:
+        prober: tcp
+        timeout: 15s
+        tcp:
+          preferred_ip_protocol: ip4
+          tls: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: blackbox
+  namespace: victoria-metrics
+  labels:
+    app.kubernetes.io/name: blackbox
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: blackbox
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: blackbox
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: blackbox
+          image: prom/blackbox-exporter:v0.30.0
+          args: [--config.file=/config/blackbox.yml]
+          ports:
+            - name: http
+              containerPort: 9115
+          readinessProbe:
+            httpGet: {path: /-/healthy, port: http}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+      volumes:
+        - name: config
+          configMap:
+            name: blackbox
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blackbox
+  namespace: victoria-metrics
+spec:
+  selector:
+    app.kubernetes.io/name: blackbox
+  ports:
+    - {name: http, port: 9115, targetPort: http}

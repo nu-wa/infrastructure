@@ -61,6 +61,7 @@ let
       --additional-sans ${lib.escapeShellArg "${apiHostname},${settings.talos.control_plane_vip}"} \
       --config-patch @"$here/longhorn.yaml" \
       --config-patch @"$here/control-plane-workloads.yaml" \
+      --config-patch @"$here/control-plane-metrics.yaml" \
       --config-patch @"$here/no-flannel.yaml"
     for node in ${lib.escapeShellArgs (builtins.attrNames settings.talos.nodes)}; do
       talosctl machineconfig patch "$out/controlplane.yaml" --patch @"$here/$node-patch.yaml" -o "$out/$node.yaml"

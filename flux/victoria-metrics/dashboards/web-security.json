@@ -1,0 +1,802 @@
+{
+ "uid": "web-security",
+ "title": "Web traffic and attackers",
+ "description": "",
+ "tags": [
+  "homelab"
+ ],
+ "schemaVersion": 39,
+ "time": {
+  "from": "now-24h",
+  "to": "now"
+ },
+ "refresh": "1m",
+ "templating": {
+  "list": [
+   {
+    "name": "datasource",
+    "label": "Data source",
+    "type": "datasource",
+    "query": "prometheus",
+    "current": {},
+    "hide": 2,
+    "refresh": 1
+   }
+  ]
+ },
+ "links": [
+  {
+   "type": "dashboards",
+   "tags": [],
+   "asDropdown": true,
+   "title": "All dashboards"
+  }
+ ],
+ "panels": [
+  {
+   "type": "row",
+   "title": "CrowdSec (records only, never blocks)",
+   "id": 1,
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "type": "table",
+   "title": "Flagged addresses",
+   "description": "From CrowdSec's log; `sudo cscli alerts list` on the VM has the details.",
+   "datasource": {
+    "type": "victoriametrics-logs-datasource",
+    "uid": "victorialogs"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "victoriametrics-logs-datasource",
+      "uid": "victorialogs"
+     },
+     "expr": "_HOSTNAME:=\"crowdsec\" \"performed\" | extract \"Ip <ip> performed '<scenario>'\" | stats by (ip, scenario) count() times, max(_time) last | sort by (last desc) | limit 100",
+     "queryType": "instant",
+     "editorMode": "code",
+     "maxLines": 100
+    }
+   ],
+   "transformations": [
+    {
+     "id": "extractFields",
+     "options": {
+      "source": "labels",
+      "replace": true
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "ip": 0,
+       "client_ip": 1,
+       "request.headers.User-Agent": 2,
+       "host": 3,
+       "path": 4,
+       "scenario": 5,
+       "hits": 6,
+       "errors": 7,
+       "different_paths": 8,
+       "requests": 9,
+       "times": 10,
+       "last": 11
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "id": 2,
+   "gridPos": {
+    "x": 0,
+    "y": 1,
+    "w": 16,
+    "h": 9
+   }
+  },
+  {
+   "type": "timeseries",
+   "title": "Alerts by scenario",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${datasource}"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${datasource}"
+     },
+     "expr": "sum by (reason)(cs_alerts)",
+     "legendFormat": "{{reason}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "drawStyle": "line",
+      "showPoints": "never",
+      "stacking": {
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 3,
+   "gridPos": {
+    "x": 16,
+    "y": 1,
+    "w": 8,
+    "h": 9
+   }
+  },
+  {
+   "type": "row",
+   "title": "Public sites (ksbh)",
+   "id": 4,
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 10,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "type": "timeseries",
+   "title": "Requests by status",
+   "datasource": {
+    "type": "victoriametrics-logs-datasource",
+    "uid": "victorialogs"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "victoriametrics-logs-datasource",
+      "uid": "victorialogs"
+     },
+     "expr": "kubernetes.container_name:=\"ksbh\" \"request completed\" | decolorize | extract \"method=\\\"<method>\\\" host=\\\"<host>\\\" path=\\\"<path>\\\" status=<status> \" | extract \"client_ip=<client_ip>\" | filter status:* | stats by (status) count() requests",
+     "legendFormat": "{{status}}",
+     "queryType": "statsRange"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 60,
+      "drawStyle": "bars",
+      "showPoints": "never",
+      "stacking": {
+       "mode": "normal"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 5,
+   "gridPos": {
+    "x": 0,
+    "y": 11,
+    "w": 24,
+    "h": 8
+   }
+  },
+  {
+   "type": "table",
+   "title": "Addresses with the most errors",
+   "description": "",
+   "datasource": {
+    "type": "victoriametrics-logs-datasource",
+    "uid": "victorialogs"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "victoriametrics-logs-datasource",
+      "uid": "victorialogs"
+     },
+     "expr": "kubernetes.container_name:=\"ksbh\" \"request completed\" | decolorize | extract \"method=\\\"<method>\\\" host=\\\"<host>\\\" path=\\\"<path>\\\" status=<status> \" | extract \"client_ip=<client_ip>\" | status:in(\"400\",\"401\",\"403\",\"404\",\"429\") | stats by (client_ip) count() errors, count_uniq(path) different_paths | sort by (errors desc) | limit 20",
+     "queryType": "instant",
+     "editorMode": "code",
+     "maxLines": 100
+    }
+   ],
+   "transformations": [
+    {
+     "id": "extractFields",
+     "options": {
+      "source": "labels",
+      "replace": true
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "ip": 0,
+       "client_ip": 1,
+       "request.headers.User-Agent": 2,
+       "host": 3,
+       "path": 4,
+       "scenario": 5,
+       "hits": 6,
+       "errors": 7,
+       "different_paths": 8,
+       "requests": 9,
+       "times": 10,
+       "last": 11
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "id": 6,
+   "gridPos": {
+    "x": 0,
+    "y": 19,
+    "w": 8,
+    "h": 10
+   }
+  },
+  {
+   "type": "table",
+   "title": "Paths that do not exist",
+   "description": "",
+   "datasource": {
+    "type": "victoriametrics-logs-datasource",
+    "uid": "victorialogs"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "victoriametrics-logs-datasource",
+      "uid": "victorialogs"
+     },
+     "expr": "kubernetes.container_name:=\"ksbh\" \"request completed\" | decolorize | extract \"method=\\\"<method>\\\" host=\\\"<host>\\\" path=\\\"<path>\\\" status=<status> \" | extract \"client_ip=<client_ip>\" | status:=\"404\" | stats by (host, path) count() hits | sort by (hits desc) | limit 20",
+     "queryType": "instant",
+     "editorMode": "code",
+     "maxLines": 100
+    }
+   ],
+   "transformations": [
+    {
+     "id": "extractFields",
+     "options": {
+      "source": "labels",
+      "replace": true
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "ip": 0,
+       "client_ip": 1,
+       "request.headers.User-Agent": 2,
+       "host": 3,
+       "path": 4,
+       "scenario": 5,
+       "hits": 6,
+       "errors": 7,
+       "different_paths": 8,
+       "requests": 9,
+       "times": 10,
+       "last": 11
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "id": 7,
+   "gridPos": {
+    "x": 8,
+    "y": 19,
+    "w": 10,
+    "h": 10
+   }
+  },
+  {
+   "type": "table",
+   "title": "Requests by site",
+   "description": "",
+   "datasource": {
+    "type": "victoriametrics-logs-datasource",
+    "uid": "victorialogs"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "victoriametrics-logs-datasource",
+      "uid": "victorialogs"
+     },
+     "expr": "kubernetes.container_name:=\"ksbh\" \"request completed\" | decolorize | extract \"method=\\\"<method>\\\" host=\\\"<host>\\\" path=\\\"<path>\\\" status=<status> \" | extract \"client_ip=<client_ip>\" | stats by (host) count() requests | sort by (requests desc) | limit 20",
+     "queryType": "instant",
+     "editorMode": "code",
+     "maxLines": 100
+    }
+   ],
+   "transformations": [
+    {
+     "id": "extractFields",
+     "options": {
+      "source": "labels",
+      "replace": true
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "ip": 0,
+       "client_ip": 1,
+       "request.headers.User-Agent": 2,
+       "host": 3,
+       "path": 4,
+       "scenario": 5,
+       "hits": 6,
+       "errors": 7,
+       "different_paths": 8,
+       "requests": 9,
+       "times": 10,
+       "last": 11
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "id": 8,
+   "gridPos": {
+    "x": 18,
+    "y": 19,
+    "w": 6,
+    "h": 10
+   }
+  },
+  {
+   "type": "row",
+   "title": "Caddy",
+   "id": 9,
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 29,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "type": "timeseries",
+   "title": "Requests by status",
+   "datasource": {
+    "type": "victoriametrics-logs-datasource",
+    "uid": "victorialogs"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "victoriametrics-logs-datasource",
+      "uid": "victorialogs"
+     },
+     "expr": "_HOSTNAME:=\"caddy\" \"handled request\" | unpack_json | rename request.client_ip as client_ip, request.host as host, request.uri as path | filter client_ip:* | filter status:* | stats by (status) count() requests",
+     "legendFormat": "{{status}}",
+     "queryType": "statsRange"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 60,
+      "drawStyle": "bars",
+      "showPoints": "never",
+      "stacking": {
+       "mode": "normal"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "id": 10,
+   "gridPos": {
+    "x": 0,
+    "y": 30,
+    "w": 24,
+    "h": 8
+   }
+  },
+  {
+   "type": "table",
+   "title": "Addresses with the most errors",
+   "description": "",
+   "datasource": {
+    "type": "victoriametrics-logs-datasource",
+    "uid": "victorialogs"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "victoriametrics-logs-datasource",
+      "uid": "victorialogs"
+     },
+     "expr": "_HOSTNAME:=\"caddy\" \"handled request\" | unpack_json | rename request.client_ip as client_ip, request.host as host, request.uri as path | filter client_ip:* | status:in(\"400\",\"401\",\"403\",\"404\",\"429\") | stats by (client_ip) count() errors, count_uniq(path) different_paths | sort by (errors desc) | limit 20",
+     "queryType": "instant",
+     "editorMode": "code",
+     "maxLines": 100
+    }
+   ],
+   "transformations": [
+    {
+     "id": "extractFields",
+     "options": {
+      "source": "labels",
+      "replace": true
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "ip": 0,
+       "client_ip": 1,
+       "request.headers.User-Agent": 2,
+       "host": 3,
+       "path": 4,
+       "scenario": 5,
+       "hits": 6,
+       "errors": 7,
+       "different_paths": 8,
+       "requests": 9,
+       "times": 10,
+       "last": 11
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "id": 11,
+   "gridPos": {
+    "x": 0,
+    "y": 38,
+    "w": 8,
+    "h": 10
+   }
+  },
+  {
+   "type": "table",
+   "title": "Paths that do not exist",
+   "description": "",
+   "datasource": {
+    "type": "victoriametrics-logs-datasource",
+    "uid": "victorialogs"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "victoriametrics-logs-datasource",
+      "uid": "victorialogs"
+     },
+     "expr": "_HOSTNAME:=\"caddy\" \"handled request\" | unpack_json | rename request.client_ip as client_ip, request.host as host, request.uri as path | filter client_ip:* | status:=\"404\" | stats by (host, path) count() hits | sort by (hits desc) | limit 20",
+     "queryType": "instant",
+     "editorMode": "code",
+     "maxLines": 100
+    }
+   ],
+   "transformations": [
+    {
+     "id": "extractFields",
+     "options": {
+      "source": "labels",
+      "replace": true
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "ip": 0,
+       "client_ip": 1,
+       "request.headers.User-Agent": 2,
+       "host": 3,
+       "path": 4,
+       "scenario": 5,
+       "hits": 6,
+       "errors": 7,
+       "different_paths": 8,
+       "requests": 9,
+       "times": 10,
+       "last": 11
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "id": 12,
+   "gridPos": {
+    "x": 8,
+    "y": 38,
+    "w": 10,
+    "h": 10
+   }
+  },
+  {
+   "type": "table",
+   "title": "Requests by site",
+   "description": "",
+   "datasource": {
+    "type": "victoriametrics-logs-datasource",
+    "uid": "victorialogs"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "victoriametrics-logs-datasource",
+      "uid": "victorialogs"
+     },
+     "expr": "_HOSTNAME:=\"caddy\" \"handled request\" | unpack_json | rename request.client_ip as client_ip, request.host as host, request.uri as path | filter client_ip:* | stats by (host) count() requests | sort by (requests desc) | limit 20",
+     "queryType": "instant",
+     "editorMode": "code",
+     "maxLines": 100
+    }
+   ],
+   "transformations": [
+    {
+     "id": "extractFields",
+     "options": {
+      "source": "labels",
+      "replace": true
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "ip": 0,
+       "client_ip": 1,
+       "request.headers.User-Agent": 2,
+       "host": 3,
+       "path": 4,
+       "scenario": 5,
+       "hits": 6,
+       "errors": 7,
+       "different_paths": 8,
+       "requests": 9,
+       "times": 10,
+       "last": 11
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "id": 13,
+   "gridPos": {
+    "x": 18,
+    "y": 38,
+    "w": 6,
+    "h": 10
+   }
+  },
+  {
+   "type": "row",
+   "title": "Bots (Caddy only: ksbh does not log who the browser says it is)",
+   "id": 14,
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 48,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "type": "table",
+   "title": "AI crawlers",
+   "description": "",
+   "datasource": {
+    "type": "victoriametrics-logs-datasource",
+    "uid": "victorialogs"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "victoriametrics-logs-datasource",
+      "uid": "victorialogs"
+     },
+     "expr": "_HOSTNAME:=\"caddy\" \"handled request\" | unpack_json | rename request.client_ip as client_ip, request.host as host, request.uri as path | filter client_ip:* | request.headers.User-Agent:~\"(?i)gptbot|chatgpt|oai-searchbot|claudebot|anthropic|ccbot|perplexity|bytespider|amazonbot|meta-external|google-extended\" | stats by (request.headers.User-Agent, client_ip) count() requests | sort by (requests desc) | limit 20",
+     "queryType": "instant",
+     "editorMode": "code",
+     "maxLines": 100
+    }
+   ],
+   "transformations": [
+    {
+     "id": "extractFields",
+     "options": {
+      "source": "labels",
+      "replace": true
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "ip": 0,
+       "client_ip": 1,
+       "request.headers.User-Agent": 2,
+       "host": 3,
+       "path": 4,
+       "scenario": 5,
+       "hits": 6,
+       "errors": 7,
+       "different_paths": 8,
+       "requests": 9,
+       "times": 10,
+       "last": 11
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "id": 15,
+   "gridPos": {
+    "x": 0,
+    "y": 49,
+    "w": 12,
+    "h": 9
+   }
+  },
+  {
+   "type": "table",
+   "title": "Most common browsers and tools",
+   "description": "",
+   "datasource": {
+    "type": "victoriametrics-logs-datasource",
+    "uid": "victorialogs"
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "victoriametrics-logs-datasource",
+      "uid": "victorialogs"
+     },
+     "expr": "_HOSTNAME:=\"caddy\" \"handled request\" | unpack_json | rename request.client_ip as client_ip, request.host as host, request.uri as path | filter client_ip:* | stats by (request.headers.User-Agent) count() requests | sort by (requests desc) | limit 20",
+     "queryType": "instant",
+     "editorMode": "code",
+     "maxLines": 100
+    }
+   ],
+   "transformations": [
+    {
+     "id": "extractFields",
+     "options": {
+      "source": "labels",
+      "replace": true
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "indexByName": {
+       "ip": 0,
+       "client_ip": 1,
+       "request.headers.User-Agent": 2,
+       "host": 3,
+       "path": 4,
+       "scenario": 5,
+       "hits": 6,
+       "errors": 7,
+       "different_paths": 8,
+       "requests": 9,
+       "times": 10,
+       "last": 11
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {},
+   "id": 16,
+   "gridPos": {
+    "x": 12,
+    "y": 49,
+    "w": 12,
+    "h": 9
+   }
+  }
+ ]
+}

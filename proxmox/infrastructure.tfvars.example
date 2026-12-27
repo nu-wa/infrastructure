@@ -485,12 +485,12 @@ apps = {
   names = [
     "seerr", "sonarr", "radarr", "prowlarr", "bazarr", "sabnzbd", "tdarr",
     "vm-gr", "vm", "vm-ag", "vm-al", "vm-am", "vm-logs",
-    "longhorn", "webmail-test",
+    "longhorn", "crowdsec", "ntfy", "webmail-test",
   ]
   # Signs in to Grafana itself, so each person has their own account and role there.
   grafana = "vm-gr"
   # No accounts of their own: whoever gets in controls everything.
-  admin_names  = ["sonarr", "radarr", "prowlarr", "bazarr", "sabnzbd", "tdarr", "vm", "vm-ag", "vm-al", "vm-am", "vm-logs", "longhorn"]
+  admin_names  = ["sonarr", "radarr", "prowlarr", "bazarr", "sabnzbd", "tdarr", "vm", "vm-ag", "vm-al", "vm-am", "vm-logs", "longhorn", "crowdsec", "ntfy"]
   admin_groups = ["administrators", "technical"]
   # Sites under other domains, for admin_groups only.
   admin_hosts = []
@@ -503,6 +503,7 @@ apps = {
 
 monitoring = {
   log_gateway = "10.54.25.121"
+  log_reader  = "10.54.25.122"
 }
 
 talos = {
@@ -555,7 +556,7 @@ talos = {
 bgp = {
   "router_asn"       = 64512
   "node_asn"         = 64513
-  "service_prefixes" = ["10.54.25.30/32", "10.54.25.31/32", "10.54.25.110/32", "10.54.25.121/32"]
+  "service_prefixes" = ["10.54.25.30/32", "10.54.25.31/32", "10.54.25.110/32", "10.54.25.121/32", "10.54.25.122/32"]
 }
 
 identity = {
