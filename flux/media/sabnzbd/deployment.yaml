@@ -54,7 +54,7 @@ spec:
               mountPath: /config
       containers:
         - name: sabnzbd
-          image: ghcr.io/hotio/sabnzbd:release-5.2.0@sha256:bfa970283daac0a3a3aa9dd011ed836e87c97b138ccc880b4632fc9e56f84a2e
+          image: ghcr.io/hotio/sabnzbd:release-5.2.0@sha256:d6fc5c9750a9b6a5801ba06cf567989926886f237f6b51bc6afe4bcfcc858a6f
           imagePullPolicy: IfNotPresent
           securityContext:
             capabilities:
