@@ -437,7 +437,7 @@ secrets = {
 caddy = {
   address            = "10.54.10.14"
   # renovate: datasource=github-releases depName=caddyserver/caddy
-  version            = "2.11.7"
+  version            = "2.11.9"
   ovh_plugin_ref     = "17fd665136b593153167bf9dfee9a3c0bd2c7ac0"
   layer4_plugin_ref  = "96e1a6bf063c206c3bd09ca6dc4a0484a158d83f"
   ovh_endpoint       = "ovh-eu"
