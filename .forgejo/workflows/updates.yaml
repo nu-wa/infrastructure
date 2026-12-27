@@ -32,7 +32,8 @@ jobs:
       image: rust:1.99.1-bookworm@sha256:e6f2cff35d0f309acf8433b4f05878ed77092602c5065cc81801177da0bb3a9c
     steps:
       # No checkout action: the image has git, and nothing but these two lines sees the token.
-      - run: git -c http.extraheader="Authorization: token $TOKEN" clone --depth 1 "$SERVER_URL/$REPOSITORY.git" src
+      - run: |
+          git -c http.extraheader="Authorization: token $TOKEN" clone --depth 1 "$SERVER_URL/$REPOSITORY.git" src
         env:
           SERVER_URL: ${{ github.server_url }}
           REPOSITORY: ${{ github.repository }}
