@@ -1,0 +1,18 @@
+# Dovecot trusts the whole pod network: it accepts any password from it, because the front has
+# already checked them. So only Mailu's own pods may reach it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dovecot-only-from-mailu
+  namespace: mailu
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: mailu-mailu
+      app.kubernetes.io/component: dovecot
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: mailu-mailu

@@ -489,6 +489,12 @@ apps = {
   # Sites under other domains, for admin_groups only.
   admin_hosts = []
   # Where Jellyfin checks usernames and passwords.
+  # Stalwart signs people in here, with app passwords.
+  mail_directory = {
+    base_dn       = "dc=mail,dc=example,dc=com"
+    bind_username = "mail-reader"
+    group         = "mail-users"
+  }
   media_directory = {
     base_dn       = "dc=media,dc=example,dc=com"
     bind_username = "jellyfin-ldap"

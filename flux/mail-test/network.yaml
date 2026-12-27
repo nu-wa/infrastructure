@@ -19,9 +19,10 @@ spec:
     # Within the namespace, including webmail to Stalwart through its address.
     - to:
         - podSelector: {}
-    # Both download their web files and rules over HTTPS.
+    # Both download their web files and rules over HTTPS. 636 is Authentik's directory.
     - to:
         - ipBlock:
             cidr: 0.0.0.0/0
       ports:
         - {protocol: TCP, port: 443}
+        - {protocol: TCP, port: 636}

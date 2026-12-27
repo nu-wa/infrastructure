@@ -228,6 +228,8 @@ enum Commands {
     },
     /// CI: comment on the open update pull requests with their risk and security fixes.
     UpdateRisk,
+    /// Set up the Stalwart mail test in place of its wizard. Needs kubectl and docker.
+    MailSetup,
     /// Update running NixOS guests one at a time; a guest that comes out unhealthy goes back.
     Update {
         /// Guests to update, in this order.
@@ -558,6 +560,7 @@ fn main() -> anyhow::Result<()> {
             infra::lease::run(provision_args("expire", target, SshAccess::default(), 3600))
         }
         Commands::UpdateRisk => infra::updaterisk::run(),
+        Commands::MailSetup => infra::mailsetup::run(),
         Commands::Update { roles, lab, admin, tfvars, ssh_config, sudo_password_file, reboot, rollback_after } => {
             update(&roles, lab, !lab && infra::admin::wanted(admin), tfvars, ssh_config, sudo_password_file, reboot, rollback_after)
         }

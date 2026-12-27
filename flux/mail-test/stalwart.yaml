@@ -57,6 +57,11 @@ spec:
           env:
             - name: STALWART_PUBLIC_URL
               value: https://mail-test.kys.dog
+            # The administrator that works whatever the directory says.
+            - name: ADMIN_PASSWORD
+              valueFrom: {secretKeyRef: {name: stalwart, key: recovery_password}}
+            - name: STALWART_RECOVERY_ADMIN
+              value: admin:$(ADMIN_PASSWORD)
           ports:
             - {name: http, containerPort: 8080}
             - {name: https, containerPort: 443}

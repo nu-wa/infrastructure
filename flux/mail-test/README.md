@@ -9,23 +9,29 @@ Internal only: reachable over NetBird by administrators, and nothing can leave b
 | Admin, JMAP | https://mail-test.kys.dog |
 | IMAP / SMTP | `mail-test.kys.dog`, 993 / 465, both TLS |
 
+## Who has mail
+
+Accounts come from Authentik (`proxmox/vms/authentik/mail-directory.nix`). Only members of the
+`mail-users` group have a mailbox:
+
+- an administrator sets their address in their attributes, `mailbox: name@example.com`, and any
+  others in a `mailAlias` list. Their Authentik email is not used: it can stay a personal address;
+- mail programs and webmail sign in with the full address and an **app password**, made in Authentik
+  under Settings > Tokens and app passwords. Their normal password is refused.
+
 ## First run
 
-1. The temporary administrator password is printed once:
-   `kubectl -n mail-test logs deploy/stalwart | less` (look for "bootstrap").
-2. `kubectl -n mail-test port-forward deploy/stalwart 8080`, open http://localhost:8080/admin.
-3. In the wizard: hostname `mail-test.kys.dog`, your real mail domain (so addresses match later),
-   storage RocksDB under `/var/lib/stalwart/`. Leave ACME and DNS providers out: the certificate
-   comes from cert-manager.
-4. `kubectl -n mail-test rollout restart deploy/stalwart`, open https://mail-test.kys.dog/admin and
-   accept the temporary certificate.
-5. Add a certificate, both parts of type *File*: `/certificate/tls.crt` and `/certificate/tls.key`.
-   Make it the default.
-6. Settings > Network > HTTP > Security: turn on **Permissive CORS policy** (webmail is on another
-   name). Restart as in step 4.
-7. Create a test account and sign in to the webmail.
+1. Apply the Authentik side: `infra update authentik --admin --tfvars proxmox/infrastructure.tfvars`.
+2. Once Flux has applied this folder, run `infra mail-setup` (needs `kubectl` and docker). It does
+   what the setup wizard would, and is safe to run again.
+3. In Authentik, add a person to `mail-users`.
+4. They make an app password and sign in at https://webmail-test.kys.dog.
 
-Stalwart reads the certificate at start: restart it after cert-manager renews it.
+The administrator `admin` uses `recovery_password` from the `stalwart` secret, at
+https://mail-test.kys.dog/admin.
+
+After cert-manager renews the certificate, run `infra mail-setup` again: Stalwart does not notice by
+itself.
 
 ## What to try
 
@@ -35,10 +41,15 @@ Stalwart reads the certificate at start: restart it after cert-manager renews it
 
 ## Importing from Mailu
 
-Stalwart's own tool, [Vandelay](https://stalw.art/docs/migration/), copies over IMAP and
-ManageSieve. It only reads from Mailu, and it can run again later to pick up new mail. It takes a
-CSV with the header `address,target,kind,login,password,aliases`. Keep that file outside this
-repository: it holds passwords. Check the options with `vandelay migrate source --help`.
+Tried locally with Stalwart's [Vandelay](https://stalw.art/docs/migration/sources/mailu/): messages,
+flags, dates, folders and Sieve scripts arrive, and no one's password is needed.
+
+- Run it as a job inside the cluster, next to Mailu: dovecot takes these logins only from the pod
+  network, so a port-forward does not work. The job needs the labels `network.yaml` in `flux/mailu`
+  lets through.
+- Name the accounts to import. `select --all` also creates mailboxes nobody can reach.
+- Aliases must also be in `mailAlias`, or mail to them is refused.
+- Contacts and calendars are not covered.
 
 ## Moving over, once you are happy
 

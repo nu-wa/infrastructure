@@ -118,4 +118,5 @@ in pkgs.writeText "media-directory.yaml" ''
         providers:
           - !Find [authentik_providers_ldap.ldapprovider, [name, ${q s.access.ldap.provider_name}]]
           - !KeyOf media-provider
+    ${lib.optionalString ((s.apps.mail_directory or null) != null) "      - !Find [authentik_providers_ldap.ldapprovider, [name, Infrastructure mail directory]]"}
 ''

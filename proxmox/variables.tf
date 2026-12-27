@@ -572,6 +572,12 @@ variable "apps" {
       base_dn       = string
       bind_username = string
     }))
+    # The mail server's directory: app passwords only, and only members of this group have mail.
+    mail_directory = optional(object({
+      base_dn       = string
+      bind_username = string
+      group         = string
+    }))
   })
   default = null
   validation {
@@ -584,6 +590,7 @@ variable "apps" {
       alltrue([for name in var.apps.admin_names : contains(var.apps.names, name)]) &&
       alltrue([for host in var.apps.admin_hosts : can(regex("^([a-z0-9-]+\\.)+[a-z]+$", host)) && !endswith(".${host}", ".${var.public_domain}")]) &&
       (var.apps.media_directory == null ? true : !endswith(var.apps.media_directory.base_dn, var.access.ldap.base_dn)) &&
+      (var.apps.mail_directory == null ? true : !endswith(var.apps.mail_directory.base_dn, var.access.ldap.base_dn)) &&
       (var.apps.grafana == null ? true : contains(var.apps.names, var.apps.grafana))
     )
     error_message = "Apps need their own domain, plain labels, known groups, a directory outside the servers' base DN, and an address listed in bgp.service_prefixes."
