@@ -473,6 +473,15 @@ spec:
       enabled: true
     kubeControllerManager:
       enabled: true
+      # Talos gives these a certificate of their own, made for localhost: it cannot be checked
+      # from here. They listen for this scrape through talos/control-plane-metrics.yaml.
+      vmScrape:
+        spec:
+          endpoints:
+            - bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+              port: http-metrics
+              scheme: https
+              tlsConfig: {insecureSkipVerify: true}
     kubeDns:
       enabled: false
     coreDns:
@@ -481,5 +490,14 @@ spec:
       enabled: true
     kubeScheduler:
       enabled: true
+      # Talos gives these a certificate of their own, made for localhost: it cannot be checked
+      # from here. They listen for this scrape through talos/control-plane-metrics.yaml.
+      vmScrape:
+        spec:
+          endpoints:
+            - bearerTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token
+              port: http-metrics
+              scheme: https
+              tlsConfig: {insecureSkipVerify: true}
     kubeProxy:
       enabled: false
