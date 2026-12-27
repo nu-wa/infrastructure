@@ -39,7 +39,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: vmauth
-          image: victoriametrics/vmauth:v1.133.0
+          image: victoriametrics/vmauth:v1.159.0
           args:
             - -auth.config=/config/auth.yaml
             - -configCheckInterval=1m
