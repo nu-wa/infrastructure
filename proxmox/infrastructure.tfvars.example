@@ -300,7 +300,7 @@ garage = {
 }
 
 forgejo = {
-  image              = "codeberg.org/forgejo/forgejo:15.0.2-rootless"
+  image              = "codeberg.org/forgejo/forgejo:17.0.5-rootless"
   bind_address       = "10.54.10.220"
   http_port          = 3000
   ssh_port           = 2222

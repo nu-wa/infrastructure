@@ -317,7 +317,7 @@ forgejo = {
   "data_directory" : "/srv/containers/forgejo/forge/data",
   "environment_file" : "/var/lib/private/forgejo.env",
   "http_port" : 3000,
-  "image" : "codeberg.org/forgejo/forgejo:15.0.2-rootless",
+  "image" : "codeberg.org/forgejo/forgejo:17.0.5-rootless",
   "ssh_port" : 2222
   login_groups      = ["administrators", "technical", "friends"]
 }
