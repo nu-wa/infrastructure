@@ -40,11 +40,15 @@ fn recipients_of(role: &str) -> Result<Vec<String>> {
     recipients(&text).with_context(|| path.display().to_string())
 }
 
-fn manifest(database_url: &str, client_secret: &str) -> Value {
+fn manifest(database_url: &str, client_secret: &str, encryption_key: &str) -> Value {
     json!({
         "apiVersion": "v1", "kind": "Secret", "type": "Opaque",
         "metadata": { "name": "nightshift-secrets", "namespace": "nightshift" },
-        "stringData": { "database_url": database_url, "oidc_client_secret": client_secret },
+        "stringData": {
+            "database_url": database_url,
+            "oidc_client_secret": client_secret,
+            "encryption_key": encryption_key,
+        },
     })
 }
 
@@ -58,9 +62,10 @@ pub fn run() -> Result<()> {
     let (database_keys, authentik_keys) = (recipients_of("database")?, recipients_of("authentik")?);
     let password = hex::encode(random(24)?);
     let client_secret = hex::encode(random(32)?);
+    let encryption_key = hex::encode(random(32)?);
     let url = postgres_url(&config, "nightshift", &password)?;
 
-    let plain = serde_yaml::to_string(&manifest(&url, &client_secret))?;
+    let plain = serde_yaml::to_string(&manifest(&url, &client_secret, &encryption_key))?;
     encrypt_for(&vm_files[0], &json!({ "nightshift_password": password }), &database_keys)?;
     let env = format!("NIGHTSHIFT_OIDC_CLIENT_SECRET={client_secret}\n");
     encrypt_for(&vm_files[1], &json!({ "nightshift_oidc_env": env }), &authentik_keys)?;
@@ -78,5 +83,13 @@ mod tests {
         let file = "a: ENC[x]\nsops:\n  age:\n    - recipient: age1one\n      enc: x\n    - recipient: age1two\n      enc: y\n";
         assert_eq!(recipients(file).unwrap(), ["age1one", "age1two"]);
         assert!(recipients("a: b\n").is_err());
+    }
+
+    #[test]
+    fn cluster_secret_has_every_key_the_deployment_needs() {
+        let secret = manifest("postgres://nightshift", "oidc", "encryption");
+        assert_eq!(secret["stringData"]["database_url"], "postgres://nightshift");
+        assert_eq!(secret["stringData"]["oidc_client_secret"], "oidc");
+        assert_eq!(secret["stringData"]["encryption_key"], "encryption");
     }
 }

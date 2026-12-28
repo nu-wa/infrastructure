@@ -57,11 +57,23 @@ spec:
           annotations:
             summary: 'Longhorn volume {{ $labels.volume }} is {{ $labels.state }}'
         - alert: VolumeBackupOld
-          expr: '(time() - (longhorn_volume_last_backup_at > 0) > 129600) and on(volume) (longhorn_volume_state{state="attached"} == 1)'
+          expr: '(time() - longhorn_volume_last_backup_at > 129600) and on(volume) (longhorn_volume_state{state="attached"} == 1)'
           for: 30m
           labels: {severity: warning}
           annotations:
             summary: 'No backup of {{ $labels.volume }} for over 36 hours'
+        - alert: NightshiftUnavailable
+          expr: 'kube_deployment_status_replicas_available{namespace="nightshift",deployment="nightshift-server"} < 1'
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: 'Nightshift has no available server replica'
+        - alert: NightshiftDataAlmostFull
+          expr: '1 - kubelet_volume_stats_available_bytes{namespace="nightshift",persistentvolumeclaim="nightshift-data-v1"} / kubelet_volume_stats_capacity_bytes{namespace="nightshift",persistentvolumeclaim="nightshift-data-v1"} > 0.85'
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: 'The Nightshift data volume is over 85% full'
         - alert: SiteDown
           expr: 'probe_success == 0'
           for: 5m

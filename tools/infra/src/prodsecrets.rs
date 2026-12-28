@@ -168,9 +168,9 @@ fn write_private(path: &Path, content: &[u8]) -> Result<()> {
 
 /// Where an app in the cluster finds its database, named like its login. The password is hexadecimal, so it needs no escaping.
 pub(crate) fn postgres_url(config: &Value, name: &str, password: &str) -> Result<String> {
-    let name = config["vms"]["database"]["name"].as_str().context("the database VM has no name")?;
+    let host = config["vms"]["database"]["name"].as_str().context("the database VM has no name")?;
     let domain = config["internal_domain"].as_str().context("internal_domain is not set")?;
-    Ok(format!("postgres://ksbh:{password}@{name}.{domain}:5432/ksbh"))
+    Ok(format!("postgres://{name}:{password}@{host}.{domain}:5432/{name}"))
 }
 
 pub fn run(from: &Path) -> Result<()> {
@@ -336,6 +336,7 @@ mod tests {
     fn ksbh_reaches_its_database_by_name() {
         let config = json!({ "internal_domain": "vm.lab.test", "vms": { "database": { "name": "database" } } });
         assert_eq!(postgres_url(&config, "ksbh", "0a").unwrap(), "postgres://ksbh:0a@database.vm.lab.test:5432/ksbh");
+        assert_eq!(postgres_url(&config, "nightshift", "0b").unwrap(), "postgres://nightshift:0b@database.vm.lab.test:5432/nightshift");
         assert!(postgres_url(&json!({}), "ksbh", "0a").is_err());
     }
 

@@ -298,7 +298,7 @@ spec:
             params: {module: [web]}
             scrape_interval: 1m
             static_configs:
-              - targets: ["https://mail.yannis.codes", "https://jmap.yannis.codes", "https://authentik.yannis.codes", "https://netbird.yannis.codes", "https://67mjelly.kys.dog", "https://seerr.kys.dog", "https://vm-gr.kys.dog", "https://ntfy.kys.dog", "https://ksbh.rs", "https://charts.ksbh.rs", "https://pitieunjob.fr"]
+              - targets: ["https://mail.yannis.codes", "https://jmap.yannis.codes", "https://authentik.yannis.codes", "https://netbird.yannis.codes", "https://nightshift.yannis.codes", "https://67mjelly.kys.dog", "https://seerr.kys.dog", "https://vm-gr.kys.dog", "https://ntfy.kys.dog", "https://ksbh.rs", "https://charts.ksbh.rs", "https://pitieunjob.fr"]
             relabel_configs:
               - source_labels: [__address__]
                 target_label: __param_target
