@@ -94,7 +94,7 @@ spec:
       containers:
         - name: server
           # Tag updated by Flux ImageUpdateAutomation
-          image: harbor.internal.yannis.codes/registry/nightshift-server:latest # {"$imagepolicy": "nightshift:nightshift-server"}
+          image: harbor.internal.yannis.codes/registry/nightshift-server:07733866ccd9-20261228162353 # {"$imagepolicy": "nightshift:nightshift-server"}
           ports:
             - name: http
               containerPort: 8080
@@ -132,27 +132,27 @@ spec:
             - name: BIND_ADDR
               value: 0.0.0.0:8080
           startupProbe:
-            httpGet: { path: /health, port: http }
+            httpGet: {path: /health, port: http}
             periodSeconds: 5
             failureThreshold: 24
           livenessProbe:
-            httpGet: { path: /health, port: http }
+            httpGet: {path: /health, port: http}
             periodSeconds: 30
             timeoutSeconds: 5
           readinessProbe:
-            httpGet: { path: /health, port: http }
+            httpGet: {path: /health, port: http}
             timeoutSeconds: 5
           resources:
-            requests: { cpu: 500m, memory: 512Mi }
-            limits: { memory: 2Gi }
+            requests: {cpu: 500m, memory: 512Mi}
+            limits: {memory: 2Gi}
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: false
             capabilities:
               drop: [ALL]
           volumeMounts:
-            - { name: data, mountPath: /data }
-            - { name: media, mountPath: /media }
+            - {name: data, mountPath: /data}
+            - {name: media, mountPath: /media}
       volumes:
         - name: data
           persistentVolumeClaim:
