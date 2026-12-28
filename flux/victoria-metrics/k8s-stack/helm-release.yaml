@@ -110,6 +110,10 @@ spec:
         type: pvc
         size: 32Gi
         storageClassName: longhorn
+      # One pod at a time can hold its volume: a new one on another node would wait for ever.
+      deploymentStrategy:
+        type: Recreate
+        rollingUpdate: null
       plugins:
         - victoriametrics-metrics-datasource
         - victoriametrics-logs-datasource
