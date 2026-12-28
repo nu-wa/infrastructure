@@ -25,7 +25,7 @@ spec:
   values:
     image:
         repository: victoriametrics/vlagent
-        tag: "v1.43.1"
+        tag: "v1.57.0"
     remoteWrite:
       - url: "http://victoria-logs-single-server.victoria-metrics.svc.cluster.local:9428"
     collector:

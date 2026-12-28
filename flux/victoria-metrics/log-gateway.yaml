@@ -32,7 +32,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: vlagent
-          image: victoriametrics/vlagent:v1.43.1
+          image: victoriametrics/vlagent:v1.57.0
           args:
             - -httpListenAddr=:9429
             - -remoteWrite.url=http://victoria-logs-single-server.victoria-metrics.svc.cluster.local:9428/internal/insert
