@@ -51,7 +51,7 @@ spec:
                   readOnly: true
           containers:
             - name: setup
-              image: python:3.13-alpine
+              image: python:3.15-alpine
               command:
                 - python
                 - /setup/setup.py
