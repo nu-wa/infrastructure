@@ -27,7 +27,7 @@ spec:
       enabled: true
       image:
         repository: victoriametrics/operator
-        tag: "v0.66.1"
+        tag: "v0.76.0"
       crds:
         enabled: true
         # The chart would use rancher/kubectl with the cluster's version as the tag, and not every
