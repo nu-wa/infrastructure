@@ -17,6 +17,7 @@ pub mod lease;
 pub mod mailcopy;
 pub mod mailsetup;
 pub mod monitoringsecrets;
+pub mod nightshiftsecret;
 pub mod ntfysecret;
 pub mod password;
 pub mod prodsecrets;

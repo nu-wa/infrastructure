@@ -166,8 +166,8 @@ fn write_private(path: &Path, content: &[u8]) -> Result<()> {
     Ok(())
 }
 
-/// Where ksbh finds its database. The password is hexadecimal, so it needs no escaping.
-fn ksbh_postgres_url(config: &Value, password: &str) -> Result<String> {
+/// Where an app in the cluster finds its database, named like its login. The password is hexadecimal, so it needs no escaping.
+pub(crate) fn postgres_url(config: &Value, name: &str, password: &str) -> Result<String> {
     let name = config["vms"]["database"]["name"].as_str().context("the database VM has no name")?;
     let domain = config["internal_domain"].as_str().context("internal_domain is not set")?;
     Ok(format!("postgres://ksbh:{password}@{name}.{domain}:5432/ksbh"))
@@ -308,7 +308,7 @@ pub fn run(from: &Path) -> Result<()> {
     for (name, namespace, key, value) in [
         ("ksbh-oidc", "ksbh", "client_secret", identity.get("ksbh_client_secret")?),
         ("ksbh-pow", "ksbh", "secret", identity.get("proof_of_work_secret")?),
-        ("ksbh-postgres", "ksbh", "postgres-url", ksbh_postgres_url(&config, &database["ksbh"])?),
+        ("ksbh-postgres", "ksbh", "postgres-url", postgres_url(&config, "ksbh", &database["ksbh"])?),
         ("grafana-oidc", "victoria-metrics", "client_secret", identity.get("grafana_client_secret")?),
         ("jellyfin-ldap", "media", "password", identity.get("media_ldap_password")?),
         ("garage-metrics", "victoria-metrics", "token", metrics_token(&garage)?),
@@ -335,8 +335,8 @@ mod tests {
     #[test]
     fn ksbh_reaches_its_database_by_name() {
         let config = json!({ "internal_domain": "vm.lab.test", "vms": { "database": { "name": "database" } } });
-        assert_eq!(ksbh_postgres_url(&config, "0a").unwrap(), "postgres://ksbh:0a@database.vm.lab.test:5432/ksbh");
-        assert!(ksbh_postgres_url(&json!({}), "0a").is_err());
+        assert_eq!(postgres_url(&config, "ksbh", "0a").unwrap(), "postgres://ksbh:0a@database.vm.lab.test:5432/ksbh");
+        assert!(postgres_url(&json!({}), "ksbh", "0a").is_err());
     }
 
     #[test]

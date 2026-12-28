@@ -1,0 +1,55 @@
+# Built by .forgejo/workflows/build-server-image.yml in the nightshift repository.
+# The newest image tag is written into app.yaml by ImageUpdateAutomation.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: nightshift-server
+spec:
+  image: harbor.internal.yannis.codes/registry/nightshift-server
+  interval: 2m
+  secretRef:
+    name: flux-image-update-registry-auth
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: nightshift-server
+spec:
+  imageRepositoryRef:
+    name: nightshift-server
+  filterTags:
+    pattern: "^[a-f0-9]{12}-(?P<ts>[0-9]{14})$"
+    extract: "$ts"
+  policy:
+    numerical:
+      order: asc
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: nightshift-server
+spec:
+  interval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  update:
+    path: ./flux/nightshift/app.yaml
+    strategy: Setters
+  git:
+    checkout:
+      ref:
+        branch: main
+    push:
+      branch: main
+    commit:
+      author:
+        email: group258_bot1@noreply.git.yannis.codes
+        name: fluxcdbot
+      messageTemplate: |
+        Update the nightshift-server image
+
+        {{ range .Changed.Changes -}}
+        - {{ .OldValue }} -> {{ .NewValue }}
+        {{ end -}}

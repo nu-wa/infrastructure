@@ -255,6 +255,10 @@ router = {
 # The mail server's database. Its password is in secrets/vms/database-stalwart.sops.yaml.
 # database = { stalwart = true }
 
+# Nightshift: its database and Authentik login. Run `infra nightshift-secret` first, and add the
+# hostname to apps.admin_hosts.
+# nightshift = { hostname = "nightshift.example.com" }
+
 authentik = {
   "public_hostname"             = "authentik.example.com"
   "image"                       = "ghcr.io/goauthentik/server:2026.11.1"

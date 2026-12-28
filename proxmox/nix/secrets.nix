@@ -11,6 +11,7 @@ let
   peer = builtins.elem role [ "router" "workstation" "caddy" "forgejo" "garage" "harbor" "runner" "nfs" "crowdsec" ];
   localTls = (settings.lab or { }).local_tls_enabled or false;
   at = path: { inherit path; mode = "0400"; };
+  nightshift = (settings.nightshift or null) != null;
   authentikOwned = key: {
     inherit key;
     uid = settings.authentik.service_uid;
@@ -28,6 +29,8 @@ let
     } // lib.optionalAttrs (settings.database.stalwart or false) {
       # A file of its own, so adding it did not mean opening the others.
       db-stalwart = { key = "stalwart_password"; sopsFile = ../secrets/vms/database-stalwart.sops.yaml; };
+    } // lib.optionalAttrs nightshift {
+      db-nightshift = { key = "nightshift_password"; sopsFile = ../secrets/vms/database-nightshift.sops.yaml; };
     } // lib.optionalAttrs ((settings.database.offsite_repository or null) != null) {
       restic_password = { };
       storagebox_key = { };
@@ -42,6 +45,8 @@ let
       bootstrap_env = { mode = "0400"; };
     } // lib.optionalAttrs ((settings.authentik.email or null) != null) {
       authentik-smtp-password = authentikOwned "authentik_smtp_password";
+    } // lib.optionalAttrs nightshift {
+      nightshift_oidc_env = { sopsFile = ../secrets/vms/authentik-nightshift.sops.yaml; mode = "0400"; };
     };
     netbird.netbird_env = at settings.netbird.environment_file;
     caddy = lib.optionalAttrs (!localTls) { ovh_env = at "${settings.caddy.compose_directory}/.env.ovh"; };

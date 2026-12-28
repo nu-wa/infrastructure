@@ -272,6 +272,16 @@ variable "database" {
   }
 }
 
+variable "nightshift" {
+  description = "The Nightshift app in the cluster, or null without it: a database, and a login with Authentik. `infra nightshift-secret` makes its passwords."
+  type        = object({ hostname = string })
+  default     = null
+  validation {
+    condition     = var.nightshift == null ? true : can(regex("^([a-z0-9-]+\\.)+[a-z]+$", var.nightshift.hostname))
+    error_message = "nightshift.hostname must be a DNS name."
+  }
+}
+
 variable "authentik" {
   description = "Authentik software and restore gate; these are nonsecret settings for the standalone VM."
   type = object({

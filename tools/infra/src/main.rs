@@ -240,6 +240,8 @@ enum Commands {
     },
     /// Make the ntfy server's logins, encrypted, in secrets/ntfy.yaml.
     NtfySecret,
+    /// Make Nightshift's database password and login secret, encrypted.
+    NightshiftSecret,
     /// Create the mail server's domains, DKIM keys and accounts. Needs kubectl, docker and openssl.
     MailSetup {
         /// Addresses and aliases to create (JSON, not in the repository).
@@ -638,6 +640,7 @@ fn main() -> anyhow::Result<()> {
         Commands::UpdateRisk => infra::updaterisk::run(),
         Commands::SyncVersions { vms } => infra::versions::run(&vms),
         Commands::NtfySecret => infra::ntfysecret::run(),
+        Commands::NightshiftSecret => infra::nightshiftsecret::run(),
         Commands::MailSetup { accounts } => infra::mailsetup::run(&accounts),
         Commands::MailCopy { accounts, dry_run } => infra::mailcopy::run(&accounts, dry_run),
         Commands::MailDns => infra::mailsetup::dns(),

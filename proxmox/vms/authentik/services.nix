@@ -50,6 +50,7 @@ let
       INFRA_LDAP_OUTPOST_NAME = infra.access.ldap.outpost_name;
     };
     environmentFiles = lib.optionals (command == "worker") ([ infra.identity.blueprint_environment_file ]
+      ++ lib.optional ((infra.nightshift or null) != null) config.sops.secrets.nightshift_oidc_env.path
       ++ lib.optional (config.sops.secrets ? bootstrap_env) config.sops.secrets.bootstrap_env.path);
     volumes = [
       "/var/lib/authentik/data:/data"

@@ -19,7 +19,9 @@ let
     { name = "roundcube"; database = "roundcube"; owner = "mailu"; from = infra.networks.k8s.cidr; }
     { name = "ksbh"; database = "ksbh"; owner = "ksbh"; from = infra.networks.k8s.cidr; }
   ] ++ lib.optional (infra.database.stalwart or false)
-    { name = "stalwart"; database = "stalwart"; owner = "stalwart"; from = infra.networks.k8s.cidr; };
+    { name = "stalwart"; database = "stalwart"; owner = "stalwart"; from = infra.networks.k8s.cidr; }
+  ++ lib.optional ((infra.nightshift or null) != null)
+    { name = "nightshift"; database = "nightshift"; owner = "nightshift"; from = infra.networks.k8s.cidr; };
   owners = lib.unique (map (d: d.owner) databases);
   passwordFile = owner: "/run/secrets/db-${owner}";
   dumpDirectory = "/var/backup/postgresql";

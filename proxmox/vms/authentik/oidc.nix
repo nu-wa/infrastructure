@@ -22,6 +22,16 @@ let
       redirects = [ "https://forge.${s.public_domain}/user/oauth2/Authentik/callback" ];
       groups = map (key: i.groups.${key}) s.forgejo.login_groups;
     };
+  } // lib.optionalAttrs ((s.nightshift or null) != null) {
+    # Nightshift signs people in itself, so this is its own login and not the one ksbh asks for.
+    nightshift = {
+      client_id = "nightshift";
+      slug = "nightshift";
+      type = "confidential";
+      secret = "NIGHTSHIFT_OIDC_CLIENT_SECRET";
+      redirects = [ "https://${s.nightshift.hostname}/api/v1/auth/oidc/callback" ];
+      groups = map (key: i.groups.${key}) s.apps.admin_groups;
+    };
   } // lib.optionalAttrs ((s.apps or null) != null) {
     # ksbh asks for this login in front of every app. It lets in whoever
     # Authentik lets in, so the groups here are what decides. "sso" is the module's name there.

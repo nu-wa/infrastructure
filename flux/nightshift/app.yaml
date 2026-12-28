@@ -1,0 +1,140 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nightshift-data
+  annotations:
+    # Uploaded files and engine binaries: kept even when this file goes.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn-single-replica
+  resources:
+    requests:
+      storage: 256Gi
+---
+# Single-replica Longhorn storage class for nightshift.
+# One replica = no cross-node replication overhead, fine for a single-node pool.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: longhorn-single-replica
+provisioner: driver.longhorn.io
+parameters:
+  numberOfReplicas: "1"
+  staleReplicaTimeout: "2880"
+  fromBackup: ""
+  recurringJobSelector: "[]"
+  storageClass: ""
+  backingImage: ""
+  diskSelector: ""
+  nodeSelector: ""
+reclaimPolicy: Delete
+allowVolumeExpansion: true
+volumeBindingMode: Immediate
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nightshift-server
+spec:
+  replicas: 1
+  # Single replica: file uploads are on one volume.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nightshift-server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nightshift-server
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: flux-image-update-registry-auth
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: server
+          # Tag updated by Flux ImageUpdateAutomation
+          image: harbor.internal.yannis.codes/registry/nightshift-server:latest # {"$imagepolicy": "nightshift:nightshift-server"}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: nightshift-secrets
+                  key: database_url
+            - name: OIDC_ISSUER
+              value: https://authentik.yannis.codes/application/o/nightshift/
+            - name: OIDC_CLIENT_ID
+              value: nightshift
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: nightshift-secrets
+                  key: oidc_client_secret
+            - name: ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: nightshift-secrets
+                  key: encryption_key
+            - name: OIDC_REDIRECT_URI
+              value: https://nightshift.yannis.codes/api/v1/auth/oidc/callback
+            # Authentik group names, read at sign-in. Only these may use it; the first also manages it.
+            - name: OIDC_ALLOWED_GROUPS
+              value: administrators,tech
+            - name: OIDC_ADMIN_GROUPS
+              value: administrators
+            - name: DATA_DIR
+              value: /data
+            - name: DASHBOARD_DIR
+              value: /app/dashboard
+            - name: BIND_ADDR
+              value: 0.0.0.0:8080
+          startupProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 500m, memory: 512Mi }
+            limits: { memory: 2Gi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: nightshift-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nightshift-server
+spec:
+  selector:
+    app.kubernetes.io/name: nightshift-server
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
