@@ -20,7 +20,7 @@ zeroize = { version = "1", features = ["derive"] }
 ureq = { version = "2", features = ["tls", "json"] }
 fatfs = "0.3"
 rustls-pemfile = "2.2.0"
-bcrypt = "0.17"
+bcrypt = "0.19"
 
 [profile.release]
 opt-level = 2
