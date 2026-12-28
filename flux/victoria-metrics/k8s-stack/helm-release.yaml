@@ -128,6 +128,7 @@ spec:
             - |
               import os
               import sqlite3
+              import tempfile
               from pathlib import Path
 
               os.umask(0o077)
@@ -149,8 +150,15 @@ spec:
                           if changes:
                               backup = path.with_name('grafana.db.before-datasource-uids')
                               if not backup.exists():
-                                  with sqlite3.connect(backup) as saved:
-                                      db.backup(saved)
+                                  fd, temporary = tempfile.mkstemp(prefix=backup.name + '.', dir=path.parent)
+                                  os.close(fd)
+                                  try:
+                                      with sqlite3.connect(temporary) as saved:
+                                          db.backup(saved)
+                                      os.replace(temporary, backup)
+                                  finally:
+                                      if os.path.exists(temporary):
+                                          os.unlink(temporary)
                               with db:
                                   db.executemany('UPDATE data_source SET uid = ? WHERE id = ?',
                                                  [(new_uid, row_id) for row_id, _, _, new_uid in changes])
