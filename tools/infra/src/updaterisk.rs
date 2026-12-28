@@ -78,14 +78,28 @@ fn release_notes(body: &str) -> &str {
 fn effect(file: &str, vms: &[String]) -> String {
     let infra = "tools/infra/target/release/infra";
     let block = |text: &str, commands: &[String]| format!("{text}\n\n  ```sh\n  {}\n  ```", commands.join("\n  "));
-    let pull = "git pull".to_string();
+    let pull = "git pull --ff-only".to_string();
     if file.starts_with("flux/flux-system/") {
         block("Merging changes nothing running: Flux does not apply itself.", &[pull, "kubectl apply --server-side --force-conflicts -k flux/flux-system".into()])
     } else if file.starts_with("flux/") {
-        block(
-            "Merging **deploys it**: Flux applies it within about ten minutes. To check:",
-            &["kubectl get kustomizations,helmreleases -A".into()],
-        )
+        let rollout = match file {
+            "flux/media/jellyfin/helm-release.yaml" => Some(("media", "jellyfin", "media-jellyfin")),
+            "flux/tools/valkey/helm-release.yaml" => Some(("tools", "valkey", "tools-valkey")),
+            "flux/victoria-metrics/k8s-stack/helm-release.yaml" => {
+                Some(("victoria-metrics", "victoria-metrics-k8s-stack", "victoria-metrics-k8s-stack-grafana"))
+            }
+            _ => None,
+        };
+        let mut commands = vec!["kubectl get kustomizations -n flux-system".into()];
+        let mut message = "Merging **deploys it**. Confirm Flux applied the merge revision before checking the rollout.".to_string();
+        if let Some((namespace, release, deployment)) = rollout {
+            message.push_str(&format!(" `{deployment}` uses Recreate. Expect downtime if its pod changes."));
+            commands.push(format!("kubectl get helmrelease -n {namespace} {release}"));
+            commands.push(format!("kubectl rollout status -n {namespace} deployment/{deployment} --timeout=10m"));
+        } else {
+            commands.push("kubectl get helmreleases -A".into());
+        }
+        block(&message, &commands)
     } else if file == versions::EXAMPLE {
         let mut commands = vec![pull];
         let rest: Vec<&str> = vms.iter().map(String::as_str).filter(|vm| !["forgejo", "talos"].contains(vm)).collect();
@@ -237,7 +251,7 @@ fn security_report(fixes: &[Fix], old: &str, new: &str, complete: bool) -> Strin
     if !complete {
         parts.extend(["**Too many commits to read them all**: treat this one as urgent.".into(), String::new()]);
     }
-    parts.push("Merging changes nothing running. Afterwards, with the VMs to update:\n\n```sh\ngit pull\nINFRA_ADMIN=1 tools/infra/target/release/infra update <vm>... --tfvars proxmox/infrastructure.tfvars\n```".into());
+    parts.push("Merging changes nothing running. Afterwards, with the VMs to update:\n\n```sh\ngit pull --ff-only\nINFRA_ADMIN=1 tools/infra/target/release/infra update <vm>... --tfvars proxmox/infrastructure.tfvars\n```".into());
     parts.join("\n")
 }
 
@@ -262,10 +276,16 @@ impl Forge {
     }
 
     fn comments(&self, number: u64) -> Result<Vec<(u64, String)>> {
-        let comments = self.get(&format!("/issues/{number}/comments"))?;
-        Ok(comments.as_array().into_iter().flatten()
-            .filter_map(|c| Some((c["id"].as_u64()?, c["body"].as_str()?.to_string())))
-            .collect())
+        let mut comments = Vec::new();
+        for page in 1.. {
+            let result = self.get(&format!("/issues/{number}/comments?limit=50&page={page}"))?;
+            let batch = result.as_array().context("no list of comments")?;
+            if batch.is_empty() {
+                break;
+            }
+            comments.extend(batch.iter().filter_map(|c| Some((c["id"].as_u64()?, c["body"].as_str()?.to_string()))));
+        }
+        Ok(comments)
     }
 
     fn label_security(&self, number: u64) -> Result<()> {

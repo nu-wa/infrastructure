@@ -117,62 +117,9 @@ spec:
       plugins:
         - victoriametrics-metrics-datasource
         - victoriametrics-logs-datasource
-      # Grafana 13 fails provisioning when a datasource already has the same name but an old UID.
-      # Keep its row ID and other state; change only the provisioned UIDs before Grafana starts.
-      extraInitContainers:
-        - name: migrate-datasource-uids
-          image: docker.io/library/python:3.13.18-alpine3.23
-          command:
-            - python3
-            - -c
-            - |
-              import os
-              import sqlite3
-              import tempfile
-              from pathlib import Path
-
-              os.umask(0o077)
-              path = Path('/var/lib/grafana/grafana.db')
-              if path.exists():
-                  with sqlite3.connect(path) as db:
-                      if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='data_source'").fetchone():
-                          targets = {
-                              'VictoriaMetrics': 'VictoriaMetrics',
-                              'VictoriaMetrics (DS)': 'VictoriaMetricsDS',
-                              'VictoriaLogs': 'victorialogs',
-                          }
-                          rows = db.execute('SELECT id, name, uid FROM data_source WHERE org_id = 1').fetchall()
-                          changes = [(row_id, name, uid, targets[name]) for row_id, name, uid in rows
-                                     if name in targets and uid != targets[name]]
-                          for row_id, name, old_uid, new_uid in changes:
-                              if any(other_id != row_id and uid == new_uid for other_id, _, uid in rows):
-                                  raise RuntimeError(f'UID {new_uid} already belongs to another datasource')
-                          if changes:
-                              backup = path.with_name('grafana.db.before-datasource-uids')
-                              if not backup.exists():
-                                  fd, temporary = tempfile.mkstemp(prefix=backup.name + '.', dir=path.parent)
-                                  os.close(fd)
-                                  try:
-                                      with sqlite3.connect(temporary) as saved:
-                                          db.backup(saved)
-                                      os.replace(temporary, backup)
-                                  finally:
-                                      if os.path.exists(temporary):
-                                          os.unlink(temporary)
-                              with db:
-                                  db.executemany('UPDATE data_source SET uid = ? WHERE id = ?',
-                                                 [(new_uid, row_id) for row_id, _, _, new_uid in changes])
-                              print('Updated datasource UIDs:', ', '.join(name for _, name, _, _ in changes))
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: [ALL]
-          volumeMounts:
-            - name: storage
-              mountPath: /var/lib/grafana
       # Grafana has no setting for a stylesheet. This links ours in a copy of its page, which is mounted over the
       # original. To remove the look, take out the next three and the two settings above that name it.
+      extraInitContainers:
         - name: look
           image: "{{ .Values.image.registry }}/{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           command:
