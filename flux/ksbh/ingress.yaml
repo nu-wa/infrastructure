@@ -1,6 +1,31 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
+  # KSBH accepts host-only rules: they load the matching certificate but create no route. Unknown
+  # subdomains therefore complete TLS with their existing per-domain wildcard certificate, then
+  # receive KSBH's built-in 404. Keeping the certificates separate avoids linking domains in one
+  # Certificate Transparency entry.
+  name: wildcard-certificates
+  namespace: ksbh
+  annotations:
+    ksbh.rs/excluded-modules: "private-only"
+spec:
+  ingressClassName: ksbh
+  tls:
+    - hosts: ["*.yannis.codes"]
+      secretName: yannis-codes
+    - hosts: ["*.kys.dog"]
+      secretName: kys-dog
+    - hosts: ["*.ksbh.rs"]
+      secretName: ksbh-rs
+  rules:
+    - host: "*.yannis.codes"
+    - host: "*.kys.dog"
+    - host: "*.ksbh.rs"
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
   name: ksbh-charts
   namespace: ksbh
   annotations:
