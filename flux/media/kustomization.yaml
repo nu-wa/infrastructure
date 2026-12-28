@@ -93,15 +93,6 @@ configMapGenerator:
     options:
       annotations:
         kustomize.toolkit.fluxcd.io/substitute: disabled
-  - name: theme-seerr
-    namespace: media
-    files:
-      - ./seerr/look/add.js
-      - ./theme/seerr.css
-      - ./theme/glow.js
-    options:
-      annotations:
-        kustomize.toolkit.fluxcd.io/substitute: disabled
 
 configurations:
   - ./helm-names.yaml
