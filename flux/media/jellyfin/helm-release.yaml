@@ -76,7 +76,7 @@ spec:
     extraInitContainers:
       - name: ldap-plugin
         # busybox cannot make a secure connection to Jellyfin's server.
-        image: docker.io/curlimages/curl:8.11.1
+        image: docker.io/curlimages/curl:8.24.0
         env:
           - name: BIND_PASSWORD
             valueFrom:
