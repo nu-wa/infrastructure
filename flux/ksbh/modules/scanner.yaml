@@ -1,0 +1,14 @@
+# Answers 403 to clients that keep asking for paths that do not exist (/.env, /wp-login.php, ...).
+# Global: runs on every site. Private-only sites answer outsiders with 403 first (weight 100), so
+# this mainly sees traffic that reaches public sites.
+apiVersion: modules.ksbh.rs/v1
+kind: ModuleConfiguration
+metadata:
+  name: scanner
+spec:
+  type: scanner
+  weight: 5
+  global: true
+  capabilities: [client, logging]
+  config:
+    threshold: "14"

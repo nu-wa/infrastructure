@@ -1,0 +1,19 @@
+# Bans the address of any client that requests the trap path for a day. No site here runs WordPress,
+# so nothing legitimate asks for /wp-login.php. The trap has to be exact: /wp-login.php/ does not count.
+# Bans are rows in Postgres (postgresUrlSecret in helm-release.yaml) and survive restarts. To lift
+# one, see the ban-list docs: delete its row in the module's ksbh_ban_list_* schema.
+# weight 110: runs before private-only (100), so a trap hit from the internet bans the address even on
+# private sites. on_error "open": a database outage lets requests through instead of blocking everyone.
+apiVersion: modules.ksbh.rs/v1
+kind: ModuleConfiguration
+metadata:
+  name: ban-list
+spec:
+  type: ban-list
+  weight: 110
+  global: true
+  capabilities: [database, database-write, logging]
+  config:
+    trap: /wp-login.php
+    ban_seconds: "86400"
+    on_error: open

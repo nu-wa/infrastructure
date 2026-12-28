@@ -1,0 +1,16 @@
+# Answers 429 when one session, one address or one network sends too many requests. The docs'
+# defaults (300 per session) are a starting point, and media streaming and agent traffic are busier
+# than a page visit, so the values are raised. Tune them from the ksbh metrics.
+apiVersion: modules.ksbh.rs/v1
+kind: ModuleConfiguration
+metadata:
+  name: rate-limit
+spec:
+  type: rate-limit
+  weight: 10
+  global: true
+  capabilities: [client, logging]
+  config:
+    limit: "600"
+    address_limit: "2000"
+    network_limit: "6000"

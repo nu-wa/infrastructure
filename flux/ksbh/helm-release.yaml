@@ -45,7 +45,8 @@ spec:
       # The router keeps the client's address, so no proxy in front has to be trusted. "private-only"
       # depends on that: leave externalTrafficPolicy at Local.
       wasm:
-        allowedCapabilities: [logging, client, storage, clock, files, outbound-http, secure-random]
+        # database and database-write are for ban-list, which stores its bans in Postgres.
+        allowedCapabilities: [logging, client, storage, clock, files, outbound-http, secure-random, database, database-write]
       sessions:
         # Sign-ins and proof-of-work passes live on the session. Keep this at least as long as
         # session_ttl_seconds of the module "sso".

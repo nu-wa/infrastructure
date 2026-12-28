@@ -18,6 +18,9 @@ resources:
   - ./docs.ksbh.rs/flux-image/image-update-automation.yaml
 
   - ./modules/private-only.yaml
+  - ./modules/ban-list.yaml
+  - ./modules/scanner.yaml
+  - ./modules/rate-limit.yaml
   - ./modules/robots.yaml
   - ./modules/pow.yaml
   - ./modules/sso.yaml
