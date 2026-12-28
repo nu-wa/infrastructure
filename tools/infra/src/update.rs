@@ -76,8 +76,14 @@ impl Health {
                 }
                 (Some("port"), Some(protocol)) => {
                     // Ports from 32768 up are picked at random and change on every start.
-                    let port = words.next().and_then(|a| a.rsplit_once(':')).and_then(|(_, p)| p.parse::<u32>().ok());
-                    if let Some(port) = port.filter(|p| *p < 32768) {
+                    let address = words.next().and_then(|a| a.rsplit_once(':'));
+                    let port = address.and_then(|(_, p)| p.parse::<u32>().ok());
+                    // RPC helpers (rpc.statd on the NFS server) talk to themselves over a reserved
+                    // port picked at every start.
+                    let random_loopback = protocol == "udp"
+                        && address.is_some_and(|(host, _)| host.starts_with("127."))
+                        && port.is_some_and(|p| (512..1024).contains(&p));
+                    if let Some(port) = port.filter(|p| *p < 32768 && !random_loopback) {
                         health.ports.insert(format!("{protocol}/{port}"));
                     }
                 }
@@ -112,9 +118,12 @@ impl Health {
     }
 }
 
-/// Units that come and go with logins and with this tool itself.
+/// Units that come and go with logins and with this tool itself, and jobs that finish by design
+/// (authentik-identity applies the sign-in settings and exits; a failure still shows as failed).
 fn transient(unit: &str) -> bool {
-    ["user@", "run-", "infra-", "session-", "getty@", "serial-getty@", "sshd@"].iter().any(|p| unit.starts_with(p))
+    ["user@", "run-", "infra-", "session-", "getty@", "serial-getty@", "sshd@", "authentik-identity."]
+        .iter()
+        .any(|p| unit.starts_with(p))
 }
 
 fn quote(script: &str) -> String {
@@ -185,6 +194,7 @@ impl Guest<'_> {
     fn wait_healthy(&self, before: &Health) -> Result<()> {
         let started = Instant::now();
         let mut good = 0;
+        let mut last_failure = None;
         loop {
             let problems = match self.health() {
                 Ok(now) => now.problems(before),
@@ -195,8 +205,17 @@ impl Guest<'_> {
             if good >= 2 {
                 return Ok(());
             }
+            if !problems.is_empty() {
+                last_failure = Some(problems.join("; "));
+            }
             if started.elapsed() > HEALTH_WAIT {
-                bail!("{}", problems.join("; "));
+                if good == 1 {
+                    bail!(
+                        "only one consecutive healthy reading before the deadline; last failure: {}",
+                        last_failure.as_deref().unwrap_or("none")
+                    );
+                }
+                bail!("{}", last_failure.as_deref().unwrap_or("no healthy reading before the deadline"));
             }
             sleep(Duration::from_secs(15));
         }
@@ -368,7 +387,8 @@ impl Guest<'_> {
             if current.trim() == old {
                 bail!("{role}: unhealthy after reboot: {problem:#}");
             }
-            println!("{role}: unhealthy after reboot, going back to the previous system");
+            eprintln!("{role}: unhealthy after reboot: {problem:#}");
+            eprintln!("{role}: going back to the previous system");
             self.keep(old)?;
             self.reboot()?;
             bail!("{role}: update rejected after reboot: {problem:#}");
@@ -416,6 +436,20 @@ mod tests {
     fn same_state_is_healthy() {
         let before = Health::parse(BEFORE);
         assert!(Health::parse(BEFORE).problems(&before).is_empty());
+    }
+
+    #[test]
+    fn a_reserved_loopback_udp_port_may_move() {
+        let before = Health::parse("port udp 127.0.0.1:895\nport udp 0.0.0.0:111\n");
+        assert_eq!(Health::parse("port udp 127.0.0.1:899\n").problems(&before), vec!["no longer listening on udp/111"]);
+    }
+
+    #[test]
+    fn a_finished_job_is_not_a_stopped_service() {
+        let before = Health::parse("running authentik-identity.service\nknown authentik-identity.service\n");
+        assert!(Health::parse("known authentik-identity.service\n").problems(&before).is_empty());
+        let failed = Health::parse("failed authentik-identity.service\n");
+        assert_eq!(failed.problems(&before), vec!["failed unit authentik-identity.service"]);
     }
 
     #[test]
