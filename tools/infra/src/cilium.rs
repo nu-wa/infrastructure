@@ -35,6 +35,26 @@ pub fn install(kubeconfig: &Path) -> Result<()> {
     let repo = field(&dir.join("helm-repo.yaml"), &["spec", "url"])?;
     let values = dir.join("values.yaml");
 
+    // Check the API before Helm: a wrong server or a proxy in front of it gives Helm a confusing error.
+    let server = Command::new("kubectl")
+        .env("KUBECONFIG", kubeconfig)
+        .args(["config", "view", "--minify", "-o", "jsonpath={.clusters[0].cluster.server}"])
+        .output()
+        .context("start kubectl")?;
+    let server = String::from_utf8_lossy(&server.stdout).trim().to_owned();
+    let ready = Command::new("kubectl")
+        .env("KUBECONFIG", kubeconfig)
+        .args(["get", "--raw", "/readyz"])
+        .output()
+        .context("start kubectl")?;
+    if !ready.status.success() || String::from_utf8_lossy(&ready.stdout).trim() != "ok" {
+        bail!(
+            "the cluster at {server} does not answer /readyz: {}",
+            String::from_utf8_lossy(&ready.stderr).trim()
+        );
+    }
+    println!("cluster: {server}");
+
     println!("installing Cilium {version} from {repo}");
     let status = Command::new("helm")
         .env("KUBECONFIG", kubeconfig)
