@@ -512,10 +512,10 @@ monitoring = {
 
 talos = {
   # renovate: datasource=github-releases depName=siderolabs/talos
-  version           = "v1.14.0"
+  version           = "v1.15.0"
   iso_path          = "../.cache/talos/metal-amd64.iso"
   iso_sha256        = "09d140ae7f114d180b0811049efeda8f9fe627eebc8ba79d62157d40667be20f"
-  installer_image   = "factory.talos.dev/installer/53513e54bb39202f35694412577a6bc53d484744d35a126e5d42ef34785c0d83:v1.14.0"
+  installer_image   = "factory.talos.dev/installer/53513e54bb39202f35694412577a6bc53d484744d35a126e5d42ef34785c0d83:v1.15.0"
   install_disk      = "/dev/sda"
   interface_name    = "eth0"
   control_plane_vip = "10.54.20.13"
