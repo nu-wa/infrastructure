@@ -111,6 +111,9 @@ fn effect(file: &str, vms: &[String]) -> String {
             commands.push(format!("{infra} sync-versions {}", rest.join(" ")));
             commands.push(format!("INFRA_ADMIN=1 {infra} update {} --tfvars proxmox/infrastructure.tfvars", rest.join(" ")));
         }
+        if vms.iter().any(|vm| vm == "talos") {
+            commands.push(format!("{infra} cluster-upgrade"));
+        }
         if commands.len() == 1 {
             return "Merging changes nothing running: it is applied to the cluster by hand.".into();
         }

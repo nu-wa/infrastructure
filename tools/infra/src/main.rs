@@ -287,8 +287,7 @@ enum Commands {
         #[arg(long)]
         into: Option<PathBuf>,
     },
-    /// Upgrade Longhorn, then Kubernetes, one minor version at a time, with a backup before each
-    /// step. Uses your current kubectl context.
+    /// Upgrade Talos node by node, then Longhorn and Kubernetes, with backups and health gates.
     ClusterUpgrade {
         /// Show the steps and change nothing.
         #[arg(long)]

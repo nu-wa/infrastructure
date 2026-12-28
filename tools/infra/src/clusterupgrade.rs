@@ -1,4 +1,5 @@
-//! `infra cluster-upgrade`: Longhorn, then Kubernetes, one minor version at a time. Before each step
+//! `infra cluster-upgrade`: Talos one node at a time, then Longhorn and Kubernetes one minor version
+//! at a time. Before each step
 //! an etcd snapshot comes to this machine and every volume in use goes to Longhorn's backup store.
 //! Longhorn cannot be downgraded, so those backups are the way back.
 //!
@@ -203,6 +204,39 @@ impl Talos {
         }
         Ok(())
     }
+
+    fn output(&self, args: &[&str]) -> Result<String> {
+        let output = self.command().args(args).output().context("start talosctl")?;
+        if !output.status.success() {
+            bail!("talosctl {} failed: {}", args.join(" "), String::from_utf8_lossy(&output.stderr).trim());
+        }
+        Ok(String::from_utf8(output.stdout)?)
+    }
+
+    fn at(&self, node: &str) -> Self {
+        Self { config: self.config.clone(), node: node.to_string() }
+    }
+}
+
+fn talos_version(output: &str) -> Option<Version> {
+    output.lines().filter_map(|line| line.trim().strip_prefix("Tag:").and_then(|tag| Version::parse(tag.trim()))).last()
+}
+
+fn talos_running(talos: &Talos) -> Result<Version> {
+    let output = talos.output(&["version", "--short"])?;
+    talos_version(&output).with_context(|| format!("could not find the server Talos version in {output:?}"))
+}
+
+fn talos_target() -> Result<(Version, String)> {
+    let file = crate::config::repo_root().join(crate::versions::EXAMPLE);
+    let value = crate::config::evaluate(&file, "jsonencode(var.talos)", &[])?;
+    let version = text(&value, "/version");
+    let image = text(&value, "/installer_image");
+    let version = Version::parse(version).with_context(|| format!("unexpected Talos version {version}"))?;
+    if !image.ends_with(&format!(":v{version}")) {
+        bail!("Talos installer {image} does not match v{version}");
+    }
+    Ok((version, image.to_string()))
 }
 
 fn snapshot_object(name: &str, volume: &str) -> Value {
@@ -364,6 +398,7 @@ pub fn run(
 
     let running_kubernetes = kubernetes_running()?;
     let running_longhorn = longhorn_running()?;
+    let (talos_target, talos_image) = talos_target()?;
     let releases = longhorn_releases()?;
     let longhorn_target = match longhorn {
         Some(text) => version(text)?,
@@ -381,29 +416,47 @@ pub fn run(
     )?;
 
     let folder = into.unwrap_or_else(|| home.join("backups/infrastructure/cluster"));
-    println!("Longhorn {running_longhorn}, Kubernetes {running_kubernetes}");
+    let nodes = list(None, "nodes")?;
+    let addresses: Vec<String> = nodes
+        .iter()
+        .filter_map(|node| {
+            node["status"]["addresses"]
+                .as_array()?
+                .iter()
+                .find(|address| address["type"] == "InternalIP")?["address"]
+                .as_str()
+                .map(str::to_string)
+        })
+        .collect();
+    let node = addresses.first().context("no node has an InternalIP address")?.clone();
+    let talos = Talos { config: talosconfig.unwrap_or_else(|| home.join("talos-cluster/talosconfig")), node };
+    let talos_versions = addresses
+        .iter()
+        .map(|address| Ok((address, talos_running(&talos.at(address))?)))
+        .collect::<Result<Vec<_>>>()?;
+    if let Some((address, version)) = talos_versions.iter().find(|(_, version)| *version > talos_target) {
+        bail!("configured Talos {talos_target} is older than {version} on {address}");
+    }
+    let talos_needed = talos_versions.iter().any(|(_, version)| *version < talos_target);
+    let running_talos = talos_versions.iter().map(|(_, version)| version.to_string()).collect::<Vec<_>>().join(", ");
+
+    println!("Talos {running_talos}, Longhorn {running_longhorn}, Kubernetes {running_kubernetes}");
+    if talos_needed {
+        println!("  Talos      {talos_target}  one node at a time ({})", addresses.join(", "));
+    }
     for step in &longhorn_plan {
         println!("  Longhorn   {step}  https://github.com/longhorn/longhorn/releases/tag/v{step}");
     }
     for step in &kubernetes_plan {
         println!("  Kubernetes {step}");
     }
-    if longhorn_plan.is_empty() && kubernetes_plan.is_empty() {
+    if !talos_needed && longhorn_plan.is_empty() && kubernetes_plan.is_empty() {
         println!("nothing to upgrade to");
     }
     if plan_only {
         return Ok(());
     }
 
-    let nodes = list(None, "nodes")?;
-    let node = nodes
-        .iter()
-        .flat_map(|n| n["status"]["addresses"].as_array().into_iter().flatten())
-        .find(|a| a["type"] == "InternalIP")
-        .and_then(|a| a["address"].as_str())
-        .context("no node has an address")?
-        .to_string();
-    let talos = Talos { config: talosconfig.unwrap_or_else(|| home.join("talos-cluster/talosconfig")), node };
     // Both are needed later: find out now.
     talos.run(&["version", "--short"])?;
     output("helm", &["status", "longhorn", "-n", NAMESPACE], None)?;
@@ -416,8 +469,39 @@ pub fn run(
     if !old_engines(&list(Some(NAMESPACE), "volumes.longhorn.io")?, &engine).is_empty() {
         settle_longhorn(running_longhorn, running_kubernetes)?;
     }
-    if longhorn_plan.is_empty() && kubernetes_plan.is_empty() {
+    if !talos_needed && longhorn_plan.is_empty() && kubernetes_plan.is_empty() {
         return Ok(());
+    }
+
+    if talos_needed {
+        if !confirm(&format!("Upgrade Talos nodes to {talos_target}, one at a time?"))? {
+            bail!("stopped before Talos {talos_target}; run it again to go on");
+        }
+        back_up(&talos, &folder, &format!("talos-{talos_target}"))?;
+        for address in &addresses {
+            let node = talos.at(address);
+            let running = talos_running(&node)?;
+            if running == talos_target {
+                println!("Talos node {address} already runs {talos_target}");
+                continue;
+            }
+            if running > talos_target {
+                bail!("Talos node {address} runs {running}, newer than configured {talos_target}");
+            }
+            println!("upgrading Talos node {address} to {talos_target}");
+            node.run(&["upgrade", "--image", &talos_image])?;
+            node.run(&["health", "--wait-timeout", "15m"])?;
+            wait(&format!("Talos node {address}, etcd, nodes and volumes"), SETTLE_WAIT, || {
+                let mut problems = healthy(running_kubernetes)?;
+                match talos_running(&node) {
+                    Ok(version) if version == talos_target => {}
+                    Ok(version) => problems.push(format!("Talos node {address} runs {version}")),
+                    Err(error) => problems.push(format!("Talos node {address}: {error:#}")),
+                }
+                Ok(problems)
+            })?;
+            println!("Talos node {address} is healthy on {talos_target}");
+        }
     }
 
     for step in longhorn_plan {
@@ -461,6 +545,12 @@ mod tests {
         assert_eq!(steps(&releases, v("1.11.0"), v("1.11.3")).unwrap(), [v("1.11.3")]);
         assert!(steps(&releases, v("1.11.3"), v("1.10.1")).is_err());
         assert!(steps(&[v("1.10.1"), v("1.12.2")], v("1.10.1"), v("1.12.2")).is_err());
+    }
+
+    #[test]
+    fn reads_the_server_talos_version() {
+        let output = "Client:\n\tTag: v1.15.0\nServer:\n\tNODE: 10.0.0.1\n\tTag: v1.14.2\n";
+        assert_eq!(talos_version(output), Some(v("1.14.2")));
     }
 
     #[test]
