@@ -37,7 +37,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: webmail
-          image: ghcr.io/bulwarkmail/webmail:1.25.2
+          image: ghcr.io/bulwarkmail/webmail:1.26.1
           env:
             # The browser and this server both talk to Stalwart at this address.
             - name: JMAP_SERVER_URL
