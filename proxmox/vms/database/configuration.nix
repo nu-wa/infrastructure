@@ -17,12 +17,14 @@ let
     # Mail and ksbh run on Kubernetes, so their pods arrive with a node's address.
     { name = "mailu"; database = "mailu"; owner = "mailu"; from = infra.networks.k8s.cidr; }
     { name = "roundcube"; database = "roundcube"; owner = "mailu"; from = infra.networks.k8s.cidr; }
-    { name = "ksbh"; database = "ksbh"; owner = "ksbh"; from = infra.networks.k8s.cidr; }
+    # ksbh gives each module with a database (ban-list) a login role of its own, named ksbh_*.
+    { name = "ksbh"; database = "ksbh"; owner = "ksbh"; from = infra.networks.k8s.cidr; moduleRoles = true; }
   ] ++ lib.optional (infra.database.stalwart or false)
     { name = "stalwart"; database = "stalwart"; owner = "stalwart"; from = infra.networks.k8s.cidr; }
   ++ lib.optional ((infra.nightshift or null) != null)
     { name = "nightshift"; database = "nightshift"; owner = "nightshift"; from = infra.networks.k8s.cidr; };
   owners = lib.unique (map (d: d.owner) databases);
+  withModuleRoles = builtins.filter (d: d.moduleRoles or false) databases;
   passwordFile = owner: "/run/secrets/db-${owner}";
   dumpDirectory = "/var/backup/postgresql";
   offsite = infra.database.offsite_repository or null;
@@ -95,6 +97,7 @@ in
     authentication = lib.mkForce ''
       local all postgres peer
       ${lib.concatMapStringsSep "\n" (d: "host ${d.database} ${d.owner} ${d.from} scram-sha-256") databases}
+      ${lib.concatMapStringsSep "\n" (d: "host ${d.database} /^${d.owner}_ ${d.from} scram-sha-256") withModuleRoles}
     '';
   };
 
@@ -138,6 +141,12 @@ in
           sql -c "create database \"$database\" owner \"$owner\""
         sql -c "revoke connect on database \"$database\" from public"
       done
+      # The owner creates the module roles, and they have to be able to connect. Who may log in to
+      # this database at all is still limited by the authentication rules above.
+      ${lib.concatMapStringsSep "\n" (d: ''
+        sql -c 'alter role "${d.owner}" createrole'
+        sql -c 'grant connect on database "${d.database}" to public'
+      '') withModuleRoles}
     '';
   };
 
