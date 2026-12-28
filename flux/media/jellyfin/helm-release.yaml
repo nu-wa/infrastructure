@@ -31,6 +31,9 @@ spec:
     name: jellyfin
     namespace: media
   values:
+    # The config PVC is ReadWriteOnce: stop the old pod before attaching it to a new one.
+    deploymentStrategy:
+      type: Recreate
     affinity:
       nodeAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:

@@ -27,6 +27,8 @@ spec:
     name: valkey
     namespace: tools
   values:
+    # The data PVC is ReadWriteOnce: stop the old pod before attaching it to a new one.
+    deploymentStrategy: Recreate
     affinity:
       nodeAffinity:
         requiredDuringSchedulingIgnoredDuringExecution:
