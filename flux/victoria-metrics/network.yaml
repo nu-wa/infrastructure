@@ -1,0 +1,33 @@
+# Monitoring components communicate freely inside this namespace. Their pages are reached through
+# ksbh, and Talos nodes call health checks and the operator webhook. More specific policies below
+# and in log-reader.yaml admit the two VM log paths.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: monitoring
+  namespace: victoria-metrics
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: ksbh}
+        - ipBlock: {cidr: 10.54.20.0/24}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: log-gateway
+  namespace: victoria-metrics
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: log-gateway
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock: {cidr: 10.54.10.0/24}
+      ports:
+        - {protocol: TCP, port: 9429}

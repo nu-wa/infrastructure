@@ -23,3 +23,4 @@ resources:
   - ./modules/sso.yaml
   - ./modules/sso-admins.yaml
   - ./ingress.yaml
+  - ./network.yaml

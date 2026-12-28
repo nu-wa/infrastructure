@@ -16,6 +16,7 @@ resources:
   - ./pve-exporter.yaml
   - ./alerts.yaml
   - ./web.yaml
+  - ./network.yaml
   - ./dashboards
 
 configMapGenerator:

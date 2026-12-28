@@ -6,3 +6,4 @@ resources:
   - ./app.yaml
   - ./ingress.yaml
   - ./image.yaml
+  - ./network.yaml

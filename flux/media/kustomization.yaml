@@ -5,6 +5,7 @@ resources:
   - ./namespace.yaml
   - ./nfs-pvc.yaml
   - ./vpn-post.yaml
+  - ./network.yaml
 
   - ./jellyfin/helm-release.yaml
   - ./jellyfin/helm-repository.yaml

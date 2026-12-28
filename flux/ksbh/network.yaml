@@ -1,0 +1,22 @@
+# Public traffic reaches the proxy's HTTP listeners through its LoadBalancer. Metrics and health
+# checks are private to the monitoring collector and the Talos nodes.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ksbh
+  namespace: ksbh
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ksbh
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        - {protocol: TCP, port: 8080}
+        - {protocol: TCP, port: 8081}
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: victoria-metrics}
+        - ipBlock: {cidr: 10.54.20.0/24}
+      ports:
+        - {protocol: TCP, port: 8084}

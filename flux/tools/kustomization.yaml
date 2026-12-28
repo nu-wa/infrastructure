@@ -8,3 +8,4 @@ resources:
 
   - ./reflector/helm-release.yaml
   - ./reflector/helm-repo.yaml
+  - ./network.yaml

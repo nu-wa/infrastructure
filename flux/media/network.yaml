@@ -1,0 +1,38 @@
+# Media applications call each other and are published only through ksbh. Exportarr is additionally
+# scraped by VictoriaMetrics. Egress remains open for indexers, downloads and metadata providers.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: media
+  namespace: media
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: ksbh}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: nightshift}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: exportarr-metrics
+  namespace: media
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: exportarr
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: victoria-metrics}
+      ports:
+        - {protocol: TCP, port: 9707}
+        - {protocol: TCP, port: 9708}
+        - {protocol: TCP, port: 9709}
+        - {protocol: TCP, port: 9710}
+        - {protocol: TCP, port: 9711}
