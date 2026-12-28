@@ -81,7 +81,8 @@ impl Health {
                         health.ports.insert(format!("{protocol}/{port}"));
                     }
                 }
-                (Some("container"), Some(name)) => {
+                // The runner's job containers come and go with their jobs.
+                (Some("container"), Some(name)) if !name.starts_with("FORGEJO-ACTIONS-TASK-") => {
                     let status = words.collect::<Vec<_>>().join(" ");
                     let well = status.starts_with("Up") && !status.contains("unhealthy") && !status.contains("starting");
                     if well {
@@ -441,6 +442,12 @@ mod tests {
             "running sshd.service\nrunning dbus-broker.service\nknown sshd.service\nport tcp *:22\ncontainer web Up 1 minute\n",
         );
         assert!(after.problems(&before).is_empty());
+    }
+
+    #[test]
+    fn a_job_that_ended_is_not_a_problem() {
+        let before = Health::parse("container FORGEJO-ACTIONS-TASK-1_WORKFLOW-a_JOB-renovate Up 1 minute\n");
+        assert!(Health::parse("").problems(&before).is_empty());
     }
 
     #[test]
