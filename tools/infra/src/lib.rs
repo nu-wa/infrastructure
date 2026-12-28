@@ -5,6 +5,7 @@ pub mod backup;
 pub mod admin;
 pub mod apps;
 pub mod broker;
+pub mod cilium;
 pub mod clusterupgrade;
 pub mod config;
 pub mod forgejo;

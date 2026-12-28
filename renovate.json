@@ -53,15 +53,6 @@
     },
     {
       "customType": "regex",
-      "description": "Cilium, installed with the cluster",
-      "managerFilePatterns": ["/^proxmox/vms/talos/cilium/install\\.sh$/"],
-      "matchStrings": ["--repo https://helm\\.cilium\\.io --version (?<currentValue>\\S+)"],
-      "depNameTemplate": "cilium/cilium",
-      "datasourceTemplate": "github-releases",
-      "extractVersionTemplate": "^v(?<version>.+)$"
-    },
-    {
-      "customType": "regex",
       "description": "Kubernetes version of the Talos cluster",
       "managerFilePatterns": ["/^proxmox/vms/talos/access\\.nix$/"],
       "matchStrings": ["--kubernetes-version (?<currentValue>[0-9.]+)"],

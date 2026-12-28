@@ -238,6 +238,13 @@ enum Commands {
         #[arg(required = true)]
         vms: Vec<String>,
     },
+    /// Install or upgrade Cilium with the chart and values in flux/cilium. For a cluster without a pod
+    /// network, once, before Flux is bootstrapped. Flux upgrades the release after that.
+    CiliumInstall {
+        /// Kubeconfig of the cluster. Defaults to $KUBECONFIG.
+        #[arg(long)]
+        kubeconfig: Option<PathBuf>,
+    },
     /// Make the ntfy server's logins, encrypted, in secrets/ntfy.yaml.
     NtfySecret,
     /// Make Nightshift's database password and login secret, encrypted.
@@ -638,6 +645,7 @@ fn main() -> anyhow::Result<()> {
         }
         Commands::UpdateRisk => infra::updaterisk::run(),
         Commands::SyncVersions { vms } => infra::versions::run(&vms),
+        Commands::CiliumInstall { kubeconfig } => infra::cilium::run(kubeconfig.as_deref()),
         Commands::NtfySecret => infra::ntfysecret::run(),
         Commands::NightshiftSecret => infra::nightshiftsecret::run(),
         Commands::MailSetup { accounts } => infra::mailsetup::run(&accounts),

@@ -184,7 +184,7 @@ cd ~/talos-cluster
 talosctl apply-config --insecure -n <node> -f <node>.yaml     # each node
 talosctl --talosconfig talosconfig -e <node> -n <node> bootstrap      # once
 talosctl --talosconfig talosconfig -e <node> -n <node> kubeconfig .
-KUBECONFIG=$PWD/kubeconfig <repo>/proxmox/vms/talos/cilium/install.sh
+infra cilium-install --kubeconfig $PWD/kubeconfig     # Flux upgrades Cilium after this
 ```
 
 Nodes stay `NotReady` until Cilium runs. Then apply `result/rbac.json`, restore Longhorn, and

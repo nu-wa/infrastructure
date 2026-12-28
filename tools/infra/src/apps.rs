@@ -2520,11 +2520,7 @@ configuration:
         }
     })?;
     // There is no built-in pod network: the node stays NotReady until Cilium runs.
-    println!("installing Cilium");
-    let status = Command::new(proxmox_dir().join("vms/talos/cilium/install.sh")).env("KUBECONFIG", dir.join("kubeconfig")).status()?;
-    if !status.success() {
-        bail!("Cilium install failed");
-    }
+    crate::cilium::install(&dir.join("kubeconfig")).context("install Cilium")?;
     talos_retry("the node to be Ready", 60, || {
         let out = Command::new("kubectl").args(["--kubeconfig"]).arg(dir.join("kubeconfig")).args(["get", "nodes", "--no-headers"]).output()?;
         if out.status.success() && String::from_utf8_lossy(&out.stdout).contains(" Ready") {

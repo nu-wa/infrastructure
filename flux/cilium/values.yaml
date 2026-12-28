@@ -14,3 +14,8 @@ securityContext:
   capabilities:
     ciliumAgent: [CHOWN, KILL, NET_ADMIN, NET_RAW, IPC_LOCK, SYS_ADMIN, SYS_RESOURCE, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     cleanCiliumState: [NET_ADMIN, SYS_ADMIN, SYS_RESOURCE]
+# Traffic between pods on different nodes is encrypted with WireGuard. Node-to-node traffic that
+# is not pod traffic is left alone (nodeEncryption stays off). Needs UDP 51871 open between nodes.
+encryption:
+  enabled: true
+  type: wireguard
