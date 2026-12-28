@@ -16,7 +16,7 @@ spec:
         - name: flux-image-update-registry-auth
       containers:
         - name: sync
-          image: harbor.internal.yannis.codes/registry/ksbh-docs:a9a32bd5761b-20261224002350 # {"$imagepolicy": "ksbh:ksbh-docs"}
+          image: harbor.internal.yannis.codes/registry/ksbh-docs:3b9a9d4b678b-20261228171229 # {"$imagepolicy": "ksbh:ksbh-docs"}
           command:
             - /bin/sh
             - -ec
