@@ -487,14 +487,14 @@ apps = {
   services = { mail-test = "10.54.25.31" }
   groups    = ["administrators", "technical", "friends", "family"]
   names = [
-    "seerr", "sonarr", "radarr", "prowlarr", "bazarr", "sabnzbd", "tdarr",
+    "seerr", "sonarr", "radarr", "prowlarr", "bazarr", "sabnzbd",
     "vm-gr", "vm", "vm-ag", "vm-al", "vm-am", "vm-logs",
     "longhorn", "crowdsec", "ntfy", "webmail-test",
   ]
   # Signs in to Grafana itself, so each person has their own account and role there.
   grafana = "vm-gr"
   # No accounts of their own: whoever gets in controls everything.
-  admin_names  = ["sonarr", "radarr", "prowlarr", "bazarr", "sabnzbd", "tdarr", "vm", "vm-ag", "vm-al", "vm-am", "vm-logs", "longhorn", "crowdsec", "ntfy"]
+  admin_names  = ["sonarr", "radarr", "prowlarr", "bazarr", "sabnzbd", "vm", "vm-ag", "vm-al", "vm-am", "vm-logs", "longhorn", "crowdsec", "ntfy"]
   admin_groups = ["administrators", "technical"]
   # Sites under other domains, for admin_groups only.
   admin_hosts = []

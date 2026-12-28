@@ -34,11 +34,6 @@ resources:
   - ./sonarr/http-route.yaml
   - ./sonarr/deployment.yaml
 
-  - ./tdarr/pvc.yaml
-  - ./tdarr/svc.yaml
-  - ./tdarr/http-route.yaml
-  - ./tdarr/deployment.yaml
-
   - ./sabnzbd/pvc.yaml
   - ./sabnzbd/svc.yaml
   - ./sabnzbd/http-route.yaml
@@ -52,10 +47,6 @@ configMapGenerator:
     namespace: media
     files:
       - ./setup/setup.py
-  - name: tdarr-plugin
-    namespace: media
-    files:
-      - ./tdarr/Tdarr_Plugin_home_hevc_surround.js
     options:
       annotations:
         kustomize.toolkit.fluxcd.io/substitute: disabled
