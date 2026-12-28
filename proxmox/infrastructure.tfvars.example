@@ -311,7 +311,7 @@ forgejo = {
 }
 
 runner = {
-  image                 = "code.forgejo.org/forgejo/runner:12.13.3"
+  image                 = "code.forgejo.org/forgejo/runner:13.3.0"
   compose_directory     = "/srv/containers/forgejo-runner-cocaine"
   config_file           = "/srv/containers/forgejo-runner-cocaine/config.yaml"
   data_directory        = "/srv/containers/forgejo-runner-cocaine/data"
