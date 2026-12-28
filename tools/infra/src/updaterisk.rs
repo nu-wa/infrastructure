@@ -284,24 +284,29 @@ impl Forge {
     }
 
     fn get(&self, path: &str) -> Result<Value> {
+        eprintln!("Forgejo GET {path}");
         Ok(self.request("GET", path).call().with_context(|| format!("GET {path}"))?.into_json()?)
     }
 
     fn send(&self, method: &str, path: &str, body: &Value) -> Result<Value> {
+        eprintln!("Forgejo {method} {path}");
         Ok(self.request(method, path).send_json(body).with_context(|| format!("{method} {path}"))?.into_json()?)
     }
 
     fn comments(&self, number: u64) -> Result<Vec<(u64, String)>> {
         let mut comments = Vec::new();
-        for page in 1.. {
+        let mut page_starts = std::collections::BTreeSet::new();
+        for page in 1..=100 {
             let result = self.get(&format!("/issues/{number}/comments?limit=50&page={page}"))?;
             let batch = result.as_array().context("no list of comments")?;
             if batch.is_empty() {
-                break;
+                return Ok(comments);
             }
+            let first_id = batch[0]["id"].as_u64().context("comment missing id")?;
+            anyhow::ensure!(page_starts.insert(first_id), "Forgejo repeated a comment page for PR #{number}");
             comments.extend(batch.iter().filter_map(|c| Some((c["id"].as_u64()?, c["body"].as_str()?.to_string()))));
         }
-        Ok(comments)
+        anyhow::bail!("Exceeded 100 comment pages for PR #{number}")
     }
 
     fn label_security(&self, number: u64) -> Result<()> {
@@ -318,6 +323,7 @@ impl Forge {
     }
 
     fn raw(&self, path: &str, reference: &str) -> Result<String> {
+        eprintln!("Forgejo GET {path} at {reference}");
         Ok(self.request("GET", &format!("/raw/{path}?ref={reference}")).call().with_context(|| format!("read {path}"))?.into_string()?)
     }
 
@@ -340,6 +346,7 @@ fn nixpkgs_commits(old: &str, new: &str) -> Result<(Vec<Value>, bool)> {
     let token = std::env::var("GH_TOKEN").unwrap_or_default();
     let mut commits = Vec::new();
     for page in 1..=40 {
+        eprintln!("GitHub nixpkgs comparison page {page}");
         let url = format!("https://api.github.com/repos/NixOS/nixpkgs/compare/{old}...{new}?per_page=100&page={page}");
         let mut request = ureq::get(&url)
             .set("Accept", "application/vnd.github+json")
@@ -394,12 +401,17 @@ pub fn run() -> Result<()> {
         base: format!("{}/api/v1/repos/{}", var("SERVER_URL")?, var("REPOSITORY")?),
         token: var("TOKEN")?,
     };
-    for page in 1.. {
+    eprintln!("Checking open pull requests");
+    let mut page_starts = std::collections::BTreeSet::new();
+    for page in 1..=100 {
         let pulls = forge.get(&format!("/pulls?state=open&limit=50&page={page}"))?;
         let pulls = pulls.as_array().context("no list of pull requests")?;
         if pulls.is_empty() {
-            break;
+            eprintln!("Pull request review complete");
+            return Ok(());
         }
+        let first = pulls[0]["number"].as_u64().context("pull request without number")?;
+        anyhow::ensure!(page_starts.insert(first), "Forgejo repeated a pull request page");
         for pull in pulls {
             let number = pull["number"].as_u64().context("pull request without number")?;
             let files = forge.get(&format!("/pulls/{number}/files"))?;
@@ -426,7 +438,7 @@ pub fn run() -> Result<()> {
             println!("#{number}: {level}");
         }
     }
-    Ok(())
+    anyhow::bail!("Exceeded 100 pull request pages")
 }
 
 #[cfg(test)]

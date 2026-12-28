@@ -25,6 +25,7 @@ jobs:
           GITHUB_COM_TOKEN: ${{ secrets.GH_COM_TOKEN }}
 
   risk:
+    timeout-minutes: 30
     needs: renovate
     if: ${{ !cancelled() }}
     runs-on: docker
@@ -32,14 +33,17 @@ jobs:
       image: rust:1.99.1-bookworm@sha256:e6f2cff35d0f309acf8433b4f05878ed77092602c5065cc81801177da0bb3a9c
     steps:
       # No checkout action: the image has git, and nothing but these two lines sees the token.
-      - run: |
+      - name: Clone repository
+        run: |
           git -c http.extraheader="Authorization: token $TOKEN" clone --depth 1 "$SERVER_URL/$REPOSITORY.git" src
         env:
           SERVER_URL: ${{ github.server_url }}
           REPOSITORY: ${{ github.repository }}
           TOKEN: ${{ secrets.RENOVATE_TOKEN }}
-      - run: cargo build --release --locked --manifest-path src/tools/infra/Cargo.toml
-      - run: src/tools/infra/target/release/infra update-risk
+      - name: Build risk reporter
+        run: cargo build --release --locked --manifest-path src/tools/infra/Cargo.toml
+      - name: Review open pull requests
+        run: src/tools/infra/target/release/infra update-risk
         env:
           SERVER_URL: ${{ github.server_url }}
           REPOSITORY: ${{ github.repository }}
