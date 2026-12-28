@@ -13,8 +13,9 @@ spec:
   template:
     metadata:
       annotations:
-        # KSBH reads its configuration once, so a changed one needs new pods.
-        checksum/config: {{ include (print $.Template.BasePath "/configmap-app-config.yaml") . | sha256sum }}
+        # KSBH reads its configuration once, so a changed one needs new pods. Only the data is hashed:
+        # the ConfigMap's labels carry the chart version, which changes with every commit.
+        checksum/config: {{ (include (print $.Template.BasePath "/configmap-app-config.yaml") . | fromYaml).data | toJson | sha256sum }}
         {{- if and .Values.app.postgresUrl (not .Values.app.postgresUrlSecret.name) }}
         checksum/postgres-url: {{ .Values.app.postgresUrl | sha256sum }}
         {{- end }}
@@ -26,8 +27,10 @@ spec:
         {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
+      # Not "ksbh.labels": Flux adds the git revision to the chart version, so the helm.sh/chart label
+      # would replace the pod on every commit to this repository.
       labels:
-        {{- include "ksbh.labels" . | nindent 8 }}
+        {{- include "ksbh.selectorLabels" . | nindent 8 }}
         {{- with .Values.podLabels }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
