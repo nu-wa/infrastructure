@@ -29,8 +29,11 @@ in
     flags = [ "--all" "--filter" "until=168h" ];
   };
 
-  # The Actions cache, for job containers only.
+  # Job containers reach this VM for the Actions cache (8089, 8090) and for the containers their
+  # tests start: Docker publishes those on random or per-job ports of this host, and for traffic from
+  # docker0 that goes through the input chain. Jobs hold the Docker socket, so this gives them nothing
+  # they do not already have. The low ports, SSH among them, stay closed.
   networking.firewall.extraInputRules = ''
-    iifname "docker0" tcp dport { 8089, 8090 } accept
+    iifname "docker0" tcp dport 1024-65535 accept
   '';
 }
