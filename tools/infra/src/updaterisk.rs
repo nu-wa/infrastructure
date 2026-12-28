@@ -294,19 +294,10 @@ impl Forge {
     }
 
     fn comments(&self, number: u64) -> Result<Vec<(u64, String)>> {
-        let mut comments = Vec::new();
-        let mut page_starts = std::collections::BTreeSet::new();
-        for page in 1..=100 {
-            let result = self.get(&format!("/issues/{number}/comments?limit=50&page={page}"))?;
-            let batch = result.as_array().context("no list of comments")?;
-            if batch.is_empty() {
-                return Ok(comments);
-            }
-            let first_id = batch[0]["id"].as_u64().context("comment missing id")?;
-            anyhow::ensure!(page_starts.insert(first_id), "Forgejo repeated a comment page for PR #{number}");
-            comments.extend(batch.iter().filter_map(|c| Some((c["id"].as_u64()?, c["body"].as_str()?.to_string()))));
-        }
-        anyhow::bail!("Exceeded 100 comment pages for PR #{number}")
+        // Forgejo returns the entire comment thread from this endpoint.
+        let result = self.get(&format!("/issues/{number}/comments"))?;
+        let comments = result.as_array().context("no list of comments")?;
+        Ok(comments.iter().filter_map(|c| Some((c["id"].as_u64()?, c["body"].as_str()?.to_string()))).collect())
     }
 
     fn label_security(&self, number: u64) -> Result<()> {
