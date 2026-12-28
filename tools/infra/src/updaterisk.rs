@@ -233,9 +233,9 @@ fn security_report(fixes: &[Fix], old: &str, new: &str, complete: bool) -> Strin
     let lines = |watched| fixes.iter().filter(|f| f.watched == watched).map(|f| format!("- `{}` {}", f.sha, f.text)).collect::<Vec<_>>();
     let (watched, others) = (lines(true), lines(false));
     let head = if watched.is_empty() {
-        "## Security: nothing urgent".to_string()
+        "## No watched package changes flagged".to_string()
     } else {
-        format!("## Security: {} fixes in what your VMs run", watched.len())
+        format!("## Security review: changes in watched packages ({})", watched.len())
     };
     let short = |rev: &str| rev.chars().take(12).collect::<String>();
     let mut parts = vec![SECURITY_COMMENT.to_string(), head, String::new(), format!("nixpkgs `{}` → `{}`.", short(old), short(new)), String::new()];
@@ -251,7 +251,23 @@ fn security_report(fixes: &[Fix], old: &str, new: &str, complete: bool) -> Strin
     if !complete {
         parts.extend(["**Too many commits to read them all**: treat this one as urgent.".into(), String::new()]);
     }
-    parts.push("Merging changes nothing running. Afterwards, with the VMs to update:\n\n```sh\ngit pull --ff-only\nINFRA_ADMIN=1 tools/infra/target/release/infra update <vm>... --tfvars proxmox/infrastructure.tfvars\n```".into());
+    parts.push(r#"Kernel version bumps are flagged for review. The comparison does not establish a CVE or which kernel a guest boots.
+
+After merging, run from main during a maintenance window. These commands cover the production NixOS roles. Check that the recovery path works before restarting access services. Each update checks guests in order and stops on failure. `--reboot` activates changed kernels, initrds or kernel modules.
+
+```sh
+git pull --ff-only &&
+cargo build --release --locked --manifest-path tools/infra/Cargo.toml &&
+tools/infra/target/release/infra update --admin --reboot workstation crowdsec runner harbor forgejo garage nfs caddy authentik netbird router --tfvars proxmox/infrastructure.tfvars &&
+env -u INFRA_ADMIN tools/infra/target/release/infra update --reboot database --tfvars proxmox/infrastructure.tfvars
+```
+
+The database uses the production recovery login. Talos supplies the Kubernetes nodes' kernels independently of nixpkgs. After the guest updates, check cluster access and reconciliation:
+
+```sh
+kubectl --context nether get nodes
+kubectl --context nether get kustomizations,helmreleases -A
+```"#.into());
     parts.join("\n")
 }
 
@@ -342,8 +358,7 @@ fn nixpkgs_commits(old: &str, new: &str) -> Result<(Vec<Value>, bool)> {
     Ok((commits, false))
 }
 
-/// Report the security fixes a new nixpkgs brings. A new comment, which notifies, only when there
-/// is a watched fix that no earlier one named.
+/// Refresh the security report on the existing lock-file pull request.
 fn check_lock(forge: &Forge, pull: &Value, number: u64) -> Result<()> {
     let base = pull["base"]["ref"].as_str().context("pull request without base")?;
     let head = pull["head"]["sha"].as_str().context("pull request without head")?;
@@ -354,13 +369,19 @@ fn check_lock(forge: &Forge, pull: &Value, number: u64) -> Result<()> {
     let (commits, complete) = nixpkgs_commits(&old, &new)?;
     let fixes: Vec<Fix> = commits.iter().filter_map(fix).collect();
     let urgent: Vec<&str> = fixes.iter().filter(|f| f.watched).map(|f| f.sha.as_str()).collect();
-    let said: String = forge.comments(number)?.into_iter().map(|(_, body)| body).filter(|b| b.starts_with(SECURITY_COMMENT)).collect();
+    let comments = forge.comments(number)?;
+    let report = security_report(&fixes, &old, &new, complete);
     if !urgent.is_empty() || !complete {
         forge.label_security(number)?;
     }
-    if said.is_empty() || urgent.iter().any(|sha| !said.contains(sha)) {
-        let body = json!({"body": security_report(&fixes, &old, &new, complete)});
-        forge.send("POST", &format!("/issues/{number}/comments"), &body)?;
+    match comments.iter().rev().find(|(_, body)| body.starts_with(SECURITY_COMMENT)) {
+        Some((id, previous)) if previous != &report => {
+            forge.send("PATCH", &format!("/issues/comments/{id}"), &json!({"body": report}))?;
+        }
+        None => {
+            forge.send("POST", &format!("/issues/{number}/comments"), &json!({"body": report}))?;
+        }
+        _ => {}
     }
     println!("#{number}: {} watched security fixes", urgent.len());
     Ok(())
@@ -457,7 +478,7 @@ mod tests {
     fn the_report_says_how_many_and_notifies_nobody_named() {
         let found = [fix(&commit("sudo: security fix by @someone", 1)).unwrap()];
         let report = security_report(&found, &"1".repeat(40), &"2".repeat(40), true);
-        assert!(report.contains("1 fixes") && !report.contains("@someone"));
-        assert!(security_report(&[], "1", "2", true).contains("nothing urgent"));
+        assert!(report.contains("watched packages (1)") && !report.contains("@someone"));
+        assert!(security_report(&[], "1", "2", true).contains("No watched package changes flagged"));
     }
 }
