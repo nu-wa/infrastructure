@@ -19,7 +19,34 @@ let
 in
 {
   services.crowdsec = lib.mkIf (reader != null) {
-    hub.collections = [ "crowdsecurity/caddy" "firix/authentik" ];
+    # base-http-scenarios: path probing, sensitive files, bad user agents, backdoor and traversal
+    # attempts. They read the http_access-log events that both ksbh and Caddy produce here.
+    # http-cve: known exploit paths. Detection only: the record_only profile never bans.
+    hub.collections = [
+      "crowdsecurity/caddy"
+      "crowdsecurity/base-http-scenarios"
+      "crowdsecurity/http-cve"
+      "firix/authentik"
+    ];
+    # AI crawlers name themselves in the user agent. Only Caddy logs it: ksbh's request line has no
+    # user agent yet, so its requests are not matched here.
+    settings.scenarios = [{
+      type = "trigger";
+      name = "home/ai-crawler";
+      description = "Declared AI training or search crawler";
+      filter = ''evt.Meta.log_type == 'http_access-log' && evt.Meta.http_user_agent matches '(?i)(GPTBot|ChatGPT-User|OAI-SearchBot|ClaudeBot|anthropic-ai|CCBot|PerplexityBot|Bytespider|Amazonbot|meta-externalagent)' '';
+      groupby = "evt.Meta.source_ip";
+      blackhole = "10m";
+      labels = {
+        type = "crawler";
+        label = "AI crawler";
+        service = "http";
+        remediation = true;
+        confidence = 3;
+        spoofable = 0;
+        classification = [ "category:crawler" ];
+      };
+    }];
     settings.acquisitions = [
       (source "ksbh" ''kubernetes.container_name:="ksbh" "request completed"'')
       (source "caddy" ''_HOSTNAME:="caddy" "handled request"'')
