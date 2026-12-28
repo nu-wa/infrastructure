@@ -50,7 +50,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: clamav
-          image: docker.io/clamav/clamav-debian:1.4@sha256:81a6fd83eccc2ef9b6363a5c078f201694b8795c91b28bc1c1be7679e17c3b97
+          image: docker.io/clamav/clamav-debian:1.5@sha256:cae7b04f62d66416f2355847b4b300df1d6c18244a15cc6ec1733665eafac9a4
           env:
             # Off by default in the image.
             - {name: CLAMAV_NO_MILTERD, value: "false"}
