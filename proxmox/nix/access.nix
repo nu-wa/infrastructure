@@ -29,7 +29,10 @@ let
   };
 in
 {
-  imports = [ (import ./secrets.nix { inherit role; settings = infra; }) ];
+  imports = [
+    (import ./secrets.nix { inherit role; settings = infra; })
+    (import ./time.nix { inherit role; settings = infra; })
+  ];
 
   services.openssh = {
     enable = true;

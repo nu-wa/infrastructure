@@ -67,6 +67,7 @@ in
           iifname "${p.infra.netbird.interface}" ip saddr ${p.infra.netbird.overlay_cidr} ip daddr ${p.gateway "mgmt"} udp dport 53 accept
           iifname "${p.infra.netbird.interface}" ip saddr ${p.infra.netbird.overlay_cidr} ip daddr ${p.gateway "mgmt"} tcp dport 53 accept
           iifname "k8s" ip saddr @bgp_peers tcp dport 179 accept
+          iifname { "lan", "mgmt", "tech", "k8s", "services" } ip saddr { ${members internalNetworks} } udp dport 123 accept
           iifname { "lan", "mgmt", "tech", "k8s", "services" } ip saddr { ${members internalNetworks} } udp dport 53 accept
           iifname { "lan", "mgmt", "tech", "k8s", "services" } ip saddr { ${members internalNetworks} } tcp dport 53 accept
           iifname "k8s" ip saddr { ${members p.infra.dns.metrics_sources} } tcp dport { ${toString p.infra.dns.metrics_port}, ${toString metrics.node} } accept

@@ -26,9 +26,9 @@ let
     })
     (document "HostnameConfig" { auto = "off"; hostname = name; })
     (document "ResolverConfig" { nameservers = [ { address = gateway; } ]; })
-    # Plain NTP: the default servers use NTS, whose port the router does not let out, and a node
-    # waits for the time before it does anything else.
-    (document "TimeSyncConfig" { ntp.servers = [ "pool.ntp.org" ]; })
+    # The router's clock, as every guest (nix/time.nix). A node waits for the time before it does
+    # anything else.
+    (document "TimeSyncConfig" { ntp.servers = [ gateway ]; })
     (document "KubeNetworkConfig" {
       podSubnets = [ settings.talos.pod_cidr ];
       serviceSubnets = [ settings.talos.service_cidr ];
