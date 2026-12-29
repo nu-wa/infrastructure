@@ -1,4 +1,5 @@
-# Both the private page and the public alerts topic pass through ksbh.
+# The private page and the public alerts topic pass through ksbh. Alertmanager posts the alerts from
+# inside the cluster.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -13,5 +14,9 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels: {kubernetes.io/metadata.name: ksbh}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: victoria-metrics}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: vmalertmanager}
       ports:
         - {protocol: TCP, port: 8080}
