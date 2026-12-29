@@ -282,6 +282,16 @@ variable "nightshift" {
   }
 }
 
+variable "mailarr" {
+  description = "The Mailarr app in the cluster, or null without it: its two databases, and a login with Authentik. `infra mailarr-secret` makes its passwords."
+  type        = object({ hostname = string })
+  default     = null
+  validation {
+    condition     = var.mailarr == null ? true : can(regex("^([a-z0-9-]+\\.)+[a-z]+$", var.mailarr.hostname))
+    error_message = "mailarr.hostname must be a DNS name."
+  }
+}
+
 variable "authentik" {
   description = "Authentik software and restore gate; these are nonsecret settings for the standalone VM."
   type = object({

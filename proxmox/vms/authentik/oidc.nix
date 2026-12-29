@@ -33,6 +33,16 @@ let
       redirects = [ "https://${s.nightshift.hostname}/api/v1/auth/oidc/callback" ];
       groups = map (key: i.groups.${key}) s.apps.admin_groups;
     };
+  } // lib.optionalAttrs ((s.mailarr or null) != null) {
+    # Mailarr signs people in itself.
+    mailarr = {
+      client_id = "mailarr";
+      slug = "mailarr";
+      type = "confidential";
+      secret = "MAILARR_OIDC_CLIENT_SECRET";
+      redirects = [ "https://${s.mailarr.hostname}/auth/callback" ];
+      groups = map (key: i.groups.${key}) s.apps.admin_groups;
+    };
   } // lib.optionalAttrs ((s.apps or null) != null) {
     # ksbh asks for this login in front of every app. It lets in whoever
     # Authentik lets in, so the groups here are what decides. "sso" is the module's name there.

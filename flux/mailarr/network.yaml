@@ -1,0 +1,46 @@
+# Mailarr is reached only through ksbh. It needs DNS, its databases, Authentik, and the mail
+# servers its users add, which can be anywhere public.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mailarr
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mailarr
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: ksbh}
+      ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - ipBlock: {cidr: 10.54.10.19/32}
+      ports:
+        - {protocol: TCP, port: 5432}
+    - to:
+        - ipBlock: {cidr: 10.54.10.14/32}
+      ports:
+        - {protocol: TCP, port: 443}
+    # IMAP, SMTP, JMAP and OAuth. Private addresses are left out, so an account's server
+    # settings cannot be used to reach anything inside.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]
+      ports:
+        - {protocol: TCP, port: 143}
+        - {protocol: TCP, port: 443}
+        - {protocol: TCP, port: 465}
+        - {protocol: TCP, port: 587}
+        - {protocol: TCP, port: 993}

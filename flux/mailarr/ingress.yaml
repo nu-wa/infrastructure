@@ -1,0 +1,22 @@
+# NetBird only (global private-only). Mailarr signs people in with Authentik itself, so ksbh adds
+# no login, and no proof of work, which its API calls could not answer.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mailarr
+spec:
+  ingressClassName: ksbh
+  tls:
+    - hosts: [mailarr.yannis.codes]
+      secretName: yannis-codes
+  rules:
+    - host: mailarr.yannis.codes
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: mailarr
+                port:
+                  number: 80

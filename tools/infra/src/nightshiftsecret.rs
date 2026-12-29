@@ -34,7 +34,7 @@ fn recipients(encrypted: &str) -> Result<Vec<String>> {
     Ok(keys)
 }
 
-fn recipients_of(role: &str) -> Result<Vec<String>> {
+pub(crate) fn recipients_of(role: &str) -> Result<Vec<String>> {
     let path = proxmox_dir().join(format!("secrets/vms/{role}.sops.yaml"));
     let text = fs::read_to_string(&path).with_context(|| format!("read {}", path.display()))?;
     recipients(&text).with_context(|| path.display().to_string())

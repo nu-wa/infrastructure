@@ -291,6 +291,8 @@ enum Commands {
     NtfySecret,
     /// Make Nightshift's database password and login secret, encrypted.
     NightshiftSecret,
+    /// Make Mailarr's database password, login secret and session key, encrypted.
+    MailarrSecret,
     /// Create the mail server's domains, DKIM keys and accounts. Needs kubectl, docker and openssl.
     MailSetup {
         /// Addresses and aliases to create (JSON, not in the repository).
@@ -698,6 +700,7 @@ fn main() -> anyhow::Result<()> {
         Commands::MailuRetire => infra::volumes::retire_mailu(),
         Commands::NtfySecret => infra::ntfysecret::run(),
         Commands::NightshiftSecret => infra::nightshiftsecret::run(),
+        Commands::MailarrSecret => infra::mailarrsecret::run(),
         Commands::MailSetup { accounts } => infra::mailsetup::run(&accounts),
         Commands::MailCopy { accounts, dry_run } => infra::mailcopy::run(&accounts, dry_run),
         Commands::MailDns => infra::mailsetup::dns(),

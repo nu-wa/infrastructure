@@ -259,6 +259,10 @@ router = {
 # hostname to apps.admin_hosts.
 # nightshift = { hostname = "nightshift.example.com" }
 
+# Mailarr: its databases and Authentik login. Run `infra mailarr-secret` first, and add the
+# hostname to apps.admin_hosts.
+# mailarr = { hostname = "mailarr.example.com" }
+
 authentik = {
   "public_hostname"             = "authentik.example.com"
   "image"                       = "ghcr.io/goauthentik/server:2026.11.1"

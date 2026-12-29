@@ -15,6 +15,7 @@ pub mod lab;
 pub mod labconfig;
 pub mod labvm;
 pub mod lease;
+pub mod mailarrsecret;
 pub mod mailcopy;
 pub mod mailsetup;
 pub mod metricsbackup;

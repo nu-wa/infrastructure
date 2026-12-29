@@ -18,6 +18,7 @@ locals {
     caddy           = var.caddy
     apps            = var.apps
     nightshift      = var.nightshift
+    mailarr         = var.mailarr
     monitoring      = var.monitoring
     talos           = merge(var.talos, { addresses = [for node in values(var.talos.nodes) : node.address] })
     bgp             = var.bgp

@@ -22,7 +22,11 @@ let
   ] ++ lib.optional (infra.database.stalwart or false)
     { name = "stalwart"; database = "stalwart"; owner = "stalwart"; from = infra.networks.k8s.cidr; }
   ++ lib.optional ((infra.nightshift or null) != null)
-    { name = "nightshift"; database = "nightshift"; owner = "nightshift"; from = infra.networks.k8s.cidr; };
+    { name = "nightshift"; database = "nightshift"; owner = "nightshift"; from = infra.networks.k8s.cidr; }
+  ++ lib.optionals ((infra.mailarr or null) != null) [
+    { name = "mailarr"; database = "mailarr"; owner = "mailarr"; from = infra.networks.k8s.cidr; }
+    { name = "mailarr-jobs"; database = "mailarr_jobs"; owner = "mailarr"; from = infra.networks.k8s.cidr; }
+  ];
   owners = lib.unique (map (d: d.owner) databases);
   withModuleRoles = builtins.filter (d: d.moduleRoles or false) databases;
   passwordFile = owner: "/run/secrets/db-${owner}";

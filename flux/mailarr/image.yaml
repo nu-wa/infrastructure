@@ -1,0 +1,55 @@
+# Built by .forgejo/workflows/image.yml in the mailarr repository.
+# The newest image tag is written into app.yaml by ImageUpdateAutomation.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: mailarr
+spec:
+  image: harbor.internal.yannis.codes/registry/mailarr
+  interval: 2m
+  secretRef:
+    name: flux-image-update-registry-auth
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: mailarr
+spec:
+  imageRepositoryRef:
+    name: mailarr
+  filterTags:
+    pattern: "^[a-f0-9]{12}-(?P<ts>[0-9]{14})$"
+    extract: "$ts"
+  policy:
+    numerical:
+      order: asc
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: mailarr
+spec:
+  interval: 2m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  update:
+    path: ./flux/mailarr/app.yaml
+    strategy: Setters
+  git:
+    checkout:
+      ref:
+        branch: main
+    push:
+      branch: main
+    commit:
+      author:
+        email: group258_bot1@noreply.git.yannis.codes
+        name: fluxcdbot
+      messageTemplate: |
+        Update the mailarr image
+
+        {{ range .Changed.Changes -}}
+        - {{ .OldValue }} -> {{ .NewValue }}
+        {{ end -}}
