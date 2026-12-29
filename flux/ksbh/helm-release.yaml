@@ -1,7 +1,7 @@
 # Serves the internet and the private apps. What is private is decided by the modules, see
 # modules/private-only.yaml: everything is, unless an Ingress says otherwise.
-# To update ksbh, change the image tag and copy its charts/ksbh over ./chart in the same commit: the
-# image and the chart have to match, so nothing updates them automatically.
+# Nothing here needs changing to update ksbh. The chart comes from charts.ksbh.rs (helm-repository.yaml),
+# and its appVersion is the image tag, so the chart and the image always match.
 ---
 # yaml-language-server: $schema=https://raw.githubusercontent.com/fluxcd-community/flux2-schemas/refs/heads/main/helmrelease-helm-v2.json
 apiVersion: helm.toolkit.fluxcd.io/v2
@@ -18,13 +18,13 @@ spec:
   interval: 1m0s
   chart:
     spec:
-      # From this repository: charts.ksbh.rs is served by ksbh itself, so a new cluster cannot use it.
-      chart: ./flux/ksbh/chart
-      reconcileStrategy: Revision
+      chart: ksbh
+      # The prerelease marker lets the betas of dev match. A release is higher than its betas.
+      version: ">=0.2.0-0"
       sourceRef:
-        kind: GitRepository
-        name: flux-system
-        namespace: flux-system
+        kind: HelmRepository
+        name: ksbh
+        namespace: ksbh
   values:
     affinity:
       nodeAffinity:
@@ -37,7 +37,6 @@ spec:
                     - worker
     image:
       repository: "nuwa24/ksbh"
-      tag: "a9a32bd5761b-20261224002350"
     service:
       type: LoadBalancer
       loadBalancerIP: 10.54.25.110

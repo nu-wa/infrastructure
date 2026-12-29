@@ -1,0 +1,9 @@
+# KSBH serves the Gateways of this class, and marks the class Accepted. The CRDs are in
+# standard-install.yaml (Gateway API v1.7.0, standard channel); when updating them, take the file
+# of the release from github.com/kubernetes-sigs/gateway-api.
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: ksbh
+spec:
+  controllerName: ksbh.rs/gateway-controller

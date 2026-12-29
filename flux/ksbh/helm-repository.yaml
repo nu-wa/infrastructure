@@ -1,0 +1,13 @@
+# ksbh serves this itself (charts.ksbh.rs): a new cluster cannot install ksbh until ksbh runs, so
+# bring it up once from a checkout of the ksbh repository with `helm install ./charts/ksbh`.
+# Every push to dev publishes <version>-beta.<time>; a merge to main publishes <version> and drops
+# the betas. The newest one that matches wins, a release over its betas.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmRepository
+metadata:
+  name: ksbh
+  namespace: ksbh
+spec:
+  interval: 5m
+  provider: generic
+  url: https://charts.ksbh.rs
