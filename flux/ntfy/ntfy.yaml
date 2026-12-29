@@ -16,7 +16,7 @@ spec:
   storageClassName: longhorn
   accessModes: [ReadWriteOnce]
   resources:
-    requests: {storage: 1Gi}
+    requests: {storage: 64Mi}
 ---
 apiVersion: apps/v1
 kind: Deployment

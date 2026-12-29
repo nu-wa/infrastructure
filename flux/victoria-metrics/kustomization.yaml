@@ -15,6 +15,7 @@ resources:
   - ./blackbox.yaml
   - ./pve-exporter.yaml
   - ./alerts.yaml
+  - ./backup.yaml
   - ./web.yaml
   - ./network.yaml
   - ./dashboards

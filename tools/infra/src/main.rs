@@ -170,6 +170,8 @@ enum ProdStep {
     },
     /// Make the read-only Proxmox token for the metrics exporter (recovery path, WireGuard up).
     PveMetrics,
+    /// Make Garage's bucket and key for the metrics backups, encrypted in secrets/vm-backup.yaml.
+    MetricsBackupKey,
     /// Make the CrowdSec web page's login (needs --admin).
     CrowdsecWebUi,
     /// Store an encrypted copy of the OpenTofu state on the Proxmox host.
@@ -245,6 +247,40 @@ enum Commands {
         #[arg(long)]
         kubeconfig: Option<PathBuf>,
     },
+    /// The hourly job next to VictoriaMetrics: nightly and weekly backups to Garage, and when the
+    /// volume is nearly full, a last backup and then every metric deleted. Runs in the cluster.
+    MetricsBackup {
+        #[arg(long, default_value = "/victoria-metrics-data")]
+        data: String,
+        #[arg(long, default_value = "http://vmsingle-victoria-metrics-k8s-stack:8428")]
+        vm_url: String,
+        #[arg(long, default_value = "/tools/vmbackup-prod")]
+        vmbackup: String,
+        #[arg(long, default_value = "vm-backups")]
+        bucket: String,
+        /// Garage's S3 address.
+        #[arg(long, env = "S3_ENDPOINT")]
+        endpoint: String,
+        #[arg(long, default_value_t = 70)]
+        limit_percent: u64,
+        /// Hour (UTC) of the nightly backup.
+        #[arg(long, default_value_t = 2)]
+        nightly_hour: u64,
+    },
+    /// Put the metrics of a backup back. VictoriaMetrics is down while it runs.
+    MetricsRestore {
+        /// `latest`, `weekly/<date>` or `full/<date>`.
+        #[arg(default_value = "latest")]
+        from: String,
+    },
+    /// Move volumes to smaller ones, keeping their files. The apps are down while it runs.
+    VolumeShrink {
+        /// namespace/claim=size, with ,empty after the size to not copy the files.
+        #[arg(required = true)]
+        targets: Vec<String>,
+    },
+    /// Back up the unused Mailu volumes, then delete them.
+    MailuRetire,
     /// Make the ntfy server's logins, encrypted, in secrets/ntfy.yaml.
     NtfySecret,
     /// Make Nightshift's database password and login secret, encrypted.
@@ -590,6 +626,7 @@ fn main() -> anyhow::Result<()> {
                 ProdStep::EnrollRouter => infra::apps::enroll_router(),
                 ProdStep::Network => infra::apps::network(),
                 ProdStep::PveMetrics => infra::monitoringsecrets::pve_metrics(),
+                ProdStep::MetricsBackupKey => infra::apps::metrics_backup_key(),
                 ProdStep::CrowdsecWebUi => infra::monitoringsecrets::crowdsec_web_ui(),
                 ProdStep::NetbirdAdmin => infra::apps::netbird_admin(),
                 ProdStep::Login { role } => infra::apps::login(&role),
@@ -646,6 +683,12 @@ fn main() -> anyhow::Result<()> {
         Commands::UpdateRisk => infra::updaterisk::run(),
         Commands::SyncVersions { vms } => infra::versions::run(&vms),
         Commands::CiliumInstall { kubeconfig } => infra::cilium::run(kubeconfig.as_deref()),
+        Commands::MetricsBackup { data, vm_url, vmbackup, bucket, endpoint, limit_percent, nightly_hour } => {
+            infra::metricsbackup::run(&infra::metricsbackup::Settings { data, vm_url, vmbackup, bucket, endpoint, limit_percent, nightly_hour })
+        }
+        Commands::MetricsRestore { from } => infra::volumes::restore_metrics(&from),
+        Commands::VolumeShrink { targets } => infra::volumes::shrink(&targets),
+        Commands::MailuRetire => infra::volumes::retire_mailu(),
         Commands::NtfySecret => infra::ntfysecret::run(),
         Commands::NightshiftSecret => infra::nightshiftsecret::run(),
         Commands::MailSetup { accounts } => infra::mailsetup::run(&accounts),

@@ -41,7 +41,7 @@ spec:
       port: 80
     config:
       persistence:
-        size: 5Gi
+        size: 128Mi
         storageClass: "longhorn"
     extraEnv:
       - name: TZ

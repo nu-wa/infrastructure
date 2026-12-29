@@ -36,7 +36,7 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: nightshift-data-v1
+  name: nightshift-data
   annotations:
     # Uploaded files and engine binaries: kept even when this file goes.
     kustomize.toolkit.fluxcd.io/prune: disabled
@@ -156,7 +156,7 @@ spec:
       volumes:
         - name: data
           persistentVolumeClaim:
-            claimName: nightshift-data-v1
+            claimName: nightshift-data
         - name: media
           persistentVolumeClaim:
             claimName: nightshift-media-nfs

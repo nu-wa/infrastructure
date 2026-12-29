@@ -1,0 +1,21 @@
+# Builds `infra` for the jobs that run it inside the cluster, and sends it to Harbor. The runner is
+# already logged in there.
+name: infra-image
+
+on:
+  push:
+    branches: [main]
+    paths: [tools/infra/**, proxmox/host/permissions.json, .dockerignore, .forgejo/workflows/infra-image.yaml]
+  workflow_dispatch:
+
+jobs:
+  image:
+    runs-on: docker
+    timeout-minutes: 30
+    env:
+      IMAGE: harbor.internal.yannis.codes/registry/infra
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker build --pull --file tools/infra/Dockerfile --tag "$IMAGE:latest" .
+          docker push --quiet "$IMAGE:latest"

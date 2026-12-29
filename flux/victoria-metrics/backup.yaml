@@ -1,0 +1,65 @@
+# Backups of the metrics to Garage, with `infra metrics-backup` (tools/infra/src/metricsbackup.rs):
+# every night, a dated copy on Sundays, and when the volume is 70% full a last copy and then every
+# metric deleted. Garage removes dated copies after three months. Restore with `infra metrics-restore`.
+# Its key is secrets/vm-backup.yaml, made by `infra prod metrics-backup-key`.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: metrics-backup
+  namespace: victoria-metrics
+spec:
+  schedule: "0 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3300
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: metrics-backup
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          imagePullSecrets:
+            - name: flux-image-update-registry-auth
+          # vmbackup reads the files VictoriaMetrics holds: the same node, to share its volume.
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: vmsingle
+                  topologyKey: kubernetes.io/hostname
+          initContainers:
+            - name: vmbackup
+              image: victoriametrics/vmbackup:v1.159.0
+              command: [cp, /vmbackup-prod, /tools/]
+              volumeMounts:
+                - name: tools
+                  mountPath: /tools
+          containers:
+            - name: backup
+              image: harbor.internal.yannis.codes/registry/infra:latest
+              imagePullPolicy: Always
+              args: [metrics-backup]
+              envFrom:
+                - secretRef:
+                    name: vm-backup
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {memory: 1Gi}
+              volumeMounts:
+                - name: tools
+                  mountPath: /tools
+                - name: data
+                  mountPath: /victoria-metrics-data
+                  readOnly: true
+          volumes:
+            - name: tools
+              emptyDir: {}
+            - name: data
+              persistentVolumeClaim:
+                claimName: vmsingle-victoria-metrics-k8s-stack

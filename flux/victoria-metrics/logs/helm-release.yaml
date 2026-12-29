@@ -33,7 +33,7 @@ spec:
         tag: "v1.57.0"
       replicaCount: 1
       retentionPeriod: 30d
-      retentionDiskSpaceUsage: "16GiB"
+      retentionDiskSpaceUsage: "6GiB"
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -46,7 +46,7 @@ spec:
       persistentVolume:
         enabled: true
         storageClassName: "longhorn"
-        size: 64Gi
+        size: 8Gi
       # See web.yaml.
       ingress:
         enabled: false

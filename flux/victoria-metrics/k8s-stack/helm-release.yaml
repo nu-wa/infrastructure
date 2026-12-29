@@ -108,7 +108,7 @@ spec:
       persistence:
         enabled: true
         type: pvc
-        size: 32Gi
+        size: 2Gi
         storageClassName: longhorn
       # One pod at a time can hold its volume: a new one on another node would wait for ever.
       deploymentStrategy:
@@ -160,14 +160,14 @@ spec:
         type: ClusterIP
       spec:
         port: "8428"
-        retentionPeriod: "30d"
+        retentionPeriod: "1w"
         storage:
           storageClassName: longhorn
           accessModes:
             - ReadWriteOnce
           resources:
             requests:
-              storage: 64Gi
+              storage: 16Gi
       ingress:
         enabled: true
         ingressClassName: ksbh

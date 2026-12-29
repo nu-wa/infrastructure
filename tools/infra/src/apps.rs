@@ -459,6 +459,34 @@ pub(crate) fn public_key(key: &Path) -> Result<String> {
         .with_context(|| format!("{} names no public key", key.display()))
 }
 
+/// A bucket and a key of its own on Garage for the metrics backups. The key is made here, sent to
+/// Garage on the input of a command and written encrypted; it is never printed.
+pub fn metrics_backup_key() -> Result<()> {
+    const FILE: &str = "vm-backup.yaml";
+    if crate::secretfile::exists(FILE) {
+        bail!("delete secrets/{FILE}, and the old key on Garage, first to make a new one");
+    }
+    let config = crate::config::evaluate(&site().tfvars, "jsonencode(local.configuration)", &[])?;
+    let name = config["vms"]["garage"]["name"].as_str().context("vms.garage.name")?;
+    // Through Caddy, the way the cluster reaches Garage: the router lets it nowhere near the VM's port.
+    let domain = config["public_domain"].as_str().context("public_domain")?;
+    let id = format!("GK{}", hex::encode(crate::secretfile::random(12)?));
+    let secret = hex::encode(crate::secretfile::random(32)?);
+    let script = format!(
+        "set -e; read -r id; read -r key; g() {{ docker exec {name} /garage \"$@\" >/dev/null; }}; \
+         g bucket info vm-backups 2>/dev/null || g bucket create vm-backups; \
+         g key import --yes -n vm-backups \"$id\" \"$key\"; \
+         g bucket allow --read --write --owner vm-backups --key \"$id\""
+    );
+    root("garage", &script, &format!("{id}\n{secret}\n"), SSH_TIMEOUT)?;
+    let manifest = json!({
+        "apiVersion": "v1", "kind": "Secret", "type": "Opaque",
+        "metadata": {"name": "vm-backup", "namespace": "victoria-metrics"},
+        "stringData": {"S3_ENDPOINT": format!("https://garage.s3.{domain}"), "AWS_ACCESS_KEY_ID": id, "AWS_SECRET_ACCESS_KEY": secret},
+    });
+    crate::secretfile::write(FILE, &serde_yaml::to_string(&manifest)?)
+}
+
 /// Garage keeps its two secrets inside its configuration file, so the whole file is one.
 fn garage_toml() -> Result<String> {
     Ok(format!(

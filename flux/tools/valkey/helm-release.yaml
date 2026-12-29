@@ -40,5 +40,5 @@ spec:
                     - worker
     dataStorage:
       enabled: true
-      requestedSize: 32Gi
+      requestedSize: 2Gi
       className: "longhorn"

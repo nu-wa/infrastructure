@@ -1,0 +1,6 @@
+# The only image built from this folder is tools/infra/Dockerfile. Send nothing but what it copies.
+*
+!tools/infra/Cargo.toml
+!tools/infra/Cargo.lock
+!tools/infra/src
+!proxmox/host/permissions.json
