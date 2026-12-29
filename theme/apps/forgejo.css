@@ -57,7 +57,8 @@
   --color-shadow: transparent;
   --color-overlay-backdrop: #000000c0;
 
-  /* Surfaces: black, and one grey under the pointer. */
+  /* Surfaces: the page's own colour, and one step off it under the pointer. */
+  --color-body: var(--k-bg);
   --color-box-header: var(--k-bg);
   --color-box-body-highlight: var(--k-raised);
   --color-menu: var(--k-field);
