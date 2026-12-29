@@ -35,7 +35,7 @@ in
         attrs:
           branding_custom_css: ${builtins.toJSON css}
           branding_default_flow_background: ${address "scene.svg"}
-          attributes: {settings: {theme: {base: dark}}}
+          attributes: {settings: {theme: {base: automatic}}}
   '' + lib.concatMapStrings (slug: indent (flow slug)) [
     "default-authentication-flow"
     "default-authenticator-static-setup"

@@ -3,11 +3,12 @@
    at run time, so these need !important; Settings > UI > Theme no longer changes anything.
    Class names end in a checksum that changes with the app: [class*="Card-card-"] matches without it. */
 @theme tokens;
+@theme light;
 @theme fonts;
 @theme apps/_night.css;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light dark;
 
   /* What is interactive or current */
   --themeBlue: var(--k-accent) !important;
@@ -29,19 +30,19 @@
   --toobarButtonSelectedColor: var(--k-accent) !important;
 
   /* States: green is there, blue is there and goes on, red and orange are missing, purple is on its way */
-  --successColor: #5fc873 !important;
+  --successColor: var(--k-success) !important;
   --primaryColor: var(--k-info) !important;
   --infoColor: var(--k-info) !important;
-  --infoTextColor: #000 !important;
+  --infoTextColor: var(--k-on-accent) !important;
   --dangerColor: var(--k-danger-text) !important;
-  --warningColor: #ff8c1a !important;
-  --advancedFormLabelColor: #ff8c1a !important;
-  --purple: #d08bff !important;
-  --queueColor: #d08bff !important;
-  --pink: #ff8ac4 !important;
+  --warningColor: var(--k-warning) !important;
+  --advancedFormLabelColor: var(--k-warning) !important;
+  --purple: var(--k-purple) !important;
+  --queueColor: var(--k-purple) !important;
+  --pink: var(--k-pink) !important;
   --themeRed: var(--k-danger-text) !important;
-  --torrentColor: #5fc873 !important;
-  --usenetColor: #7fd3e6 !important;
+  --torrentColor: var(--k-success) !important;
+  --usenetColor: var(--k-cyan) !important;
 
   /* Text */
   --textColor: var(--k-text) !important;
@@ -61,7 +62,7 @@
   --toolbarLabelColor: var(--k-muted) !important;
   --calendarTextDim: var(--k-muted) !important;
   --calendarTextDimAlternate: var(--k-ink) !important;
-  --progressBarFrontTextColor: #000 !important;
+  --progressBarFrontTextColor: var(--k-on-accent) !important;
   --progressBarBackTextColor: var(--k-ink) !important;
 
   /* Surfaces */
@@ -127,7 +128,7 @@
   --inputFocusBoxShadowColor: transparent !important;
   --inputErrorBorderColor: var(--k-danger-text) !important;
   --inputErrorBoxShadowColor: transparent !important;
-  --inputWarningBorderColor: #ff8c1a !important;
+  --inputWarningBorderColor: var(--k-warning) !important;
   --inputWarningBoxShadowColor: transparent !important;
   --disabledCheckInputColor: var(--k-line-strong) !important;
 
@@ -146,10 +147,10 @@
   --successBorderColor: var(--k-accent) !important;
   --successHoverBackgroundColor: var(--k-accent-hover) !important;
   --successHoverBorderColor: var(--k-accent-hover) !important;
-  --warningBackgroundColor: #ff8c1a !important;
-  --warningBorderColor: #ff8c1a !important;
-  --warningHoverBackgroundColor: #ffa64d !important;
-  --warningHoverBorderColor: #ffa64d !important;
+  --warningBackgroundColor: var(--k-warning) !important;
+  --warningBorderColor: var(--k-warning) !important;
+  --warningHoverBackgroundColor: var(--k-warning-hover) !important;
+  --warningHoverBorderColor: var(--k-warning-hover) !important;
   --dangerBackgroundColor: var(--k-danger) !important;
   --dangerBorderColor: var(--k-danger) !important;
   --dangerHoverBackgroundColor: #c81f13 !important;
@@ -163,10 +164,10 @@
   --alertInfoBorderColor: var(--k-info) !important;
   --alertInfoColor: var(--k-text) !important;
   --alertSuccessBackgroundColor: var(--k-bg) !important;
-  --alertSuccessBorderColor: #5fc873 !important;
+  --alertSuccessBorderColor: var(--k-success) !important;
   --alertSuccessColor: var(--k-text) !important;
   --alertWarningBackgroundColor: var(--k-bg) !important;
-  --alertWarningBorderColor: #ff8c1a !important;
+  --alertWarningBorderColor: var(--k-warning) !important;
   --alertWarningColor: var(--k-text) !important;
 }
 
@@ -199,10 +200,10 @@ body:has([class*="NoSeries-message-"], [class*="NoMovie-message-"], [class*="NoI
   [class*="Overview-title-"], [class*="SearchResult-title-"], [class*="Settings-link-"], [class*="SeasonNumber-"], [class*="SeriesDetailsSeason-seasonNumber-"] {
     color: var(--k-ink);
     font-family: var(--k-display);
-    font-weight: 800;
-    letter-spacing: -.02em;
+    font-weight: 400;
+    letter-spacing: -.03em;
   }
-  & ::selection { background: var(--k-accent); color: #000; }
+  & ::selection { background: var(--k-accent); color: var(--k-on-accent); }
   & :focus-visible { outline: 2px solid var(--k-accent); outline-offset: 3px; }
 
   /* Text never stands on the stars. They show below the content, between posters and between seasons. */
@@ -230,13 +231,13 @@ body:has([class*="NoSeries-message-"], [class*="NoMovie-message-"], [class*="NoI
   /* Text on a colour is black, only on red it is white. */
   :is([class^="Label-label-"], [class*=" Label-label-"]):not([class*="Label-outline-"], [class*="Label-default-"], [class*="Label-disabled-"], [class*="Label-inverse-"]),
   [class*="ProtocolLabel-torrent-"], [class*="ProtocolLabel-usenet-"], [class*="PrivacyLabel-"],
-  [class*="Button-primary-"], [class*="Button-success-"], [class*="Button-warning-"], [class*="Button-default-"]:hover { color: #000; }
+  [class*="Button-primary-"], [class*="Button-success-"], [class*="Button-warning-"], [class*="Button-default-"]:hover { color: var(--k-on-accent); }
   :is([class^="Label-label-"], [class*=" Label-label-"])[class*="Label-danger-"]:not([class*="Label-outline-"]) { border-color: var(--k-danger); background-color: var(--k-danger); color: #fff; }
   [class*="ProgressBar-progressBar-"][class*="ProgressBar-danger-"], [class*="IndexFooter-missingMonitored-"], [class*="IndexFooter-error-"] { background-color: var(--k-danger); }
   [class*="ProgressBar-frontTextContainer-"][class*="ProgressBar-danger-"] { color: #fff; }
   [class*="Button-button-"] { font-weight: 600; }
   [class*="Button-default-"]:not([class*="isDisabled"]) { color: var(--k-accent); box-shadow: inset 0 0 0 1px var(--k-accent); }
-  [class*="Button-default-"]:hover { color: #000; }
+  [class*="Button-default-"]:hover { color: var(--k-on-accent); }
   [class*="ProgressBar-container-"], [class*="ProgressBar-progressBar-"] { box-shadow: none; }
 
   [class*="ModalContent-selectedTab-"] { border-bottom: 2px solid var(--k-accent); background: none; color: var(--k-accent); }
@@ -245,19 +246,19 @@ body:has([class*="NoSeries-message-"], [class*="NoMovie-message-"], [class*="NoI
   &:has(tr:nth-child(18), [class*="VirtualTableRow-row-"]:nth-child(18), [class*="IndexTable-row"]:nth-child(18)) body > canvas { display: none; }
 
   /* The font is wider than the app's own. */
-  [class*="PageToolbarButton-label-"] { padding: 0; letter-spacing: -.02em; }
+  [class*="PageToolbarButton-label-"] { padding: 0; letter-spacing: -.03em; }
   [class*="PageSidebarItem-link-"] { padding-right: 8px; white-space: nowrap; }
 
   /* Colours that Prowlarr writes without a variable. */
   [class*="TableRowCell-cell-"] { border-top-color: var(--k-line); }
   [class*="LogsTableDetailsModal-detailsText-"] { border-color: var(--k-line); background-color: var(--k-field); color: var(--k-text); }
   /* The charts are drawn by a script, their text in #666: too dark on black. */
-  [class*="IndexerStats-"] canvas { filter: brightness(1.35); }
+  @media (prefers-color-scheme: dark) { [class*="IndexerStats-"] canvas { filter: brightness(1.35); } }
 
   /* Rows change their colour at once: fading them redraws the list for half a second. */
   [class*="TableRow-row-"], [class*="VirtualTableRow-row-"] { transition: none; }
 
   /* Ticked is amber, whatever kind of box it is. */
-  [class*="CheckInput-input-"]:not([class*="isNotChecked-"], [class*="isIndeterminate-"], [class*="CheckInput-danger"]) { border-color: var(--k-accent); background-color: var(--k-accent); color: #000; }
+  [class*="CheckInput-input-"]:not([class*="isNotChecked-"], [class*="isIndeterminate-"], [class*="CheckInput-danger"]) { border-color: var(--k-accent); background-color: var(--k-accent); color: var(--k-on-accent); }
   [class*="CheckInput-isNotChecked-"] { border-color: var(--k-faint); background-color: var(--k-field); }
 }

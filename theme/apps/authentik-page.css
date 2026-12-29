@@ -5,10 +5,11 @@
    which every component inherits. */
 @theme fonts;
 @theme tokens;
+@theme light;
 @theme sky;
 
 html[data-theme] {
-  color-scheme: dark;
+  color-scheme: light dark;
   --ak-accent: var(--k-accent);
   --ak-dark-foreground: var(--k-ink);
   --ak-dark-background: var(--k-bg);

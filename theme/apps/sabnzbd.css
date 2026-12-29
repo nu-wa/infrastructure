@@ -3,11 +3,12 @@
    SABnzbd: the queue (Glitter), the settings (Config), the login page and the wizard. They share the
    names of the --clr-* variables. The look is the same whatever "Web Interface Theme" says. */
 @theme tokens;
+@theme light;
 @theme fonts;
 @theme apps/_night.css;
 
 :root, html[data-color-scheme] {
-  color-scheme: dark;
+  color-scheme: light dark;
   --radius-sm: var(--k-radius);
   --radius-md: var(--k-radius);
   --radius-lg: var(--k-radius-frame);
@@ -56,10 +57,10 @@ html[data-color-scheme] {
   h1, h2, h3, legend, .modal-title {
     color: var(--k-ink) !important;
     font-family: var(--k-display);
-    font-weight: 800;
-    letter-spacing: -.02em;
+    font-weight: 400;
+    letter-spacing: -.03em;
   }
-  & ::selection { background: var(--k-accent); color: #000; }
+  & ::selection { background: var(--k-accent); color: var(--k-on-accent); }
   & ::placeholder { color: var(--k-muted) !important; opacity: 1 !important; }
   /* Black in the app's light variant. */
   a, a:hover, a:focus, a:active, .hover-button.glyphicon { color: var(--k-text); }
@@ -78,9 +79,9 @@ html[data-color-scheme] {
   .dropdown-menu, .modal-content, .navbar-default, .navbar.main-navbar, .btn, .form-control, input, select, textarea {
     box-shadow: none !important;
   }
-  .queue, .history, .queue-messages, .section { box-shadow: 0 0 0 6px #000 !important; }
+  .queue, .history, .queue-messages, .section { box-shadow: 0 0 0 6px var(--k-bg) !important; }
   .dropdown-menu, .modal-content { border: 1px solid var(--k-line-field); }
-  .modal-backdrop { background-color: #000 !important; }
+  .modal-backdrop { background-color: var(--k-bg) !important; }
   .modal-header { background: var(--k-bg); border-bottom: 1px solid var(--k-line); }
   .modal-footer, hr, legend { border-color: var(--k-line); }
   .modal-header .close { opacity: 1; color: var(--k-muted); }
@@ -113,7 +114,7 @@ html[data-color-scheme] {
   .btn.saveButton:hover, .btn.addNewServer:hover, .btn.testServer:hover, .form-signin .btn:hover, .modal-footer .btn-default:hover, #addServerButton:hover,
   .main-navbar .navbar-header .btn:hover, #inner .btn-default:hover, .col1 .btn-default:not(.fileBrowser, .clearBtn):hover {
     background: var(--k-accent) !important;
-    color: #000 !important;
+    color: var(--k-on-accent) !important;
   }
   .btn-danger { border-color: var(--k-danger-text) !important; color: var(--k-danger-text) !important; }
   .btn-danger:hover { background: var(--k-danger) !important; color: #fff !important; }
@@ -140,9 +141,9 @@ html[data-color-scheme] {
   .progress .progress-bar-info { background-color: var(--k-accent); }
   .progress > span, .progress strong, .progress i, .progress .fileDetails, #modal-item-files .progress small { color: var(--k-text) !important; }
   .label { border-radius: var(--k-radius); font-weight: 600; }
-  .label-info, .history-queue-swicher .badge-info { background-color: var(--k-info) !important; color: #000 !important; }
-  .label-warning { background-color: var(--k-accent) !important; color: #000 !important; }
-  .label-success { background-color: #6fcf7c !important; color: #000 !important; }
+  .label-info, .history-queue-swicher .badge-info { background-color: var(--k-info) !important; color: var(--k-on-accent) !important; }
+  .label-warning { background-color: var(--k-accent) !important; color: var(--k-on-accent) !important; }
+  .label-success { background-color: var(--k-success) !important; color: var(--k-on-accent) !important; }
   .label-danger, .history-queue-swicher .badge-warning { background-color: var(--k-danger) !important; color: #fff !important; }
   .nav-tabs > li > a, .nav-tabs > li > a:hover, .nav-tabs > li > a:focus {
     background: none !important;

@@ -1,17 +1,16 @@
-/* The look of ksbh (crates/ksbh-ui), as names that every app's stylesheet maps to its own.
-   Text on the accent is always black. Amber means: interactive, current or lit. */
+/* KSBH's names and values, dark: crates/ksbh-ui/static/css/shared.css of ksbh. light.css has the light ones. */
 :root {
-  --k-bg: #000;
-  --k-field: #101010;
+  --k-bg: #0a0a0a;
+  --k-field: #111;
   --k-raised: #151515;
   --k-raised-2: #1f1f1f;
-  --k-ink: #fff;
-  --k-text: #d6d6d6;
-  --k-muted: #a3a3a3;
-  --k-faint: #8c8c8c;
-  --k-line: #2c2c2c;
-  --k-line-field: #3a3a3a;
-  --k-line-strong: #5a5a5a;
+  --k-ink: #f4f1ea;
+  --k-text: #e3dfd5;
+  --k-muted: #a9a496;
+  --k-faint: #928e83;
+  --k-line: #353535;
+  --k-line-field: #434343;
+  --k-line-strong: #5f5f5f;
   --k-underline: #777;
   --k-accent: #ffb732;
   --k-accent-hover: #ffd48a;
@@ -21,7 +20,13 @@
   --k-danger-text: #ff6b5e;
   --k-info: #9db4ff;
   --k-code: #c9d4ff;
-  --k-display: "Alexandria", system-ui, sans-serif;
+  --k-success: #5fc873;
+  --k-warning: #ff8c1a;
+  --k-warning-hover: #ffa64d;
+  --k-purple: #d08bff;
+  --k-pink: #ff8ac4;
+  --k-cyan: #7fd3e6;
+  --k-display: "Newsreader", Georgia, serif;
   --k-sans: "Readex Pro", system-ui, sans-serif;
   --k-mono: "Spline Sans Mono", ui-monospace, monospace;
   --k-radius: 4px;

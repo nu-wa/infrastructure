@@ -34,21 +34,21 @@ html[data-theme] {
   --jf-palette-error-main: #e5281b;
   --jf-palette-error-light: #ff6b5e;
   --jf-palette-error-contrastText: #000;
-  --jf-palette-background-default: #000;
-  --jf-palette-background-paper: #000;
-  --jf-palette-background-defaultChannel: 0 0 0;
-  --jf-palette-background-paperChannel: 0 0 0;
-  --jf-palette-AppBar-defaultBg: #000;
-  --jf-palette-text-primary: #fff;
-  --jf-palette-text-secondary: #a3a3a3;
-  --jf-palette-text-primaryChannel: 255 255 255;
-  --jf-palette-text-secondaryChannel: 163 163 163;
+  --jf-palette-background-default: #0a0a0a;
+  --jf-palette-background-paper: #0a0a0a;
+  --jf-palette-background-defaultChannel: 10 10 10;
+  --jf-palette-background-paperChannel: 10 10 10;
+  --jf-palette-AppBar-defaultBg: #0a0a0a;
+  --jf-palette-text-primary: #f4f1ea;
+  --jf-palette-text-secondary: #a9a496;
+  --jf-palette-text-primaryChannel: 244 241 234;
+  --jf-palette-text-secondaryChannel: 169 164 150;
   --jf-palette-action-hover: #151515;
   --jf-palette-action-focus: #1f1f1f;
-  --jf-palette-divider: #2c2c2c;
-  --jf-palette-FilledInput-bg: #101010;
-  --jf-palette-FilledInput-borderColor: #5a5a5a;
-  --jf-palette-Button-inheritContainedBg: #000;
+  --jf-palette-divider: #353535;
+  --jf-palette-FilledInput-bg: #111;
+  --jf-palette-FilledInput-borderColor: #5f5f5f;
+  --jf-palette-Button-inheritContainedBg: #0a0a0a;
   --jf-palette-Button-inheritContainedHoverBg: #ffb732;
 }
 
@@ -59,9 +59,9 @@ body > :not(.videoPlayerContainer) { font-family: "Readex Pro", var(--own-fonts)
 .subtitleappearance-fullpreview, .subtitleappearance-preview { font-family: var(--own-fonts); }
 #reactRoot h1, #reactRoot h2, .dialog h1, .dialog h2, .sectionTitle, .itemName, .formDialogHeaderTitle, .actionSheetTitle {
   color: var(--k-ink);
-  font-family: "Alexandria", var(--own-fonts);
-  font-weight: 800;
-  letter-spacing: -.02em;
+  font-family: "Newsreader", var(--own-fonts);
+  font-weight: 400;
+  letter-spacing: -.03em;
 }
 /* The second line of a title: an episode, the original name. */
 #reactRoot .itemName.subtitle, #reactRoot .originalTitle { font-family: inherit; font-weight: 600; letter-spacing: 0; }
@@ -77,8 +77,8 @@ body > :not(.videoPlayerContainer) { font-family: "Readex Pro", var(--own-fonts)
 
 /* The page: black, with dim stars around the posters. A film's own picture takes their place. */
 
-html, .preload { background-color: #000; }
-.backgroundContainer { background: #000; }
+html, .preload { background-color: var(--k-bg); }
+.backgroundContainer { background: var(--k-bg); }
 .backgroundContainer.withBackdrop { background: rgba(0, 0, 0, .8); }
 .backgroundContainer::before, .backgroundContainer::after {
   content: "";
@@ -99,7 +99,7 @@ html, .preload { background-color: #000; }
 .backgroundContainer:not(.withBackdrop) ~ * .cardBox,
 .backgroundContainer:not(.withBackdrop) ~ * .listItem,
 .backgroundContainer:not(.withBackdrop) ~ * .alphaPicker,
-.backgroundContainer:not(.withBackdrop) ~ * .detailPageWrapperContainer { background-color: #000; }
+.backgroundContainer:not(.withBackdrop) ~ * .detailPageWrapperContainer { background-color: var(--k-bg); }
 .backgroundContainer:not(.withBackdrop) ~ * .sectionTitle,
 .backgroundContainer:not(.withBackdrop) ~ * .sectionTitleTextButton,
 .backgroundContainer:not(.withBackdrop) ~ * form,
@@ -107,12 +107,12 @@ html, .preload { background-color: #000; }
 .backgroundContainer:not(.withBackdrop) ~ * .noItemsMessage,
 .backgroundContainer:not(.withBackdrop) ~ * .viewSettings,
 .backgroundContainer:not(.withBackdrop) ~ * .listPaging,
-.backgroundContainer:not(.withBackdrop) ~ * .searchFields { background-color: #000; box-shadow: 0 0 0 .5em #000; }
+.backgroundContainer:not(.withBackdrop) ~ * .searchFields { background-color: var(--k-bg); box-shadow: 0 0 0 .5em var(--k-bg); }
 
 /* The full sky: signing in, a forgotten password, choosing a server, no connection. Five layers, as in sky.css,
    but on the page itself, so that it needs no :has() and goes away with the page. */
 
-.standalonePage { z-index: 0; background: #000 var(--sky-stars) 50% 0 / 1200px auto fixed; }
+.standalonePage { z-index: 0; background: var(--k-bg) var(--sky-stars) 50% 0 / 1200px auto fixed; }
 .standalonePage::before, .standalonePage::after,
 .standalonePage > div:first-child::before, .standalonePage > div:first-child::after {
   content: "";
@@ -153,7 +153,7 @@ body:has(.standalonePage:not(.hide)) .backgroundContainer::after { display: none
   max-width: 30em;
   margin: 4vh auto;
   padding: 1.5em 2em 2em !important;
-  background: #000;
+  background: var(--k-bg);
   border: 1px solid var(--k-line);
   border-radius: var(--k-radius-frame);
 }
@@ -170,43 +170,43 @@ body:has(.standalonePage:not(.hide)) .backgroundContainer::after { display: none
 /* Bars */
 
 .skinHeader { color: var(--k-text); }
-.skinHeader-withBackground { background-color: #000; border-bottom: 1px solid var(--k-line); }
+.skinHeader-withBackground { background-color: var(--k-bg); border-bottom: 1px solid var(--k-line); }
 .skinHeader.semiTransparent, .layout-tv .skinHeader { border-bottom-color: transparent; }
 .skinHeader.osdHeader { border-bottom: 0; }
 .backgroundContainer:not(.withBackdrop) ~ div > .skinHeader.semiTransparent { background: none; }
-.pageTitleWithDefaultLogo { background-color: #000; filter: grayscale(1) brightness(1.7); }
+.pageTitleWithDefaultLogo { background-color: var(--k-bg); filter: grayscale(1) brightness(1.7); }
 .emby-tab-button { color: var(--k-muted); font-weight: 600; }
 .emby-tab-button:hover { color: var(--k-ink); }
 .emby-tab-button-active, .emby-tab-button.show-focus:focus { color: var(--k-accent); }
-.mainDrawer, .drawer-open { background-color: #000; border-right: 1px solid var(--k-line); box-shadow: none; }
+.mainDrawer, .drawer-open { background-color: var(--k-bg); border-right: 1px solid var(--k-line); box-shadow: none; }
 .navMenuOption:hover { background: var(--k-raised); }
 .navMenuOption-selected { background: var(--k-raised) !important; color: var(--k-accent); }
-.appfooter, .playlistSectionButton { background: #000; color: var(--k-text); }
+.appfooter, .playlistSectionButton { background: var(--k-bg); color: var(--k-text); }
 .appfooter { border-top: 1px solid var(--k-line); }
-.nowPlayingPlaylist, .nowPlayingContextMenu { background-color: #000; }
+.nowPlayingPlaylist, .nowPlayingContextMenu { background-color: var(--k-bg); }
 .alphaPickerButton-selected { color: var(--k-accent); }
-* { scrollbar-color: #3a3a3a #000; }
-::-webkit-scrollbar-track, ::-webkit-scrollbar-track-piece { background-color: #000; box-shadow: none; }
-::-webkit-scrollbar-thumb:horizontal, ::-webkit-scrollbar-thumb:vertical { background: #3a3a3a; }
+* { scrollbar-color: #434343 var(--k-bg); }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-track-piece { background-color: var(--k-bg); box-shadow: none; }
+::-webkit-scrollbar-thumb:horizontal, ::-webkit-scrollbar-thumb:vertical { background: #434343; }
 
 /* Buttons */
 
 .emby-button { border-radius: var(--k-radius); }
 .raised, .upNextDialog-button, .skip-button {
-  background: #000;
+  background: var(--k-bg);
   color: var(--k-accent);
   border: 2px solid var(--k-accent);
   border-radius: var(--k-radius);
 }
-.raised:focus { background: #000; }
-.button-submit, .button-submit:focus, .fab, .fab:focus, .emby-button.detailFloatingButton { background: var(--k-accent); color: #000; }
+.raised:focus { background: var(--k-bg); }
+.button-submit, .button-submit:focus, .fab, .fab:focus, .emby-button.detailFloatingButton { background: var(--k-accent); color: var(--k-on-accent); }
 .fab { border: 0; border-radius: 50%; }
-.button-delete, .button-delete:focus { background: #000; color: var(--k-danger-text); border-color: var(--k-danger); }
+.button-delete, .button-delete:focus { background: var(--k-bg); color: var(--k-danger-text); border-color: var(--k-danger); }
 .button-flat:hover { color: var(--k-accent); }
 @media (hover: hover) {
-  .raised:hover, .upNextDialog-button:hover, .skip-button:hover { background: var(--k-accent); color: #000; }
-  .button-submit:hover, .fab:hover { background: var(--k-accent-hover); color: #000; border-color: var(--k-accent-hover); }
-  .button-delete:hover { background: var(--k-danger); color: #000; }
+  .raised:hover, .upNextDialog-button:hover, .skip-button:hover { background: var(--k-accent); color: var(--k-on-accent); }
+  .button-submit:hover, .fab:hover { background: var(--k-accent-hover); color: var(--k-on-accent); border-color: var(--k-accent-hover); }
+  .button-delete:hover { background: var(--k-danger); color: var(--k-on-accent); }
 }
 @media (hover: hover) and (pointer: fine) {
   .paper-icon-button-light:hover:not(:disabled) { color: var(--k-accent); background-color: var(--k-raised); }
@@ -223,11 +223,11 @@ body:has(.standalonePage:not(.hide)) .backgroundContainer::after { display: none
 }
 .emby-input, .emby-textarea { padding: .5em .6em; color-scheme: dark; }
 .emby-input:focus, .emby-textarea:focus, .emby-select-withcolor:focus { border-color: var(--k-accent) !important; box-shadow: 0 0 0 1px var(--k-accent); }
-.emby-select-withcolor > option { color: #fff; background: #101010; }
-.checkboxOutline { border: 2px solid var(--k-line-strong); border-radius: var(--k-radius); color: #000; }
-.checkboxOutline > .checkboxIcon { color: #000; }
+.emby-select-withcolor > option { color: #f4f1ea; background: #111; }
+.checkboxOutline { border: 2px solid var(--k-line-strong); border-radius: var(--k-radius); color: var(--k-on-accent); }
+.checkboxOutline > .checkboxIcon { color: var(--k-on-accent); }
 .emby-checkbox:checked + span + .checkboxOutline { background-color: var(--k-accent); border-color: var(--k-accent); }
-.emby-checkbox:focus + span + .checkboxOutline { border-color: #fff; }
+.emby-checkbox:focus + span + .checkboxOutline { border-color: #f4f1ea; }
 .emby-checkbox:focus:not(:checked) + span + .checkboxOutline { border-color: var(--k-accent); }
 .mdl-radio__button:checked + .mdl-radio__circles { color: var(--k-accent); }
 .mdl-radio.show-focus .mdl-radio__button:focus + .mdl-radio__circles .mdl-radio__outer-circle,
@@ -249,7 +249,7 @@ body:has(.standalonePage:not(.hide)) .backgroundContainer::after { display: none
   background-color: var(--k-raised);
   color: var(--k-faint);
 }
-.visualCardBox, .paperList, .collapseContent { background-color: #000; border: 1px solid var(--k-line); border-radius: var(--k-radius-frame); box-shadow: none; }
+.visualCardBox, .paperList, .collapseContent { background-color: var(--k-bg); border: 1px solid var(--k-line); border-radius: var(--k-radius-frame); box-shadow: none; }
 .paperList .listItem:last-child { border-bottom: 0; }
 .cardImageContainer, .cardContent, .cardPadder, .blurhash-canvas { border-radius: var(--k-radius); }
 .listItem-border { border-color: var(--k-line) !important; }
@@ -258,48 +258,48 @@ body:has(.standalonePage:not(.hide)) .backgroundContainer::after { display: none
 .listItemIcon:not(.listItemIcon-transparent) { background-color: var(--k-raised-2); color: var(--k-accent); }
 .listItemImageButton:hover { color: var(--k-accent); background: rgba(0, 0, 0, .7); }
 .countIndicator, .playedIndicator, .fullSyncIndicator, .mediaSourceIndicator, .filterIndicator, .filterButtonBubble,
-.subtitleFeaturePillow, .lyricsFeaturePillow { background: var(--k-accent); color: #000; box-shadow: none; }
+.subtitleFeaturePillow, .lyricsFeaturePillow { background: var(--k-accent); color: var(--k-on-accent); box-shadow: none; }
 .itemSelectionPanel { border-color: var(--k-accent); }
-.selectionCommandsPanel { background: #000; color: var(--k-ink); border-bottom: 1px solid var(--k-line); }
+.selectionCommandsPanel { background: var(--k-bg); color: var(--k-ink); border-bottom: 1px solid var(--k-line); }
 .emby-collapsible-button { border-color: var(--k-line); }
 
 /* The page of a film */
 
 .detailRibbon { background: rgba(0, 0, 0, .8); }
 .layout-tv .detailRibbon { background: none; }
-.noBackdropTransparency .detailPagePrimaryContainer, .noBackdropTransparency .detailPageSecondaryContainer { background-color: #000; }
+.noBackdropTransparency .detailPagePrimaryContainer, .noBackdropTransparency .detailPageSecondaryContainer { background-color: var(--k-bg); }
 .detailTableBodyRow-shaded:nth-child(even) { background: var(--k-field); }
 
 /* Dialogs and menus */
 
-.dialog { background-color: #000; border: 1px solid var(--k-line-field); border-radius: var(--k-radius-frame) !important; box-shadow: none; }
+.dialog { background-color: var(--k-bg); border: 1px solid var(--k-line-field); border-radius: var(--k-radius-frame) !important; box-shadow: none; }
 .dialog-fullscreen { border: 0; border-radius: 0 !important; }
 @media (max-width: 80em), (max-height: 45em) {
   .dialog-fixedSize, .dialog-fullscreen-lowres { border: 0; border-radius: 0 !important; }
 }
 .dialogBackdropOpened { opacity: .7; }
-.formDialogHeader:not(.formDialogHeader-clear) { background-color: #000; border-bottom: 1px solid var(--k-line); }
-.formDialogFooter:not(.formDialogFooter-clear) { background-color: #000; border-top: 1px solid var(--k-line); }
+.formDialogHeader:not(.formDialogHeader-clear) { background-color: var(--k-bg); border-bottom: 1px solid var(--k-line); }
+.formDialogFooter:not(.formDialogFooter-clear) { background-color: var(--k-bg); border-top: 1px solid var(--k-line); }
 .actionsheetDivider { background: var(--k-line); }
 .toast { background: var(--k-raised-2); color: var(--k-ink); border-radius: var(--k-radius); box-shadow: none; }
 
 /* What has the focus. show-focus: moved to with a remote control. */
 
-.emby-button.show-focus:focus { background: var(--k-accent); color: #000; }
+.emby-button.show-focus:focus { background: var(--k-accent); color: var(--k-on-accent); }
 /* A row inside a link: the link has the focus and its colour. */
 .emby-button.show-focus:focus .listItem { background-color: transparent !important; }
 .emby-tab-button.show-focus:focus { color: var(--k-accent); }
-.paper-icon-button-light.show-focus:focus { background: var(--k-accent); color: #000; }
-.emby-select-tv-withcolor:focus { background-color: var(--k-accent) !important; color: #000 !important; }
-.alphaPickerButton-tv:focus { background-color: var(--k-accent); color: #000 !important; }
-.layout-tv .emby-button.detailFloatingButton:focus { background-color: #fff; color: #000; }
+.paper-icon-button-light.show-focus:focus { background: var(--k-accent); color: var(--k-on-accent); }
+.emby-select-tv-withcolor:focus { background-color: var(--k-accent) !important; color: var(--k-on-accent) !important; }
+.alphaPickerButton-tv:focus { background-color: var(--k-accent); color: var(--k-on-accent) !important; }
+.layout-tv .emby-button.detailFloatingButton:focus { background-color: #f4f1ea; color: var(--k-on-accent); }
 .card:focus .cardBox.visualCardBox, .card:focus .cardBox:not(.visualCardBox) .cardScalable { border-color: var(--k-accent) !important; }
 .layout-tv .card:focus .cardScalable { outline: 3px solid var(--k-accent); outline-offset: 3px; }
-.layout-tv .listItem:focus { background-color: var(--k-accent) !important; color: #000; }
+.layout-tv .listItem:focus { background-color: var(--k-accent) !important; color: var(--k-on-accent); }
 .emby-button:focus-visible, .paper-icon-button-light:focus-visible, .textActionButton:focus-visible, .listItem:focus-visible {
   outline: 2px solid var(--k-accent) !important;
   outline-offset: 3px;
 }
 .listItem:focus-visible { outline-offset: -2px; }
 .card:focus-visible .cardScalable { outline: 2px solid var(--k-accent); outline-offset: 3px; }
-::selection { background: var(--k-accent); color: #000; }
+::selection { background: var(--k-accent); color: var(--k-on-accent); }

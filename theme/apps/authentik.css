@@ -12,8 +12,8 @@
   h1, h2, h3, .pf-c-title, .pf-c-page__title, .pf-c-wizard__title, .pf-c-modal-box__title-text {
     color: var(--k-ink);
     font-family: var(--k-display);
-    font-weight: 800;
-    letter-spacing: -.02em;
+    font-weight: 400;
+    letter-spacing: -.03em;
   }
   input { accent-color: var(--k-accent); }
   code, pre, kbd { font-family: var(--k-mono); }
@@ -38,7 +38,7 @@
 
   .pf-c-button.pf-m-danger {
     --pf-c-button--m-danger--BackgroundColor: var(--k-danger);
-    --pf-c-button--m-danger--Color: var(--k-ink);
+    --pf-c-button--m-danger--Color: #fff;
     --pf-c-button--m-danger--hover--BackgroundColor: var(--k-danger-text);
     --pf-c-button--m-danger--focus--BackgroundColor: var(--k-danger-text);
     --pf-c-button--m-danger--active--BackgroundColor: var(--k-danger-text);
@@ -61,6 +61,7 @@
   }
   /* Authentik's own logo is orange. */
   img[src*="/icons/icon_left_brand"] { filter: brightness(0) invert(1); }
+  @media (prefers-color-scheme: light) { img[src*="/icons/icon_left_brand"] { filter: brightness(0); } }
   [part="locale-select"] { border-radius: var(--k-radius); background: var(--k-bg); }
 
   .pf-c-login__main, .pf-c-login__header button, [part="locale-select"], .ak-c-login__content { pointer-events: auto; }

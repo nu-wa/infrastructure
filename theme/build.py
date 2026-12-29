@@ -12,6 +12,7 @@ and may use:
 
     @theme tokens;                the --k-* names of tokens.css
     @theme fonts;                 the @font-face rules
+    @theme light;                 light when the system is, pictures included; else the app stays dark
     @theme apps/_shared.css;      another file of this folder
     @theme sky;                   the night sky on html and body: sky.css
     theme-url(city)               the city, to sit at the bottom
@@ -114,7 +115,10 @@ def city(width=1920, height=1016):
 
 
 # Dots are the round ends of dashes without length: a row of n equal dots is one short path.
-DOTS = "path{fill:none;stroke:#fff;stroke-linecap:round;stroke-dasharray:0 1}"
+DOTS = "path{fill:none;stroke:var(--ink);stroke-linecap:round;stroke-dasharray:0 1}"
+# The colours of tokens.css and light.css: a picture cannot read those of the page.
+DARK = "svg{--ink:#f4f1ea;--paper:#0a0a0a}"
+LIGHT = "@media (prefers-color-scheme:light){svg{--ink:#17140e;--paper:#faf7f0}}"
 
 
 def city_shapes(flickering):
@@ -140,7 +144,7 @@ def city_shapes(flickering):
             others += dots
         else:
             lit += dots
-    shapes = f'<path style="fill:#000;stroke:none" d="M-.5 {rows - top}{"".join(outline)}V{rows - top}z"/>'
+    shapes = f'<path style="fill:var(--paper);stroke:none" d="M-.5 {rows - top}{"".join(outline)}V{rows - top}z"/>'
     shapes += "".join(f'<path stroke-width="{d}" d="{"".join(p)}"/>' for d, p in sizes.items())
     window = '<path style="stroke:%s;stroke-width:.94" d="%s"/>'
     if flickering:
@@ -155,44 +159,44 @@ def star_shapes(cols, rows, width, part=None):
     return f'<path stroke-width="{width}" d="{dots}"/>'
 
 
-def svg(cols, rows, shapes, extra=""):
+def svg(cols, rows, shapes, light, extra=""):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-.5 -.5 {cols} {rows}" width="{cols * 8}" '
-            f'height="{rows * 8}"{extra}><style>{DOTS}</style>{shapes}</svg>')
+            f'height="{rows * 8}"{extra}><style>{DARK}{LIGHT if light else ''}{DOTS}</style>{shapes}</svg>')
 
 
 @functools.cache
-def picture(name):
+def picture(name, light):
     if name in ("city", "windows"):
-        return svg(*city_shapes(name == "windows"))
+        return svg(*city_shapes(name == "windows"), light)
     if name.startswith("stars"):
         part = int(name[6:]) - 1 if name != "stars" else None
-        return svg(150, 110, star_shapes(150, 110, ".36" if part is None else ".8", part))
+        return svg(150, 110, star_shapes(150, 110, ".36" if part is None else ".8", part), light)
     if name == "scene":
         high = 135
         cols, rows, shapes = city_shapes(False)
         shapes += city_shapes(True)[2]
-        return svg(cols, high, f'<path style="fill:#000;stroke:none" d="M-1-1h{cols + 1}v{high + 1}H-1z"/>'
+        return svg(cols, high, f'<path style="fill:var(--paper);stroke:none" d="M-1-1h{cols + 1}v{high + 1}H-1z"/>'
                    + star_shapes(cols, high, ".36") + f'<g transform="translate(0 {high - rows})">{shapes}</g>',
-                   ' preserveAspectRatio="xMidYMax slice"')
+                   light, ' preserveAspectRatio="xMidYMax slice"')
     raise SystemExit(f"theme-url({name}): unknown")
 
 
-def resource(match):
+def resource(match, light):
     name = match[1].strip()
     if name.startswith("font "):
         kind, data = "font/woff2", (HERE / "fonts" / f"{name[5:]}.woff2").read_bytes()
     else:
-        kind, data = "image/svg+xml", picture(name).encode()
+        kind, data = "image/svg+xml", picture(name, light).encode()
     return f'url("data:{kind};base64,{base64.b64encode(data).decode()}")'
 
 
-def expand(text):
+def expand(text, light):
     def include(match):
         name = match[1].strip()
         path = HERE / (name if name.endswith(".css") else f"{name}.css")
-        return expand(path.read_text()).rstrip()
+        return expand(path.read_text(), light).rstrip()
     text = re.sub(r"^@theme ([^;]+);", include, text, flags=re.M)
-    return re.sub(r"theme-url\(([^)]+)\)", resource, text)
+    return re.sub(r"theme-url\(([^)]+)\)", lambda match: resource(match, light), text)
 
 
 def outputs():
@@ -200,16 +204,17 @@ def outputs():
         text = source.read_text()
         head, _, body = text.partition("*/")
         out = re.search(r"out: (\S+)", head)
+        light = "@theme light;" in body
         if not out:
             raise SystemExit(f"{source}: the first comment does not say where it goes")
-        yield out[1], (f"/* Made by theme/build.py from theme/apps/{source.name}. */\n" + expand(body.lstrip("\n"))).encode()
+        yield out[1], (f"/* Made by theme/build.py from theme/apps/{source.name}. */\n" + expand(body.lstrip("\n"), light)).encode()
         for name, path in re.findall(r"asset: ([\w -]+?) > (\S+)", head):
             if name == "glow":
                 yield path, (HERE / "glow.js").read_bytes()
             elif name.startswith("font "):
                 yield path, (HERE / "fonts" / f"{name[5:]}.woff2").read_bytes()
             else:
-                yield path, picture(name).encode() + b"\n"
+                yield path, picture(name, light).encode() + b"\n"
 
 
 def main():

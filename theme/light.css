@@ -1,0 +1,32 @@
+/* The light side, when the system asks for it. build.py gives the pictures of an app that uses this a light
+   side too. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --k-bg: #faf7f0;
+    --k-field: #fffdf8;
+    --k-raised: #f0eadb;
+    --k-raised-2: #e6dfcd;
+    --k-ink: #17140e;
+    --k-text: #26231b;
+    --k-muted: #5f594a;
+    --k-faint: #6c6657;
+    --k-line: #d9d1bd;
+    --k-line-field: #cfc4aa;
+    --k-line-strong: #a89f88;
+    --k-underline: #a89f88;
+    --k-accent: #b45309;
+    --k-accent-hover: #8a3f06;
+    --k-on-accent: #fff;
+    --k-accent-soft: rgb(180 83 9 / 20%);
+    --k-danger: #c81f13;
+    --k-danger-text: #b3170b;
+    --k-info: #1d4ed8;
+    --k-code: #1d4ed8;
+    --k-success: #15803d;
+    --k-warning: #a34b00;
+    --k-warning-hover: #853c00;
+    --k-purple: #7e22ce;
+    --k-pink: #be185d;
+    --k-cyan: #0e7490;
+  }
+}

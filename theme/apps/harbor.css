@@ -16,7 +16,7 @@ html:not(:has(.login-wrapper)) {
   &::after, body::before, body::after { content: none; }
   body > canvas { display: none; }
 }
-.content-area > router-outlet + * { display: block; background: #000; box-shadow: 0 0 0 2.4rem #000; }
+.content-area > router-outlet + * { display: block; background: var(--k-bg); box-shadow: 0 0 0 2.4rem var(--k-bg); }
 
 .login-wrapper { align-items: center; padding: 1.2rem 4vw; }
 .login-wrapper .login {
@@ -26,7 +26,7 @@ html:not(:has(.login-wrapper)) {
   padding: 1.8rem !important;
   border: 1px solid var(--k-line);
   border-radius: var(--k-radius-tile);
-  background: #000 !important;
+  background: var(--k-bg) !important;
 }
 /* The header is wider than a phone, which would make the sky larger than the screen. */
 html:has(.login-wrapper), html:has(.login-wrapper) body, .main-container:has(.login-wrapper) { overflow-x: hidden; }
@@ -34,19 +34,19 @@ html:has(.login-wrapper), html:has(.login-wrapper) body, .main-container:has(.lo
 .login-wrapper .login::after { content: none; }
 .login-wrapper .login .login-group { padding-top: .6rem; }
 .login-wrapper .login .login-group .btn { margin-top: 1.2rem; }
-.login-wrapper .login .login-group .error { color: #fff; }
+.login-wrapper .login .login-group .error { color: #f4f1ea; }
 
 h1:not([cds-text]), h2:not([cds-text]), .login-wrapper .login .title, .modal-title, .modal-title--accessible {
   font-family: var(--k-display);
-  font-weight: 800;
-  letter-spacing: -.02em;
+  font-weight: 400;
+  letter-spacing: -.03em;
   color: var(--k-ink);
 }
 
 .btn { border-radius: var(--k-radius); font-weight: 600; letter-spacing: 0; text-transform: none; }
 .btn:not(.btn-link, .nav-link, .btn-link .btn, :disabled) { border-width: 2px; }
 .btn:not(.btn-link, .nav-link, .btn-link .btn, .btn-primary, .btn-danger, :disabled):hover,
-.btn:not(.btn-link, .nav-link, .btn-link .btn, .btn-primary, .btn-danger, :disabled):hover clr-icon { background: var(--k-accent); color: #000; }
+.btn:not(.btn-link, .nav-link, .btn-link .btn, .btn-primary, .btn-danger, :disabled):hover clr-icon { background: var(--k-accent); color: var(--k-on-accent); }
 .btn:active { box-shadow: none; }
 :focus-visible { outline: 2px solid var(--k-accent); outline-offset: 3px; }
 
