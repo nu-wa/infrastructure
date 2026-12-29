@@ -29,6 +29,24 @@ in
     flags = [ "--all" "--filter" "until=168h" ];
   };
 
+  # A cancelled job cannot remove the containers its tests started, and they keep running. None can
+  # belong to a live job once it is older than the runner's timeout (compose.nix: 3h).
+  systemd.services.remove-test-leftovers = {
+    path = [ pkgs.docker pkgs.coreutils ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      oldest=$(($(date +%s) - 4 * 3600))
+      for id in $(docker ps --all --quiet --filter label=org.testcontainers.managed-by=testcontainers); do
+        created=$(date -d "$(docker inspect --format '{{.Created}}' "$id")" +%s) || continue
+        if [ "$created" -lt "$oldest" ]; then docker rm --force --volumes "$id"; fi
+      done
+    '';
+  };
+  systemd.timers.remove-test-leftovers = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = { OnBootSec = "10m"; OnUnitActiveSec = "30m"; };
+  };
+
   # Job containers reach this VM for the Actions cache (8089, 8090) and for the containers their
   # tests start: Docker publishes those on random or per-job ports of this host, and for traffic from
   # docker0 that goes through the input chain. Jobs hold the Docker socket, so this gives them nothing
