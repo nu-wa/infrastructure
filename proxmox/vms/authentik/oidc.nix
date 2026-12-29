@@ -29,6 +29,7 @@ let
       slug = "nightshift";
       type = "confidential";
       secret = "NIGHTSHIFT_OIDC_CLIENT_SECRET";
+      grants = [ "authorization_code" "refresh_token" ];
       redirects = [ "https://${s.nightshift.hostname}/api/v1/auth/oidc/callback" ];
       groups = map (key: i.groups.${key}) s.apps.admin_groups;
     };
@@ -109,6 +110,7 @@ let
         invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
         signing_key: !Find [authentik_crypto.certificatekeypair, [name, ${q i.signing_certificate_name}]]
         sub_mode: hashed_user_id
+        ${lib.optionalString (c ? grants) "grant_types: ${q c.grants}"}
         access_token_validity: minutes=5
         include_claims_in_id_token: true
         redirect_uris:
