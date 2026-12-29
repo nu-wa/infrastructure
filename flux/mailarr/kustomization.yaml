@@ -4,6 +4,7 @@ namespace: mailarr
 resources:
   - ./namespace.yaml
   - ./app.yaml
+  - ./bridge.yaml
   - ./ingress.yaml
   - ./image.yaml
   - ./network.yaml

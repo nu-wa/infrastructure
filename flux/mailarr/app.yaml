@@ -73,6 +73,12 @@ spec:
               valueFrom: {secretKeyRef: {name: mailarr-secrets, key: session_secret}}
             - name: MAILARR__OIDC__CLIENT_SECRET
               valueFrom: {secretKeyRef: {name: mailarr-secrets, key: oidc_client_secret}}
+            - name: MAILARR__MAIL_OAUTH__GOOGLE__CLIENT_ID
+              valueFrom: {secretKeyRef: {name: mailarr-oauth, key: google_client_id, optional: true}}
+            - name: MAILARR__MAIL_OAUTH__GOOGLE__CLIENT_SECRET
+              valueFrom: {secretKeyRef: {name: mailarr-oauth, key: google_client_secret, optional: true}}
+            - {name: MAILARR__PROTON__URL, value: "http://proton-bridge:2080"}
+            - {name: MAILARR__PROTON__HOST, value: proton-bridge}
           startupProbe:
             tcpSocket: {port: http}
             periodSeconds: 5
@@ -118,6 +124,12 @@ spec:
               valueFrom: {secretKeyRef: {name: mailarr-secrets, key: session_secret}}
             - name: MAILARR__OIDC__CLIENT_SECRET
               valueFrom: {secretKeyRef: {name: mailarr-secrets, key: oidc_client_secret}}
+            - name: MAILARR__MAIL_OAUTH__GOOGLE__CLIENT_ID
+              valueFrom: {secretKeyRef: {name: mailarr-oauth, key: google_client_id, optional: true}}
+            - name: MAILARR__MAIL_OAUTH__GOOGLE__CLIENT_SECRET
+              valueFrom: {secretKeyRef: {name: mailarr-oauth, key: google_client_secret, optional: true}}
+            - {name: MAILARR__PROTON__URL, value: "http://proton-bridge:2080"}
+            - {name: MAILARR__PROTON__HOST, value: proton-bridge}
           resources:
             requests: {cpu: 200m, memory: 256Mi}
             limits: {memory: 2Gi}

@@ -32,6 +32,14 @@ spec:
         - ipBlock: {cidr: 10.54.10.14/32}
       ports:
         - {protocol: TCP, port: 443}
+    # Proton accounts, through the Bridge (bridge.yaml).
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: proton-bridge}
+      ports:
+        - {protocol: TCP, port: 2143}
+        - {protocol: TCP, port: 2025}
+        - {protocol: TCP, port: 2080}
     # IMAP, SMTP, JMAP and OAuth. Private addresses are left out, so an account's server
     # settings cannot be used to reach anything inside.
     - to:

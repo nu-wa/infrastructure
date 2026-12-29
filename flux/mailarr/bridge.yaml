@@ -1,0 +1,123 @@
+# Proton Mail Bridge: serves Proton accounts to Mailarr over IMAP and SMTP. It holds their logins
+# and decrypts their mail, and its volume is not protected by a passphrase. Its image is built by
+# .forgejo/workflows/bridge.yml in the mailarr repository. Its connector, on port 2080, signs
+# accounts in for Mailarr and asks for no credentials: the network policy is what protects it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: proton-bridge-data
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: proton-bridge
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: proton-bridge
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: proton-bridge
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      imagePullSecrets:
+        - name: flux-image-update-registry-auth
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bridge
+          image: harbor.internal.yannis.codes/registry/proton-bridge:3.27.3-1
+          ports:
+            - name: imap
+              containerPort: 2143
+            - name: smtp
+              containerPort: 2025
+            - name: connector
+              containerPort: 2080
+          readinessProbe:
+            tcpSocket: {port: connector}
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 2Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: proton-bridge-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: proton-bridge
+spec:
+  selector:
+    app.kubernetes.io/name: proton-bridge
+  ports:
+    # The ports the Bridge itself names.
+    - name: imap
+      port: 1143
+      targetPort: imap
+    - name: smtp
+      port: 1025
+      targetPort: smtp
+    - name: connector
+      port: 2080
+      targetPort: connector
+---
+# Only Mailarr reaches it, and it reaches only Proton.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: proton-bridge
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: proton-bridge
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: mailarr}
+      ports:
+        - {protocol: TCP, port: 2143}
+        - {protocol: TCP, port: 2025}
+        - {protocol: TCP, port: 2080}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10, 169.254.0.0/16]
+      ports:
+        - {protocol: TCP, port: 443}
