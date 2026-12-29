@@ -19,7 +19,7 @@ spec:
       containers:
         - name: sync
           # The tag is a placeholder until the image automation writes the first one.
-          image: harbor.internal.yannis.codes/registry/mailarr-site:000000000000-00000000000000 # {"$imagepolicy": "ksbh:mailarr-site"}
+          image: harbor.internal.yannis.codes/registry/mailarr-site:72fd5fa5c3cb-20261229145658 # {"$imagepolicy": "ksbh:mailarr-site"}
           command:
             - /bin/sh
             - -ec
