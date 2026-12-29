@@ -39,7 +39,7 @@ static COMPONENTS: LazyLock<Vec<(Regex, u32, &str, &str)>> = LazyLock::new(|| {
     [
         ("talos", 3, "the cluster's operating system", "Upgrade one node at a time with `talosctl upgrade`, and wait until etcd is healthy before the next."),
         ("kubernetes/kubernetes", 3, "the Kubernetes control plane", "One minor version at a time. Check first for removed APIs. Use `talosctl upgrade-k8s`."),
-        ("cilium", 3, "all cluster networking and the service addresses", "Read Cilium's upgrade guide, then rerun `cilium/install.sh`."),
+        ("cilium", 3, "all cluster networking and the service addresses", "Read Cilium's upgrade guide first. Flux upgrades the release from flux/cilium once merged."),
         ("longhorn", 3, "every volume in the cluster", "Back up volumes first. No downgrade is supported."),
         ("authentik", 3, "every login, including SSH and sudo", "Back up its database first, and go through major releases one by one. Keep the recovery path at hand."),
         ("netbird", 3, "the way into everything private", "Keep the recovery path at hand."),
