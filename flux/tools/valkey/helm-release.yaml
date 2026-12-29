@@ -38,7 +38,7 @@ spec:
                   operator: In
                   values:
                     - worker
-    dataStorage:
+    persistence:
       enabled: true
-      requestedSize: 2Gi
-      className: "longhorn"
+      size: 2Gi
+      storageClass: "longhorn"
