@@ -104,6 +104,8 @@ in
           ${lib.optionalString (p.infra.vms ? database) ''iifname "k8s" ip saddr ${p.interfaces.k8s.cidr} oifname "tech" ip daddr ${p.ip p.infra.vms.database.address} tcp dport 5432 accept''}
           ${lib.optionalString ((p.infra.database.offsite_repository or null) != null) ''iifname "tech" ip saddr ${p.ip p.infra.vms.database.address} oifname "wan" tcp dport 23 accept''}
           iifname "k8s" ip saddr ${p.interfaces.k8s.cidr} oifname "wan" tcp dport { 25, 80, 443 } accept
+          # Mailarr reads and sends through the mail servers its users add (IMAP and SMTP).
+          iifname "k8s" ip saddr ${p.interfaces.k8s.cidr} oifname "wan" tcp dport { 143, 465, 587, 993 } accept
           iifname "k8s" ip saddr ${p.interfaces.k8s.cidr} oifname "wan" udp dport 123 accept
           # Certificates are proven through DNS, which is checked at a public resolver.
           iifname "k8s" ip saddr ${p.interfaces.k8s.cidr} oifname "wan" meta l4proto { tcp, udp } th dport 53 accept
