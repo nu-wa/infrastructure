@@ -73,3 +73,38 @@ spec:
                 apiGroup: ksbh.rs
                 kind: Static
                 name: default
+---
+# The two pages of Mailarr that are open to the internet, as Google asks of an app that signs in
+# to Gmail. Everything else on this host is Mailarr itself, which stays private
+# (flux/mailarr/ingress.yaml).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: mailarr-site
+  namespace: ksbh
+  annotations:
+    ksbh.rs/excluded-modules: "private-only"
+spec:
+  ingressClassName: ksbh
+  tls:
+    - hosts:
+        - mailarr.yannis.codes
+      secretName: yannis-codes
+  rules:
+    - host: mailarr.yannis.codes
+      http:
+        paths:
+          - path: /about
+            pathType: Prefix
+            backend:
+              resource:
+                apiGroup: ksbh.rs
+                kind: Static
+                name: default
+          - path: /privacy
+            pathType: Prefix
+            backend:
+              resource:
+                apiGroup: ksbh.rs
+                kind: Static
+                name: default

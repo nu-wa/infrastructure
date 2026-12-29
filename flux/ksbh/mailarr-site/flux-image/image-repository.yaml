@@ -1,0 +1,10 @@
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+    name: mailarr-site
+    namespace: ksbh
+spec:
+    secretRef:
+        name: flux-image-update-registry-auth
+    image: harbor.internal.yannis.codes/registry/mailarr-site
+    interval: 5m

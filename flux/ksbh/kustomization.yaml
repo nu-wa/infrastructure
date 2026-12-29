@@ -21,6 +21,11 @@ resources:
   - ./docs.ksbh.rs/flux-image/image-repository.yaml
   - ./docs.ksbh.rs/flux-image/image-update-automation.yaml
 
+  - ./mailarr-site/job.yaml
+  - ./mailarr-site/flux-image/image-policy.yaml
+  - ./mailarr-site/flux-image/image-repository.yaml
+  - ./mailarr-site/flux-image/image-update-automation.yaml
+
   - ./modules/private-only.yaml
   - ./modules/ban-list.yaml
   - ./modules/scanner.yaml
