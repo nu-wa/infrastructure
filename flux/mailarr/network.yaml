@@ -32,6 +32,11 @@ spec:
         - ipBlock: {cidr: 10.54.10.14/32}
       ports:
         - {protocol: TCP, port: 443}
+    # Garage, through Caddy: where the mail and the search indexes are kept.
+    - to:
+        - ipBlock: {cidr: 10.54.10.25/32}
+      ports:
+        - {protocol: TCP, port: 443}
     # Proton accounts, through the Bridge (bridge.yaml).
     - to:
         - podSelector:

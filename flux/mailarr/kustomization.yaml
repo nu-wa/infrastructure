@@ -5,6 +5,7 @@ resources:
   - ./namespace.yaml
   - ./app.yaml
   - ./bridge.yaml
+  - ./backup.yaml
   - ./ingress.yaml
   - ./image.yaml
   - ./network.yaml

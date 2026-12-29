@@ -498,6 +498,38 @@ pub fn metrics_backup_key() -> Result<()> {
     crate::secretfile::write(FILE, &serde_yaml::to_string(&manifest)?)
 }
 
+/// Mailarr's bucket on Garage, the bucket its nightly copy goes to, and a key for each. Mailarr's
+/// own key cannot reach the copy, so nothing Mailarr does can remove it.
+pub fn mailarr_storage_key() -> Result<()> {
+    const FILE: &str = "mailarr-s3.yaml";
+    if crate::secretfile::exists(FILE) {
+        bail!("delete secrets/{FILE}, and the old keys on Garage, first to make new ones");
+    }
+    let config = crate::config::evaluate(&site().tfvars, "jsonencode(local.configuration)", &[])?;
+    let name = config["vms"]["garage"]["name"].as_str().context("vms.garage.name")?;
+    let key = || -> Result<(String, String)> {
+        Ok((format!("GK{}", hex::encode(crate::secretfile::random(12)?)), hex::encode(crate::secretfile::random(32)?)))
+    };
+    let (id, secret) = key()?;
+    let (backup_id, backup_secret) = key()?;
+    let script = format!(
+        "set -e; read -r id; read -r key; read -r bid; read -r bkey; g() {{ docker exec {name} /garage \"$@\" >/dev/null; }}; \
+         for b in mailarr mailarr-backup; do g bucket info $b 2>/dev/null || g bucket create $b; done; \
+         g key import --yes -n mailarr \"$id\" \"$key\"; \
+         g key import --yes -n mailarr-backup \"$bid\" \"$bkey\"; \
+         g bucket allow --read --write mailarr --key \"$id\"; \
+         g bucket allow --read mailarr --key \"$bid\"; \
+         g bucket allow --read --write mailarr-backup --key \"$bid\""
+    );
+    root("garage", &script, &format!("{id}\n{secret}\n{backup_id}\n{backup_secret}\n"), SSH_TIMEOUT)?;
+    let manifest = json!({
+        "apiVersion": "v1", "kind": "Secret", "type": "Opaque",
+        "metadata": {"name": "mailarr-s3", "namespace": "mailarr"},
+        "stringData": {"access_key": id, "secret_key": secret, "backup_access_key": backup_id, "backup_secret_key": backup_secret},
+    });
+    crate::secretfile::write(FILE, &serde_yaml::to_string(&manifest)?)
+}
+
 /// Garage keeps its two secrets inside its configuration file, so the whole file is one.
 fn garage_toml() -> Result<String> {
     Ok(format!(

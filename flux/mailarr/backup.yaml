@@ -1,0 +1,88 @@
+# A nightly copy of the mailarr bucket into mailarr-backup: "current" is the last copy, and what a
+# night changed or removed is kept for seven days under "changed/<date>". To restore, copy back
+# from current, then from the dated folders for what is missing. Both buckets are on the same
+# Garage: this guards against deleted or damaged files, not against losing the server.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mailarr-backup
+spec:
+  # UTC.
+  schedule: "30 1 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: mailarr-backup
+        spec:
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: copy
+              image: rclone/rclone@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  rclone sync s3:mailarr s3:mailarr-backup/current \
+                    --backup-dir "s3:mailarr-backup/changed/$(date -u +%F)" --fast-list
+                  cutoff=$(date -u -d "@$(($(date +%s) - 7 * 86400))" +%F)
+                  for day in $(rclone lsf --dirs-only s3:mailarr-backup/changed); do
+                    day=${day%/}
+                    if [ "$day" \< "$cutoff" ]; then
+                      rclone purge "s3:mailarr-backup/changed/$day"
+                    fi
+                  done
+              env:
+                - {name: HOME, value: /tmp}
+                - {name: RCLONE_CONFIG, value: /dev/null}
+                - {name: RCLONE_CONFIG_S3_TYPE, value: s3}
+                - {name: RCLONE_CONFIG_S3_PROVIDER, value: Other}
+                - {name: RCLONE_CONFIG_S3_ENDPOINT, value: "https://garage.s3.internal.yannis.codes"}
+                - {name: RCLONE_CONFIG_S3_REGION, value: garage}
+                - {name: RCLONE_CONFIG_S3_FORCE_PATH_STYLE, value: "true"}
+                - {name: RCLONE_CONFIG_S3_NO_CHECK_BUCKET, value: "true"}
+                - name: RCLONE_CONFIG_S3_ACCESS_KEY_ID
+                  valueFrom: {secretKeyRef: {name: mailarr-s3, key: backup_access_key}}
+                - name: RCLONE_CONFIG_S3_SECRET_ACCESS_KEY
+                  valueFrom: {secretKeyRef: {name: mailarr-s3, key: backup_secret_key}}
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {memory: 1Gi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mailarr-backup
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mailarr-backup
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - ipBlock: {cidr: 10.54.10.25/32}
+      ports:
+        - {protocol: TCP, port: 443}

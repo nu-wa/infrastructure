@@ -178,6 +178,8 @@ enum ProdStep {
     },
     /// Make Garage's bucket and key for the metrics backups, encrypted in secrets/vm-backup.yaml.
     MetricsBackupKey,
+    /// Make Garage's buckets and keys for Mailarr's files and their copy, in secrets/mailarr-s3.yaml.
+    MailarrStorageKey,
     /// Make the CrowdSec web page's login (needs --admin).
     CrowdsecWebUi,
     /// Store an encrypted copy of the OpenTofu state on the Proxmox host.
@@ -636,6 +638,7 @@ fn main() -> anyhow::Result<()> {
                 ProdStep::PveMetrics => infra::monitoringsecrets::pve_metrics(),
                 ProdStep::Restart { role, units } => infra::apps::restart(&role, &units),
                 ProdStep::MetricsBackupKey => infra::apps::metrics_backup_key(),
+                ProdStep::MailarrStorageKey => infra::apps::mailarr_storage_key(),
                 ProdStep::CrowdsecWebUi => infra::monitoringsecrets::crowdsec_web_ui(),
                 ProdStep::NetbirdAdmin => infra::apps::netbird_admin(),
                 ProdStep::Login { role } => infra::apps::login(&role),
