@@ -13,15 +13,15 @@ url = "https://github.com/jqlang/jq/releases/download/jq-1.7.1/jq-linux-amd64"
 url_api = "https://api.github.com/repos/jqlang/jq/releases/assets/140520984"
 
 [[tools.opentofu]]
-version = "1.13.13"
+version = "1.13.14"
 backend = "aqua:opentofu/opentofu"
-specifiers = ["1.13.13"]
+specifiers = ["1.13.14"]
 
 [tools.opentofu."platforms.linux-x64"]
-checksum = "sha256:a3abfbe70027d0fe860b3c47d8fb4cdc7c306a74cc7ffaf1761cd7a99234088f"
+checksum = "sha256:6edc1135bf241ebed97821e0e818fdc0ce4e374e1650af6591002811b3a8b09c"
 checksum_source = "mise-versions"
-url = "https://github.com/opentofu/opentofu/releases/download/v1.13.13/tofu_1.13.13_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/922254670"
+url = "https://github.com/opentofu/opentofu/releases/download/v1.13.14/tofu_1.13.14_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/opentofu/opentofu/releases/assets/959999243"
 
 [[tools.rust]]
 version = "1.101.0"
