@@ -149,44 +149,6 @@ spec:
             limits: {memory: 2Gi}
           securityContext: *containerSecurity
           volumeMounts: *mounts
-      # Copies the mail that was on the volume into Garage, once, before Mailarr starts. The files
-      # stay on the volume. Remove this once the move has run.
-      initContainers:
-        - name: move-to-s3
-          image: rclone/rclone@sha256:62dae32d3bf7a5d665b6bdb184ae8a154f94a4ef3481de0172d9f25768166134
-          command:
-            - /bin/sh
-            - -ec
-            - |
-              [ -f /app/data/.moved-to-s3 ] && exit 0
-              for part in storage indexes; do
-                [ -d "/app/data/$part" ] || continue
-                rclone copy "/app/data/$part" "s3:mailarr/$part" --exclude '*.tmp' --transfers 8
-                rclone check "/app/data/$part" "s3:mailarr/$part" --exclude '*.tmp' --one-way
-              done
-              touch /app/data/.moved-to-s3
-          env:
-            - {name: HOME, value: /tmp}
-            - {name: RCLONE_CONFIG, value: /dev/null}
-            - {name: RCLONE_CONFIG_S3_TYPE, value: s3}
-            - {name: RCLONE_CONFIG_S3_PROVIDER, value: Other}
-            - {name: RCLONE_CONFIG_S3_ENDPOINT, value: "https://garage.s3.internal.yannis.codes"}
-            - {name: RCLONE_CONFIG_S3_REGION, value: garage}
-            - {name: RCLONE_CONFIG_S3_FORCE_PATH_STYLE, value: "true"}
-            - {name: RCLONE_CONFIG_S3_NO_CHECK_BUCKET, value: "true"}
-            - name: RCLONE_CONFIG_S3_ACCESS_KEY_ID
-              valueFrom: {secretKeyRef: {name: mailarr-s3, key: access_key}}
-            - name: RCLONE_CONFIG_S3_SECRET_ACCESS_KEY
-              valueFrom: {secretKeyRef: {name: mailarr-s3, key: secret_key}}
-          resources:
-            requests: {cpu: 100m, memory: 128Mi}
-            limits: {memory: 1Gi}
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop: [ALL]
-          volumeMounts:
-            - {name: data, mountPath: /app/data}
       volumes:
         - name: data
           persistentVolumeClaim:
