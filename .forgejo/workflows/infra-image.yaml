@@ -17,7 +17,7 @@ jobs:
       # The runner's Docker configuration is read-only, and buildx keeps its state there.
       BUILDX_CONFIG: /tmp/buildx
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - run: |
           docker build --pull --file tools/infra/Dockerfile --tag "$IMAGE:latest" .
           docker push --quiet "$IMAGE:latest"
