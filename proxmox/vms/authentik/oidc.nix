@@ -40,6 +40,7 @@ let
       slug = "mailarr";
       type = "confidential";
       secret = "MAILARR_OIDC_CLIENT_SECRET";
+      grants = [ "authorization_code" "refresh_token" ];
       redirects = [ "https://${s.mailarr.hostname}/auth/callback" ];
       groups = map (key: i.groups.${key}) s.apps.admin_groups;
     };
