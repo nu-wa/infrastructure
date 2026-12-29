@@ -165,7 +165,7 @@ spec:
       config:
         enabled: true
         accessMode: ReadWriteOnce
-        size: 2Gi
+        size: 4Gi
         storageClass: longhorn
       media:
         enabled: true

@@ -45,7 +45,7 @@ fn text<'a>(value: &'a Value, pointer: &str) -> &'a str {
 }
 
 fn create(manifest: &Value) -> Result<()> {
-    let mut child = Command::new("kubectl").args(["create", "-f", "-"]).stdin(Stdio::piped()).spawn().context("start kubectl")?;
+    let mut child = Command::new("kubectl").args(["create", "--field-manager=infra", "-f", "-"]).stdin(Stdio::piped()).spawn().context("start kubectl")?;
     child.stdin.take().context("no stdin")?.write_all(manifest.to_string().as_bytes())?;
     if !child.wait()?.success() {
         bail!("kubectl create failed");
@@ -254,6 +254,45 @@ fn remove_claim(namespace: &str, claim: &str) -> Result<()> {
     kubectl(&["-n", namespace, "delete", "pvc", claim, "--ignore-not-found", "--wait=true", "--timeout=300s"]).map(drop)
 }
 
+/// Flux takes what a `kubectl…` manager wrote as its own, then drops whatever its manifest does not
+/// name. For the new claim's binding to its volume that fails the whole apply: it cannot be removed.
+/// So the binding gets an owner Flux leaves alone.
+fn renamed(fields: &Value) -> Option<Value> {
+    let mut fields = fields.as_array()?.clone();
+    let mut changed = false;
+    for entry in &mut fields {
+        let manager = text(entry, "/manager");
+        let takes = manager.starts_with("kubectl") || manager == "kustomize-controller";
+        if takes && entry.pointer("/fieldsV1/f:spec/f:volumeName").is_some() {
+            entry["manager"] = json!("infra");
+            entry["operation"] = json!("Update");
+            changed = true;
+        }
+    }
+    changed.then(|| Value::Array(fields))
+}
+
+fn keep_from_flux(namespace: &str, claim: &str) -> Result<()> {
+    let pvc = get(&["-n", namespace, "pvc", claim, "--show-managed-fields"])?;
+    let Some(fields) = renamed(&pvc["metadata"]["managedFields"]) else { return Ok(()) };
+    let change = json!([{"op": "replace", "path": "/metadata/managedFields", "value": fields}]);
+    kubectl(&["-n", namespace, "patch", "pvc", claim, "--type", "json", "-p", &change.to_string()]).map(drop)
+}
+
+/// The volumes these claims had before: kept, unbound, and still pointing at their claim.
+fn left_over(targets: &[Target]) -> Result<Vec<(usize, String)>> {
+    let volumes = get(&["pv"])?;
+    Ok(items(&volumes)
+        .filter(|pv| text(pv, "/status/phase") == "Released")
+        .filter_map(|pv| {
+            let index = targets.iter().position(|t| {
+                t.namespace == text(pv, "/spec/claimRef/namespace") && t.claim == text(pv, "/spec/claimRef/name")
+            })?;
+            Some((index, text(pv, "/metadata/name").to_string()))
+        })
+        .collect())
+}
+
 /// The operator makes the claim as big as its VMSingle says, and it starts again before Flux has
 /// handed it the new size.
 fn resize_vmsingle(namespace: &str, claim: &str, size: &str) -> Result<()> {
@@ -263,13 +302,13 @@ fn resize_vmsingle(namespace: &str, claim: &str, size: &str) -> Result<()> {
 }
 
 /// Replaces one claim's volume. Returns the old volume, which is still there.
-fn shrink_one(t: &Target) -> Result<Option<String>> {
+fn shrink_one(t: &Target) -> Result<()> {
     let (ns, claim) = (t.namespace.as_str(), t.claim.as_str());
     let old = get(&["-n", ns, "pvc", claim])?;
     let size = text(&old, "/spec/resources/requests/storage");
     if mib(size)? <= mib(&t.size)? {
         println!("{ns}/{claim}: already {size}");
-        return Ok(None);
+        return Ok(());
     }
     let old_volume = text(&old, "/spec/volumeName").to_string();
     let temporary = format!("{claim}-shrink");
@@ -303,8 +342,7 @@ fn shrink_one(t: &Target) -> Result<Option<String>> {
     create(&claim_manifest(&old, claim, &t.size, Some(&new_volume)))?;
     until(&format!("{ns}/{claim} to bind"), 300, || Ok(text(&get(&["-n", ns, "pvc", claim])?, "/status/phase") == "Bound"))?;
     kubectl(&["patch", "pv", &new_volume, "--type", "merge", "-p", r#"{"spec":{"persistentVolumeReclaimPolicy":"Delete"}}"#])?;
-    resize_vmsingle(ns, claim, &t.size)?;
-    Ok(Some(old_volume))
+    resize_vmsingle(ns, claim, &t.size)
 }
 
 fn delete_volume(volume: &str) -> Result<()> {
@@ -319,25 +357,36 @@ pub fn shrink(args: &[String]) -> Result<()> {
     }
     let flux = flux_objects()?;
     suspend(&flux, true)?;
-    let old: Vec<String> = targets
+    targets
         .iter()
-        .map(shrink_one)
-        .collect::<Result<Vec<_>>>()
-        .context("Flux stays suspended and the apps stopped; old volumes are kept. Fix the cause and run this again")?
-        .into_iter()
-        .flatten()
-        .collect();
-    let started = scale_up()?;
+        .try_for_each(|t| {
+            shrink_one(t)?;
+            keep_from_flux(&t.namespace, &t.claim)
+        })
+        .context("Flux stays suspended and the apps stopped; old volumes are kept. Fix the cause and run this again")?;
+    scale_up()?;
     resume_cronjobs(&targets)?;
     suspend(&flux, false)?;
-    for (ns, workload) in &started {
-        kubectl(&["-n", ns, "rollout", "status", workload, "--timeout=600s"])
-            .with_context(|| format!("the old volumes are kept: {}", old.join(" ")))?;
+
+    // An old volume goes only once what mounts its claim runs again.
+    let mut deleted = 0;
+    for (index, volume) in left_over(&targets)? {
+        let (ns, claim) = (&targets[index].namespace, &targets[index].claim);
+        // Helm may still be making a StatefulSet again.
+        let found = until(&format!("an app using {ns}/{claim}"), 600, || Ok(!workloads(ns, claim)?.is_empty()))
+            .and_then(|()| workloads(ns, claim));
+        let ready = found.and_then(|all| {
+            all.iter().try_for_each(|w| kubectl(&["-n", ns, "rollout", "status", w, "--timeout=600s"]).map(drop))
+        });
+        match ready {
+            Ok(()) => {
+                delete_volume(&volume)?;
+                deleted += 1;
+            }
+            Err(error) => println!("{ns}/{claim}: old volume {volume} kept: {error:#}"),
+        }
     }
-    for volume in &old {
-        delete_volume(volume)?;
-    }
-    println!("done; {} old volumes deleted", old.len());
+    println!("done; {deleted} old volumes deleted");
     Ok(())
 }
 
@@ -423,6 +472,18 @@ mod tests {
         assert!(ours(&json!({"spec": {}})));
         assert!(ours(&json!({"spec": {"suspend": true}, "metadata": {"annotations": {SUSPENDED: "true"}}})));
         assert!(!ours(&json!({"spec": {"suspend": true}, "metadata": {}})));
+    }
+
+    #[test]
+    fn the_volume_binding_is_taken_from_flux() {
+        let binding = json!({"f:spec": {"f:volumeName": {}}});
+        let fields = json!([{"manager": "kustomize-controller", "operation": "Apply", "fieldsV1": binding},
+                            {"manager": "kube-controller-manager", "operation": "Update", "fieldsV1": binding}]);
+        let new = renamed(&fields).unwrap();
+        assert_eq!((new[0]["manager"].as_str(), new[0]["operation"].as_str()), (Some("infra"), Some("Update")));
+        assert_eq!(new[1]["manager"], "kube-controller-manager");
+        // What Flux owns without the binding stays its own.
+        assert!(renamed(&json!([{"manager": "kustomize-controller", "fieldsV1": {"f:spec": {}}}])).is_none());
     }
 
     #[test]
