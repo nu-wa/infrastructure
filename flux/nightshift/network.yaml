@@ -31,5 +31,8 @@ spec:
         - {protocol: TCP, port: 5432}
     - to:
         - ipBlock: {cidr: 10.54.10.14/32}
+        # authentik.yannis.codes resolves to its public address. The router turns that back to Caddy, but
+        # this policy sees the address the pod asked for. The token exchange needs it.
+        - ipBlock: {cidr: 195.201.85.137/32}
       ports:
         - {protocol: TCP, port: 443}
