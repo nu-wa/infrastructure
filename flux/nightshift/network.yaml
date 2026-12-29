@@ -36,3 +36,14 @@ spec:
         - ipBlock: {cidr: 195.201.85.137/32}
       ports:
         - {protocol: TCP, port: 443}
+    # Library sync and replacement rescans call Sonarr and Radarr through their in-cluster services.
+    # Cilium matches the pod after service translation, so the ports are the container ports.
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: media}
+          podSelector:
+            matchExpressions:
+              - {key: app.kubernetes.io/name, operator: In, values: [sonarr, radarr]}
+      ports:
+        - {protocol: TCP, port: 8989}
+        - {protocol: TCP, port: 7878}
