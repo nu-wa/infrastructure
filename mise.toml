@@ -1,5 +1,5 @@
 [tools]
-opentofu = "1.13.13"
+opentofu = "1.13.14"
 sops = "3.13.3"
 talosctl = "1.15.0"
 rust = "1.101.0"
