@@ -170,6 +170,12 @@ enum ProdStep {
     },
     /// Make the read-only Proxmox token for the metrics exporter (recovery path, WireGuard up).
     PveMetrics,
+    /// Restart services on a guest, to apply a secret that changed while their units did not.
+    Restart {
+        role: String,
+        #[arg(required = true)]
+        units: Vec<String>,
+    },
     /// Make Garage's bucket and key for the metrics backups, encrypted in secrets/vm-backup.yaml.
     MetricsBackupKey,
     /// Make the CrowdSec web page's login (needs --admin).
@@ -626,6 +632,7 @@ fn main() -> anyhow::Result<()> {
                 ProdStep::EnrollRouter => infra::apps::enroll_router(),
                 ProdStep::Network => infra::apps::network(),
                 ProdStep::PveMetrics => infra::monitoringsecrets::pve_metrics(),
+                ProdStep::Restart { role, units } => infra::apps::restart(&role, &units),
                 ProdStep::MetricsBackupKey => infra::apps::metrics_backup_key(),
                 ProdStep::CrowdsecWebUi => infra::monitoringsecrets::crowdsec_web_ui(),
                 ProdStep::NetbirdAdmin => infra::apps::netbird_admin(),

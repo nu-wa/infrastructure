@@ -459,6 +459,17 @@ pub(crate) fn public_key(key: &Path) -> Result<String> {
         .with_context(|| format!("{} names no public key", key.display()))
 }
 
+/// `systemctl restart`, then wait until every unit is up again.
+pub fn restart(role: &str, units: &[String]) -> Result<()> {
+    if let Some(unit) = units.iter().find(|u| u.is_empty() || !u.chars().all(|c| c.is_ascii_alphanumeric() || "-_.@".contains(c))) {
+        bail!("{unit} is not a unit name");
+    }
+    let units = units.join(" ");
+    root(role, &format!("set -e; systemctl restart {units}; systemctl is-active {units}"), "", SWITCH_TIMEOUT)?;
+    println!("{role}: restarted {units}");
+    Ok(())
+}
+
 /// A bucket and a key of its own on Garage for the metrics backups. The key is made here, sent to
 /// Garage on the input of a command and written encrypted; it is never printed.
 pub fn metrics_backup_key() -> Result<()> {
