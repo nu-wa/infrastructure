@@ -1,26 +1,36 @@
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+# Served through the Gateway API (gateway "web" in ksbh) instead of an Ingress. Same behaviour: only
+# administrators may open it (sso-admins), and plain HTTP is redirected to HTTPS. Private-only still
+# applies to every route, so nothing here is reachable from the internet.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: sonarr
   namespace: media
   labels:
     app.kubernetes.io/name: sonarr
-  annotations:
-    ksbh.rs/modules: "sso-admins"
 spec:
-  ingressClassName: ksbh
-  tls:
-    - secretName: kys-dog
-      hosts:
-        - sonarr.kys.dog
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-kys-dog}
+  hostnames: [sonarr.kys.dog]
   rules:
-    - host: sonarr.kys.dog
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: sonarr
-                port:
-                  number: 8989
+    - filters:
+        - type: ExtensionRef
+          extensionRef: {group: modules.ksbh.rs, kind: ModuleConfiguration, name: sso-admins}
+      backendRefs:
+        - {name: sonarr, port: 8989}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: sonarr-https-redirect
+  namespace: media
+  labels:
+    app.kubernetes.io/name: sonarr
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [sonarr.kys.dog]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}

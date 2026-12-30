@@ -6,6 +6,7 @@ resources:
   - ./crds/moduleconfigurations.modules.ksbh.rs.yaml
   - ./gateway-api/standard-install.yaml
   - ./gateway-api/gatewayclass.yaml
+  - ./gateway-api/gateway.yaml
   - ./pvc.yaml
 
   - helm-repository.yaml

@@ -1,0 +1,44 @@
+# The one Gateway of the cluster. KSBH has a single HTTP and a single HTTPS port, so it only uses a
+# listener's protocol, hostname and certificate; the port just lets a route pick its listener.
+# Certificates are the existing per-domain wildcards (never one certificate for all domains, so the
+# domains stay unlinked in Certificate Transparency). A route that no listener's hostname covers is
+# not attached, so a typo cannot serve a site on the wrong domain.
+# Public sites cannot move here yet: private-only is a global module and an HTTPRoute cannot exclude
+# it, so every HTTPRoute is private. Keep public sites on Ingress until KSBH can exclude it.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: web
+  namespace: ksbh
+spec:
+  gatewayClassName: ksbh
+  listeners:
+    - name: http
+      protocol: HTTP
+      port: 80
+      allowedRoutes:
+        namespaces: {from: All}
+    - name: https-kys-dog
+      protocol: HTTPS
+      port: 443
+      hostname: "*.kys.dog"
+      tls:
+        certificateRefs: [{name: kys-dog}]
+      allowedRoutes:
+        namespaces: {from: All}
+    - name: https-yannis-codes
+      protocol: HTTPS
+      port: 443
+      hostname: "*.yannis.codes"
+      tls:
+        certificateRefs: [{name: yannis-codes}]
+      allowedRoutes:
+        namespaces: {from: All}
+    - name: https-ksbh-rs
+      protocol: HTTPS
+      port: 443
+      hostname: "*.ksbh.rs"
+      tls:
+        certificateRefs: [{name: ksbh-rs}]
+      allowedRoutes:
+        namespaces: {from: All}
