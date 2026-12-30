@@ -826,7 +826,7 @@ fn main() -> anyhow::Result<()> {
             }
         }
         Commands::Broker { action } => {
-            let stdin_json = infra::broker::read_stdin_json()?;
+            let stdin_json = if infra::broker::takes_stdin(&action) { infra::broker::read_stdin_json()? } else { None };
             infra::broker::run(&action, stdin_json)
         }
         Commands::BootstrapPassword { tfvars, provisioning_file, guest } => {

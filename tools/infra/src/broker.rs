@@ -408,6 +408,12 @@ impl Drop for LockGuard {
     }
 }
 
+/// Whether `action` carries a JSON request on stdin. The others must not wait for stdin to
+/// close: over SSH from a terminal it never does, and `info` would hang.
+pub fn takes_stdin(action: &str) -> bool {
+    matches!(action, "grant" | "revoke")
+}
+
 /// Read a JSON request from stdin (used by the CLI wrapper).
 pub fn read_stdin_json() -> Result<Option<Value>> {
     let mut buf = String::new();
@@ -440,5 +446,19 @@ mod tests {
         assert!(check("/access", &privs(&["Permissions.Modify"])).is_err());
         assert!(check("/vms/100", &privs(&["Sys.Audit"])).is_err());
         assert!(check("/nodes/other", &privs(&["Sys.Audit"])).is_err());
+    }
+}
+
+#[cfg(test)]
+mod stdin_tests {
+    use super::takes_stdin;
+
+    #[test]
+    fn only_grant_and_revoke_read_stdin() {
+        assert!(takes_stdin("grant"));
+        assert!(takes_stdin("revoke"));
+        for action in ["info", "expire", "delete-legacy", "other"] {
+            assert!(!takes_stdin(action), "{action} must not wait for stdin");
+        }
     }
 }
