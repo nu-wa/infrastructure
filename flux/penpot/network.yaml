@@ -81,9 +81,11 @@ spec:
         - ipBlock: {cidr: 10.54.10.19/32}
       ports:
         - {protocol: TCP, port: 5432}
-    # Authentik, through Caddy: the login.
+    # Authentik, for the login. authentik.yannis.codes resolves to its public address; the router turns that
+    # back to Caddy, but this policy sees the address the pod asked for (same as flux/nightshift/network.yaml).
     - to:
         - ipBlock: {cidr: 10.54.10.14/32}
+        - ipBlock: {cidr: 195.201.85.137/32}
       ports:
         - {protocol: TCP, port: 443}
     # Garage, through Caddy: where the files are kept.
