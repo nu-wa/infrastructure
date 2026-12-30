@@ -55,15 +55,6 @@ spec:
         runAsNonRoot: true
         runAsUser: 10001
         fsGroup: 10001
+    # The UI is published by http-route.yaml, behind KSBH, not by the chart's Ingress.
     ingress:
-      enabled: true
-      className: "ksbh"
-      annotations:
-        ksbh.rs/modules: "oidc-authentik"
-      hosts:
-        - pyro.kys.dog
-      tls:
-        - secretName: "kys-dog"
-          hosts:
-            - "pyro.kys.dog"
-
+      enabled: false

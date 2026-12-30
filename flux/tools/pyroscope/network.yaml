@@ -1,0 +1,20 @@
+# Pyroscope takes profiles from the ksbh pod (push) and from Alloy in this namespace, and the UI is
+# reached through ksbh. Nothing else. Egress stays open.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: pyroscope
+  namespace: tools
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: pyroscope
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: ksbh}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: tools}
+      ports:
+        - {protocol: TCP, port: 4040}
