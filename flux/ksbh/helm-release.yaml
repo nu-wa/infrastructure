@@ -57,6 +57,10 @@ spec:
       # Profiles are pushed only by the dev betas, which are built with the profiling-pyroscope feature.
       # A release image ignores this and logs a warning.
       pyroscopeUrl: http://pyroscope.tools.svc.cluster.local:4040
+      listeners:
+        # Heap profile, served only by the dev betas. Not published by a Service: use
+        # kubectl port-forward to reach it.
+        profiling: 8082
     persistence:
       enabled: true
       claimName: "ksbh-data"
