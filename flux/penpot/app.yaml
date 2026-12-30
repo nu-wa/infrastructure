@@ -306,8 +306,9 @@ spec:
             - {name: PENPOT_PUBLIC_URI, value: "https://penpot.yannis.codes"}
             - {name: PENPOT_BACKEND_URI, value: "http://penpot-backend:6060"}
             - {name: PENPOT_EXPORTER_URI, value: "http://penpot-exporter:6061"}
-            - {name: PENPOT_MCP_URI, value: "http://penpot-mcp:4401"}
-            - {name: PENPOT_MCP_URI_WS, value: "http://penpot-mcp:4402"}
+            # Full names: nginx resolves these per request and does not use the pod's search domains.
+            - {name: PENPOT_MCP_URI, value: "http://penpot-mcp.penpot.svc.cluster.local:4401"}
+            - {name: PENPOT_MCP_URI_WS, value: "http://penpot-mcp.penpot.svc.cluster.local:4402"}
             - {name: PENPOT_OIDC_NAME, value: Authentik}
             - {name: PENPOT_OIDC_CLIENT_ID, value: penpot}
           startupProbe:
