@@ -54,6 +54,9 @@ spec:
       postgresUrlSecret:
         name: ksbh-postgres
         key: postgres-url
+      # Profiles are pushed only by the dev betas, which are built with the profiling-pyroscope feature.
+      # A release image ignores this and logs a warning.
+      pyroscopeUrl: http://pyroscope.tools.svc.cluster.local:4040
     persistence:
       enabled: true
       claimName: "ksbh-data"
