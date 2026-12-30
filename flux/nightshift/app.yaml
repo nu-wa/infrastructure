@@ -94,7 +94,7 @@ spec:
       containers:
         - name: server
           # Tag updated by Flux ImageUpdateAutomation
-          image: harbor.internal.yannis.codes/registry/nightshift-server:6ebc4996a1ce-20261230015809 # {"$imagepolicy": "nightshift:nightshift-server"}
+          image: harbor.internal.yannis.codes/registry/nightshift-server:e1959a6c1cb9-20261230023147 # {"$imagepolicy": "nightshift:nightshift-server"}
           ports:
             - name: http
               containerPort: 8080
