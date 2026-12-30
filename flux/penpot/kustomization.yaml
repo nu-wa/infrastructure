@@ -7,3 +7,15 @@ resources:
   - ./http-route.yaml
   - ./image.yaml
   - ./network.yaml
+# The Penpot images share one tag, which Flux ImageUpdateAutomation writes into newTag (image.yaml).
+# The marker has to sit on a field that holds only a tag: on an `image:` line it would replace
+# the whole image name.
+images:
+  - name: docker.io/penpotapp/backend
+    newTag: 2.20.2 # {"$imagepolicy": "penpot:penpot:tag"}
+  - name: docker.io/penpotapp/exporter
+    newTag: 2.20.2 # {"$imagepolicy": "penpot:penpot:tag"}
+  - name: docker.io/penpotapp/frontend
+    newTag: 2.20.2 # {"$imagepolicy": "penpot:penpot:tag"}
+  - name: docker.io/penpotapp/mcp
+    newTag: 2.20.2 # {"$imagepolicy": "penpot:penpot:tag"}

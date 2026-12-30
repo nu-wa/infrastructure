@@ -1,6 +1,6 @@
 # The frontend, backend, exporter and MCP images are released together under one tag, so the
-# frontend's tags decide for all of them. app.yaml carries `# {"$imagepolicy": "penpot:penpot:tag"}`
-# on each image line, which rewrites only the tag. Renovate leaves penpotapp/* alone (renovate.json).
+# frontend's tags decide for all of them. kustomization.yaml carries
+# `# {"$imagepolicy": "penpot:penpot:tag"}` on each newTag. Renovate leaves penpotapp/* alone (renovate.json).
 apiVersion: image.toolkit.fluxcd.io/v1
 kind: ImageRepository
 metadata:
@@ -34,7 +34,7 @@ spec:
     name: flux-system
     namespace: flux-system
   update:
-    path: ./flux/penpot/app.yaml
+    path: ./flux/penpot/kustomization.yaml
     strategy: Setters
   git:
     checkout:
