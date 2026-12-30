@@ -1,12 +1,39 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
-  "labels": ["updates"],
-  "dependencyDashboard": { "enabled": true },
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "labels": [
+    "updates"
+  ],
+  "automerge": false,
+  "platformAutomerge": false,
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "separateMajorMinor": true,
+  "separateMultipleMajor": true,
+  "schedule": [
+    "before 9am every weekday"
+  ],
+  "prHourlyLimit": 2,
+  "vulnerabilityAlerts": {
+    "schedule": [
+      "at any time"
+    ],
+    "labels": [
+      "updates",
+      "security"
+    ]
+  },
+  "osvVulnerabilityAlerts": true,
+  "dependencyDashboard": {
+    "enabled": true
+  },
   "rebaseWhen": "behind-base-branch",
-  "prConcurrentLimit": 10,
+  "prConcurrentLimit": 6,
   "prBodyNotes": [
-    "<!-- update name={{{depName}}} from={{{currentVersion}}} to={{{newVersion}}} type={{{updateType}}} file={{{packageFile}}} -->"
+    "<!-- update name={{{depName}}} from={{{currentVersion}}} to={{{newVersion}}} type={{{updateType}}} file={{{packageFile}}} url={{{sourceUrl}}} -->"
   ],
   "ignorePaths": [
     "flux/authentik/**",
@@ -25,15 +52,31 @@
   ],
   "nix": {
     "enabled": true,
-    "lockFileMaintenance": { "enabled": true, "schedule": ["* 4 * * *"], "updateNotScheduled": false }
+    "lockFileMaintenance": {
+      "enabled": true,
+      "schedule": [
+        "* 4 * * *"
+      ],
+      "updateNotScheduled": false
+    }
   },
-  "flux": { "managerFilePatterns": ["/^flux/.+\\.ya?ml$/"] },
-  "kubernetes": { "managerFilePatterns": ["/^flux/.+\\.ya?ml$/"] },
+  "flux": {
+    "managerFilePatterns": [
+      "/^flux/.+\\.ya?ml$/"
+    ]
+  },
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^flux/.+\\.ya?ml$/"
+    ]
+  },
   "customManagers": [
     {
       "customType": "regex",
       "description": "VM images in the example configuration",
-      "managerFilePatterns": ["/^proxmox/infrastructure\\.tfvars\\.example$/"],
+      "managerFilePatterns": [
+        "/^proxmox/infrastructure\\.tfvars\\.example$/"
+      ],
       "matchStrings": [
         "\"?(?:image|server_image|dashboard_image|redis_image)\"?\\s*=\\s*\"(?<depName>[^\":@]+):(?<currentValue>[^\"@]+)\""
       ],
@@ -54,8 +97,12 @@
     {
       "customType": "regex",
       "description": "Kubernetes version of the Talos cluster",
-      "managerFilePatterns": ["/^proxmox/vms/talos/access\\.nix$/"],
-      "matchStrings": ["--kubernetes-version (?<currentValue>[0-9.]+)"],
+      "managerFilePatterns": [
+        "/^proxmox/vms/talos/access\\.nix$/"
+      ],
+      "matchStrings": [
+        "--kubernetes-version (?<currentValue>[0-9.]+)"
+      ],
       "depNameTemplate": "kubernetes/kubernetes",
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v(?<version>.+)$"
@@ -64,33 +111,152 @@
   "packageRules": [
     {
       "description": "Our own images, which Flux already follows",
-      "matchPackageNames": ["harbor.internal.*/**", "nuwa24/**"],
+      "matchPackageNames": [
+        "harbor.internal.*/**",
+        "nuwa24/**"
+      ],
       "enabled": false
     },
     {
       "description": "Talos: the installer image and the version go together",
-      "matchPackageNames": ["siderolabs/talos", "factory.talos.dev/**"],
+      "matchPackageNames": [
+        "siderolabs/talos",
+        "factory.talos.dev/**"
+      ],
       "groupName": "talos"
     },
     {
       "description": "The Talos factory cannot list tags: its images follow the Talos releases",
-      "matchPackageNames": ["factory.talos.dev/**"],
+      "matchPackageNames": [
+        "factory.talos.dev/**"
+      ],
       "overrideDatasource": "github-releases",
       "overridePackageName": "siderolabs/talos"
     },
     {
       "description": "Raise with Cilium: 1.20 is tested up to Kubernetes 1.36",
-      "matchPackageNames": ["kubernetes/kubernetes"],
+      "matchPackageNames": [
+        "kubernetes/kubernetes"
+      ],
       "allowedVersions": "<1.37"
     },
     {
       "description": "One pull request for the Authentik server",
-      "matchPackageNames": ["ghcr.io/goauthentik/**"],
+      "matchPackageNames": [
+        "ghcr.io/goauthentik/**"
+      ],
       "groupName": "authentik"
     },
     {
-      "matchPackageNames": ["docker.io/netbirdio/**"],
+      "matchPackageNames": [
+        "docker.io/netbirdio/**"
+      ],
       "groupName": "netbird"
+    },
+    {
+      "description": "Flux controllers move together, and gotk-components.yaml is applied by hand",
+      "matchPackageNames": [
+        "ghcr.io/fluxcd/**"
+      ],
+      "groupName": "flux controllers",
+      "addLabels": [
+        "flux-system"
+      ]
+    },
+    {
+      "description": "VictoriaMetrics images share one release train",
+      "matchPackageNames": [
+        "victoriametrics/**",
+        "docker.io/victoriametrics/**"
+      ],
+      "groupName": "victoriametrics"
+    },
+    {
+      "description": "Pin images in manifests by digest, so a retagged image cannot change a deployment unseen",
+      "matchManagers": [
+        "kubernetes"
+      ],
+      "pinDigests": true
+    },
+    {
+      "description": "Major versions: never opened on their own. Approve them in the dependency dashboard, after reading the notes; they wait longer",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true,
+      "minimumReleaseAge": "14 days",
+      "addLabels": [
+        "major"
+      ]
+    },
+    {
+      "description": "Pre-1.0 minors may break anything, and 0.x majors are minors: treat like majors",
+      "matchCurrentVersion": "/^v?0\\./",
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "dependencyDashboardApproval": true,
+      "minimumReleaseAge": "14 days",
+      "addLabels": [
+        "major"
+      ]
+    },
+    {
+      "description": "Apps with data on a volume or database (ntfy, mail, metrics, forge, registry, storage, logins): minor and major updates wait for approval and a week of age, since a migration may not roll back. Patches still open as pull requests",
+      "matchFileNames": [
+        "flux/ntfy/**",
+        "flux/mail/**",
+        "flux/mailarr/**",
+        "flux/victoria-metrics/**",
+        "flux/longhorn/**",
+        "flux/tools/valkey/**",
+        "flux/ksbh/**"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "major"
+      ],
+      "dependencyDashboardApproval": true,
+      "minimumReleaseAge": "7 days",
+      "addLabels": [
+        "stateful"
+      ]
+    },
+    {
+      "description": "The same apps by name, wherever they are declared (VM versions in the example variables)",
+      "matchPackageNames": [
+        "/(ntfy|postgres|valkey|redis|stalwart|forgejo|harbor|garage|longhorn|authentik|mailu|mailarr|grafana|clickhouse)/"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "major"
+      ],
+      "dependencyDashboardApproval": true,
+      "minimumReleaseAge": "7 days",
+      "addLabels": [
+        "stateful"
+      ]
+    },
+    {
+      "description": "Helm chart updates change values and templates: read the chart's upgrade notes",
+      "matchManagers": [
+        "flux",
+        "helm-values",
+        "helmv3"
+      ],
+      "addLabels": [
+        "helm"
+      ]
+    },
+    {
+      "description": "Label digest-only changes (same tag, new build)",
+      "matchUpdateTypes": [
+        "digest",
+        "pinDigest"
+      ],
+      "addLabels": [
+        "digest"
+      ]
     }
   ]
 }

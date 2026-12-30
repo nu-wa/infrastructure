@@ -49,3 +49,5 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           TOKEN: ${{ secrets.RENOVATE_TOKEN }}
           GH_TOKEN: ${{ secrets.GH_COM_TOKEN }}
+          # The clone above: what uses each updated component is found in it.
+          REPO_DIR: src
