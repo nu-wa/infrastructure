@@ -31,7 +31,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: sonarr
-          image: ghcr.io/hotio/sonarr:release-4.0.20.3014@sha256:33711af48cae83df5ca3013c22dbc84cfd0cc99afa89ee135ae8e664ab1778e4
+          image: ghcr.io/hotio/sonarr:release-4.0.20.3014@sha256:2474adb8cd13c0ca9853fce18498153511ef337d7c16e1278f63bf99f0a39b98
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
