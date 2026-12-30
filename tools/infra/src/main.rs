@@ -222,6 +222,8 @@ enum ProdStep {
     MetricsBackupKey,
     /// Make Garage's buckets and keys for Mailarr's files and their copy, in secrets/mailarr-s3.yaml.
     MailarrStorageKey,
+    /// Make Garage's bucket and key for Penpot's files, in secrets/penpot-s3.yaml.
+    PenpotStorageKey,
     /// Make the CrowdSec web page's login (needs --admin).
     CrowdsecWebUi,
     /// Store an encrypted copy of the OpenTofu state on the Proxmox host.
@@ -354,6 +356,8 @@ enum Commands {
     NightshiftSecret,
     /// Make Mailarr's database password, login secret and session key, encrypted.
     MailarrSecret,
+    /// Make Penpot's database password, session key and login secret, encrypted.
+    PenpotSecret,
     /// Create the mail server's domains, DKIM keys and accounts. Needs kubectl, docker and openssl.
     MailSetup {
         /// Addresses and aliases to create (JSON, not in the repository).
@@ -720,6 +724,7 @@ fn main() -> anyhow::Result<()> {
                 ProdStep::Restart { role, units } => infra::apps::restart(&role, &units),
                 ProdStep::MetricsBackupKey => infra::apps::metrics_backup_key(),
                 ProdStep::MailarrStorageKey => infra::apps::mailarr_storage_key(),
+                ProdStep::PenpotStorageKey => infra::apps::penpot_storage_key(),
                 ProdStep::CrowdsecWebUi => infra::monitoringsecrets::crowdsec_web_ui(),
                 ProdStep::NetbirdAdmin => infra::apps::netbird_admin(),
                 ProdStep::Login { role } => infra::apps::login(&role),
@@ -786,6 +791,7 @@ fn main() -> anyhow::Result<()> {
         Commands::NtfySecret => infra::ntfysecret::run(),
         Commands::NightshiftSecret => infra::nightshiftsecret::run(),
         Commands::MailarrSecret => infra::mailarrsecret::run(),
+        Commands::PenpotSecret => infra::penpotsecret::run(),
         Commands::MailSetup { accounts } => infra::mailsetup::run(&accounts),
         Commands::MailCopy { accounts, dry_run } => infra::mailcopy::run(&accounts, dry_run),
         Commands::MailDns => infra::mailsetup::dns(),

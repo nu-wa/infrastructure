@@ -23,6 +23,7 @@ pub mod monitoringsecrets;
 pub mod nightshiftsecret;
 pub mod ntfysecret;
 pub mod password;
+pub mod penpotsecret;
 pub mod plan;
 pub mod prodsecrets;
 pub mod pve;

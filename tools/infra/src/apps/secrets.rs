@@ -60,6 +60,31 @@ pub fn mailarr_storage_key() -> Result<()> {
     crate::secretfile::write(FILE, &serde_yaml::to_string(&manifest)?)
 }
 
+/// Penpot's bucket on Garage, for what it stores (pictures, fonts, exports), and a key of its own.
+pub fn penpot_storage_key() -> Result<()> {
+    const FILE: &str = "penpot-s3.yaml";
+    if crate::secretfile::exists(FILE) {
+        bail!("delete secrets/{FILE}, and the old key on Garage, first to make a new one");
+    }
+    let config = crate::config::evaluate(&site().tfvars, "jsonencode(local.configuration)", &[])?;
+    let name = config["vms"]["garage"]["name"].as_str().context("vms.garage.name")?;
+    let id = format!("GK{}", hex::encode(crate::secretfile::random(12)?));
+    let secret = hex::encode(crate::secretfile::random(32)?);
+    let script = format!(
+        "set -e; read -r id; read -r key; g() {{ docker exec {name} /garage \"$@\" >/dev/null; }}; \
+         g bucket info penpot 2>/dev/null || g bucket create penpot; \
+         g key import --yes -n penpot \"$id\" \"$key\"; \
+         g bucket allow --read --write penpot --key \"$id\""
+    );
+    root("garage", &script, &format!("{id}\n{secret}\n"), SSH_TIMEOUT)?;
+    let manifest = json!({
+        "apiVersion": "v1", "kind": "Secret", "type": "Opaque",
+        "metadata": {"name": "penpot-s3", "namespace": "penpot"},
+        "stringData": {"access_key": id, "secret_key": secret},
+    });
+    crate::secretfile::write(FILE, &serde_yaml::to_string(&manifest)?)
+}
+
 /// Garage keeps its two secrets inside its configuration file, so the whole file is one.
 pub(super) fn garage_toml() -> Result<String> {
     Ok(format!(
