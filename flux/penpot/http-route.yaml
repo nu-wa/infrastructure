@@ -1,0 +1,32 @@
+# NetBird only (global private-only). Penpot signs people in with Authentik itself, so ksbh adds no
+# login in front of it: the API, the websockets and the MCP connection could not answer one.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: penpot
+  namespace: penpot
+  labels:
+    app.kubernetes.io/name: penpot
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-yannis-codes}
+  hostnames: [penpot.yannis.codes]
+  rules:
+    - backendRefs:
+        - {name: penpot-frontend, port: 80}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: penpot-https-redirect
+  namespace: penpot
+  labels:
+    app.kubernetes.io/name: penpot
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [penpot.yannis.codes]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}

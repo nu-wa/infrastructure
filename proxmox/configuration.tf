@@ -19,6 +19,7 @@ locals {
     apps            = var.apps
     nightshift      = var.nightshift
     mailarr         = var.mailarr
+    penpot          = var.penpot
     monitoring      = var.monitoring
     talos           = merge(var.talos, { addresses = [for node in values(var.talos.nodes) : node.address] })
     bgp             = var.bgp

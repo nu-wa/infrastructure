@@ -1,0 +1,179 @@
+# Everything in the namespace is closed unless a policy below opens it. Penpot is reached only
+# through ksbh; the pieces talk to each other on the ports of the containers (Cilium matches
+# pods after service translation).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: penpot-frontend
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: penpot-frontend}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: ksbh}
+        # The exporter's browser opens boards through the frontend.
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-exporter}
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-mcp}
+      ports:
+        - {protocol: TCP, port: 8080}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-backend}
+      ports:
+        - {protocol: TCP, port: 6060}
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-exporter}
+      ports:
+        - {protocol: TCP, port: 6061}
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-mcp}
+      ports:
+        - {protocol: TCP, port: 4401}
+        - {protocol: TCP, port: 4402}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: penpot-backend
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: penpot-backend}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-frontend}
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-mcp}
+      ports:
+        - {protocol: TCP, port: 6060}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-valkey}
+      ports:
+        - {protocol: TCP, port: 6379}
+    # The database VM.
+    - to:
+        - ipBlock: {cidr: 10.54.10.19/32}
+      ports:
+        - {protocol: TCP, port: 5432}
+    # Authentik, through Caddy: the login.
+    - to:
+        - ipBlock: {cidr: 10.54.10.14/32}
+      ports:
+        - {protocol: TCP, port: 443}
+    # Garage, through Caddy: where the files are kept.
+    - to:
+        - ipBlock: {cidr: 10.54.10.25/32}
+      ports:
+        - {protocol: TCP, port: 443}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: penpot-exporter
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: penpot-exporter}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-frontend}
+      ports:
+        - {protocol: TCP, port: 6061}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-frontend}
+      ports:
+        - {protocol: TCP, port: 8080}
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-valkey}
+      ports:
+        - {protocol: TCP, port: 6379}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: penpot-mcp
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: penpot-mcp}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-frontend}
+      ports:
+        - {protocol: TCP, port: 4401}
+        - {protocol: TCP, port: 4402}
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-backend}
+      ports:
+        - {protocol: TCP, port: 6060}
+    - to:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-frontend}
+      ports:
+        - {protocol: TCP, port: 8080}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: penpot-valkey
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: penpot-valkey}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-backend}
+        - podSelector:
+            matchLabels: {app.kubernetes.io/name: penpot-exporter}
+      ports:
+        - {protocol: TCP, port: 6379}

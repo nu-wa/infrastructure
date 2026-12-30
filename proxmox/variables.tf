@@ -292,6 +292,16 @@ variable "mailarr" {
   }
 }
 
+variable "penpot" {
+  description = "The Penpot design tool in the cluster, or null without it: its database, and a login with Authentik. `infra penpot-secret` makes its passwords."
+  type        = object({ hostname = string })
+  default     = null
+  validation {
+    condition     = var.penpot == null ? true : can(regex("^([a-z0-9-]+\\.)+[a-z]+$", var.penpot.hostname))
+    error_message = "penpot.hostname must be a DNS name."
+  }
+}
+
 variable "authentik" {
   description = "Authentik software and restore gate; these are nonsecret settings for the standalone VM."
   type = object({

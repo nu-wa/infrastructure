@@ -23,6 +23,8 @@ let
     { name = "stalwart"; database = "stalwart"; owner = "stalwart"; from = infra.networks.k8s.cidr; }
   ++ lib.optional ((infra.nightshift or null) != null)
     { name = "nightshift"; database = "nightshift"; owner = "nightshift"; from = infra.networks.k8s.cidr; }
+  ++ lib.optional ((infra.penpot or null) != null)
+    { name = "penpot"; database = "penpot"; owner = "penpot"; from = infra.networks.k8s.cidr; }
   ++ lib.optionals ((infra.mailarr or null) != null) [
     { name = "mailarr"; database = "mailarr"; owner = "mailarr"; from = infra.networks.k8s.cidr; }
     { name = "mailarr-jobs"; database = "mailarr_jobs"; owner = "mailarr"; from = infra.networks.k8s.cidr; }

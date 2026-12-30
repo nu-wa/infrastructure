@@ -110,10 +110,12 @@
   ],
   "packageRules": [
     {
-      "description": "Our own images, which Flux already follows",
+      "description": "Our own images, and the Penpot images, which Flux already follows",
       "matchPackageNames": [
         "harbor.internal.*/**",
-        "nuwa24/**"
+        "nuwa24/**",
+        "penpotapp/**",
+        "docker.io/penpotapp/**"
       ],
       "enabled": false
     },

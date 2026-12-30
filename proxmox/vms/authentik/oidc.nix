@@ -44,6 +44,17 @@ let
       redirects = [ "https://${s.mailarr.hostname}/auth/callback" ];
       groups = map (key: i.groups.${key}) s.apps.admin_groups;
     };
+  } // lib.optionalAttrs ((s.penpot or null) != null) {
+    # Penpot signs people in itself.
+    penpot = {
+      client_id = "penpot";
+      slug = "penpot";
+      type = "confidential";
+      secret = "PENPOT_OIDC_CLIENT_SECRET";
+      grants = [ "authorization_code" "refresh_token" ];
+      redirects = [ "https://${s.penpot.hostname}/api/auth/oidc/callback" ];
+      groups = map (key: i.groups.${key}) s.apps.admin_groups;
+    };
   } // lib.optionalAttrs ((s.apps or null) != null) {
     # ksbh asks for this login in front of every app. It lets in whoever
     # Authentik lets in, so the groups here are what decides. "sso" is the module's name there.

@@ -1,0 +1,54 @@
+# The frontend, backend, exporter and MCP images are released together under one tag, so the
+# frontend's tags decide for all of them. app.yaml carries `# {"$imagepolicy": "penpot:penpot:tag"}`
+# on each image line, which rewrites only the tag. Renovate leaves penpotapp/* alone (renovate.json).
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: penpot
+spec:
+  image: docker.io/penpotapp/frontend
+  interval: 30m
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: penpot
+spec:
+  imageRepositoryRef:
+    name: penpot
+  # Released versions only: the repository also has `latest`, `main`, `freeze-*` and short `2.20` tags.
+  filterTags:
+    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+  policy:
+    semver:
+      range: ">=2.20.2 <3.0.0"
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: penpot
+spec:
+  interval: 30m
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  update:
+    path: ./flux/penpot/app.yaml
+    strategy: Setters
+  git:
+    checkout:
+      ref:
+        branch: main
+    push:
+      branch: main
+    commit:
+      author:
+        email: group258_bot1@noreply.git.yannis.codes
+        name: fluxcdbot
+      messageTemplate: |
+        Update the penpot image
+
+        {{ range .Changed.Changes -}}
+        - {{ .OldValue }} -> {{ .NewValue }}
+        {{ end -}}
