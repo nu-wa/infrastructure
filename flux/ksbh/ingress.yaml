@@ -23,88 +23,94 @@ spec:
     - host: "*.kys.dog"
     - host: "*.ksbh.rs"
 ---
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: ksbh-charts
   namespace: ksbh
+  labels:
+    app.kubernetes.io/name: ksbh-charts
   annotations:
     ksbh.rs/excluded-modules: "private-only"
 spec:
-  ingressClassName: ksbh
-  tls:
-    - hosts:
-        - charts.ksbh.rs
-      secretName: ksbh-rs
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-ksbh-rs}
+  hostnames: [charts.ksbh.rs]
   rules:
-    - host: charts.ksbh.rs
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              resource:
-                apiGroup: ksbh.rs
-                kind: Static
-                name: default
+    - backendRefs:
+        - {group: ksbh.rs, kind: Static, name: default}
 ---
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ksbh-charts-https-redirect
+  namespace: ksbh
+  labels:
+    app.kubernetes.io/name: ksbh-charts
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [charts.ksbh.rs]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: ksbh-docs
   namespace: ksbh
+  labels:
+    app.kubernetes.io/name: ksbh-docs
   annotations:
     ksbh.rs/excluded-modules: "private-only"
-    ksbh.rs/modules: "pow"
 spec:
-  ingressClassName: ksbh
-  tls:
-    - hosts:
-        - ksbh.rs
-      secretName: ksbh-rs
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-ksbh-rs-apex}
+  hostnames: [ksbh.rs]
   rules:
-    - host: ksbh.rs
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              resource:
-                apiGroup: ksbh.rs
-                kind: Static
-                name: default
+    - filters:
+        - type: ExtensionRef
+          extensionRef: {group: modules.ksbh.rs, kind: ModuleConfiguration, name: pow}
+      backendRefs:
+        - {group: ksbh.rs, kind: Static, name: default}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ksbh-docs-https-redirect
+  namespace: ksbh
+  labels:
+    app.kubernetes.io/name: ksbh-docs
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [ksbh.rs]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}
 ---
 # The two pages of Mailarr that are open to the internet, as Google asks of an app that signs in
 # to Gmail. Everything else on this host is Mailarr itself, which stays private
 # (flux/mailarr/ingress.yaml).
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: mailarr-site
   namespace: ksbh
+  labels:
+    app.kubernetes.io/name: mailarr-site
   annotations:
     ksbh.rs/excluded-modules: "private-only"
 spec:
-  ingressClassName: ksbh
-  tls:
-    - hosts:
-        - mailarr.yannis.codes
-      secretName: yannis-codes
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-yannis-codes}
+  hostnames: [mailarr.yannis.codes]
   rules:
-    - host: mailarr.yannis.codes
-      http:
-        paths:
-          - path: /about
-            pathType: Prefix
-            backend:
-              resource:
-                apiGroup: ksbh.rs
-                kind: Static
-                name: default
-          - path: /privacy
-            pathType: Prefix
-            backend:
-              resource:
-                apiGroup: ksbh.rs
-                kind: Static
-                name: default
+    - matches:
+        - path: {type: PathPrefix, value: /about}
+        - path: {type: PathPrefix, value: /privacy}
+      backendRefs:
+        - {group: ksbh.rs, kind: Static, name: default}
