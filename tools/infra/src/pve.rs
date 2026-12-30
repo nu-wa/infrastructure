@@ -80,6 +80,14 @@ pub(crate) fn truthy(v: Option<&Value>) -> bool {
     }
 }
 
+/// The crypto backend for TLS to Proxmox. rustls 0.23.48 deprecated the ring provider because
+/// it lacks post-quantum key exchange. ureq 2 only ships ring, and the lab and Proxmox talk
+/// over a private network, so this stays on ring, in this one place, until ureq is upgraded.
+#[allow(deprecated)]
+fn crypto_provider() -> ureq::rustls::crypto::CryptoProvider {
+    ureq::rustls::crypto::ring::default_provider()
+}
+
 /// A `ServerCertVerifier` that accepts any certificate. Lab use only.
 #[derive(Debug)]
 struct AnyCertVerifier;
@@ -110,7 +118,7 @@ impl ureq::rustls::client::danger::ServerCertVerifier for AnyCertVerifier {
             message,
             cert,
             dss,
-            &ureq::rustls::crypto::ring::default_provider().signature_verification_algorithms,
+            &crypto_provider().signature_verification_algorithms,
         )
     }
 
@@ -125,12 +133,12 @@ impl ureq::rustls::client::danger::ServerCertVerifier for AnyCertVerifier {
             message,
             cert,
             dss,
-            &ureq::rustls::crypto::ring::default_provider().signature_verification_algorithms,
+            &crypto_provider().signature_verification_algorithms,
         )
     }
 
     fn supported_verify_schemes(&self) -> Vec<ureq::rustls::SignatureScheme> {
-        ureq::rustls::crypto::ring::default_provider()
+        crypto_provider()
             .signature_verification_algorithms
             .supported_schemes()
     }
@@ -157,11 +165,13 @@ impl Api {
                 for certificate in rustls_pemfile::certs(&mut pem.as_slice()) {
                     roots.add(certificate?)?;
                 }
-                let tls_config = ureq::rustls::ClientConfig::builder().with_root_certificates(roots).with_no_client_auth();
+                let tls_config = ureq::rustls::ClientConfig::builder_with_provider(Arc::new(crypto_provider()))
+                    .with_safe_default_protocol_versions()?.with_root_certificates(roots).with_no_client_auth();
                 ureq::AgentBuilder::new().tls_config(Arc::new(tls_config)).build()
             }
             TlsPolicy::LabSelfSigned => {
-                let tls_config = ureq::rustls::ClientConfig::builder()
+                let tls_config = ureq::rustls::ClientConfig::builder_with_provider(Arc::new(crypto_provider()))
+                    .with_safe_default_protocol_versions()?
                     .dangerous()
                     .with_custom_certificate_verifier(Arc::new(AnyCertVerifier))
                     .with_no_client_auth();
