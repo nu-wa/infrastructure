@@ -8,6 +8,7 @@ resources:
   - ./network.yaml
 
   - ./jellyfin/helm-release.yaml
+  - ./jellyfin/http-route.yaml
   - ./jellyfin/helm-repository.yaml
 
   - ./bazarr/pvc.yaml
@@ -41,6 +42,7 @@ resources:
   - ./sabnzbd/deployment.yaml
 
   - ./seerr/helm-release.yaml
+  - ./seerr/http-route.yaml
   - ./seerr/helm-repository.yaml
 
 configMapGenerator:

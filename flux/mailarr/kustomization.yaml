@@ -6,6 +6,6 @@ resources:
   - ./app.yaml
   - ./bridge.yaml
   - ./backup.yaml
-  - ./ingress.yaml
+  - ./http-route.yaml
   - ./image.yaml
   - ./network.yaml

@@ -2,9 +2,12 @@
 # listener's protocol, hostname and certificate; the port just lets a route pick its listener.
 # Certificates are the existing per-domain wildcards (never one certificate for all domains, so the
 # domains stay unlinked in Certificate Transparency). A route that no listener's hostname covers is
-# not attached, so a typo cannot serve a site on the wrong domain.
-# Public sites cannot move here yet: private-only is a global module and an HTTPRoute cannot exclude
-# it, so every HTTPRoute is private. Keep public sites on Ingress until KSBH can exclude it.
+# not attached, so a typo cannot serve a site on the wrong domain. A wildcard does not cover the bare
+# domain, so a bare domain that serves a site has a listener of its own.
+# Every route is private (private-only, a global module) unless it says
+#   ksbh.rs/excluded-modules: "private-only"
+# so a forgotten annotation closes a site instead of opening it. Modules such as sso, sso-admins and
+# pow are added with an ExtensionRef filter on the rule.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -40,5 +43,22 @@ spec:
       hostname: "*.ksbh.rs"
       tls:
         certificateRefs: [{name: ksbh-rs}]
+      allowedRoutes:
+        namespaces: {from: All}
+    - name: https-ksbh-rs-apex
+      protocol: HTTPS
+      port: 443
+      hostname: ksbh.rs
+      tls:
+        certificateRefs: [{name: ksbh-rs}]
+      allowedRoutes:
+        namespaces: {from: All}
+    # pitieunjob.fr has its own certificate, in the job namespace (a ReferenceGrant there allows it).
+    - name: https-pitieunjob-fr
+      protocol: HTTPS
+      port: 443
+      hostname: pitieunjob.fr
+      tls:
+        certificateRefs: [{name: pitieunjob-fr, namespace: job}]
       allowedRoutes:
         namespaces: {from: All}

@@ -1,0 +1,33 @@
+# NetBird only (global private-only). Mailarr signs people in with Authentik itself, so ksbh adds
+# no login, and no proof of work, which its API calls could not answer. The two public pages on
+# this host are in flux/ksbh/ingress.yaml (mailarr-site).
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mailarr
+  namespace: mailarr
+  labels:
+    app.kubernetes.io/name: mailarr
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-yannis-codes}
+  hostnames: [mailarr.yannis.codes]
+  rules:
+    - backendRefs:
+        - {name: mailarr, port: 80}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: mailarr-https-redirect
+  namespace: mailarr
+  labels:
+    app.kubernetes.io/name: mailarr
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [mailarr.yannis.codes]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}

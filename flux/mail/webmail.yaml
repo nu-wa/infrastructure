@@ -76,23 +76,38 @@ spec:
     - {name: http, port: 80, targetPort: http}
 ---
 # Public, behind ksbh's proof of work. Bulwark has its own login, against Stalwart.
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: webmail
   namespace: mail
+  labels:
+    app.kubernetes.io/name: webmail
   annotations:
     ksbh.rs/excluded-modules: "private-only"
-    ksbh.rs/modules: "pow"
 spec:
-  ingressClassName: ksbh
-  tls:
-    - hosts: [mail.yannis.codes]
-      secretName: yannis-codes
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-yannis-codes}
+  hostnames: [mail.yannis.codes]
   rules:
-    - host: mail.yannis.codes
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend: {service: {name: webmail, port: {number: 80}}}
+    - filters:
+        - type: ExtensionRef
+          extensionRef: {group: modules.ksbh.rs, kind: ModuleConfiguration, name: pow}
+      backendRefs:
+        - {name: webmail, port: 80}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: webmail-https-redirect
+  namespace: mail
+  labels:
+    app.kubernetes.io/name: webmail
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [mail.yannis.codes]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}

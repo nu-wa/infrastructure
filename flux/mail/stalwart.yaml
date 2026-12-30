@@ -139,37 +139,42 @@ spec:
 ---
 # What mail apps and the webmail use from anywhere, and where people change their password. The
 # admin pages (/admin) are deliberately not here.
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: jmap
   namespace: mail
+  labels:
+    app.kubernetes.io/name: jmap
   annotations:
     ksbh.rs/excluded-modules: "private-only"
 spec:
-  ingressClassName: ksbh
-  tls:
-    - hosts: [jmap.yannis.codes]
-      secretName: yannis-codes
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-yannis-codes}
+  hostnames: [jmap.yannis.codes]
   rules:
-    - host: jmap.yannis.codes
-      http:
-        paths:
-          - path: /.well-known
-            pathType: Prefix
-            backend: {service: {name: stalwart-http, port: {number: 8080}}}
-          - path: /jmap
-            pathType: Prefix
-            backend: {service: {name: stalwart-http, port: {number: 8080}}}
-          - path: /auth
-            pathType: Prefix
-            backend: {service: {name: stalwart-http, port: {number: 8080}}}
-          - path: /login
-            pathType: Prefix
-            backend: {service: {name: stalwart-http, port: {number: 8080}}}
-          - path: /account
-            pathType: Prefix
-            backend: {service: {name: stalwart-http, port: {number: 8080}}}
-          - path: /api
-            pathType: Prefix
-            backend: {service: {name: stalwart-http, port: {number: 8080}}}
+    - matches:
+        - path: {type: PathPrefix, value: /.well-known}
+        - path: {type: PathPrefix, value: /jmap}
+        - path: {type: PathPrefix, value: /auth}
+        - path: {type: PathPrefix, value: /login}
+        - path: {type: PathPrefix, value: /account}
+        - path: {type: PathPrefix, value: /api}
+      backendRefs:
+        - {name: stalwart-http, port: 8080}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: jmap-https-redirect
+  namespace: mail
+  labels:
+    app.kubernetes.io/name: jmap
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [jmap.yannis.codes]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}

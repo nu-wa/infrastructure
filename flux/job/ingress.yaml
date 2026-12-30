@@ -10,30 +10,48 @@ spec:
     name: le-prod
     kind: ClusterIssuer
 ---
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: job
-  annotations:
-    # Administrators and tech only, and only over NetBird. The name is also in apps.admin_hosts in
-    # proxmox/infrastructure.tfvars, for Authentik and the private DNS.
-    # To open it to the internet: point its public DNS record here, and add
-    #   ksbh.rs/excluded-modules: "private-only"
-    ksbh.rs/modules: "sso-admins"
+  namespace: job
+  labels:
+    app.kubernetes.io/name: job
 spec:
-  ingressClassName: ksbh
-  tls:
-    - hosts:
-        - pitieunjob.fr
-      secretName: pitieunjob-fr
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-pitieunjob-fr}
+  hostnames: [pitieunjob.fr]
   rules:
-    - host: pitieunjob.fr
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: job
-                port:
-                  number: 80
+    - filters:
+        - type: ExtensionRef
+          extensionRef: {group: modules.ksbh.rs, kind: ModuleConfiguration, name: sso-admins}
+      backendRefs:
+        - {name: job, port: 80}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: job-https-redirect
+  namespace: job
+  labels:
+    app.kubernetes.io/name: job
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [pitieunjob.fr]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}
+---
+# Lets the Gateway in ksbh use this namespace's certificate for pitieunjob.fr.
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: gateway-certificate
+  namespace: job
+spec:
+  from:
+    - {group: gateway.networking.k8s.io, kind: Gateway, namespace: ksbh}
+  to:
+    - {group: "", kind: Secret, name: pitieunjob-fr}

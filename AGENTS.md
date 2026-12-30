@@ -21,7 +21,7 @@ A homelab on one Proxmox host, described entirely as code:
 
 Forgejo (git + CI) runs on a VM at `forge.<internal domain>`; Harbor (registry) on another. Flux
 watches the `main` branch of this repository (`flux/flux-system/gotk-sync.yaml`, path `./flux`).
-Internet traffic to cluster apps enters through the **KSBH** reverse proxy (Ingress class `ksbh`);
+Internet traffic to cluster apps enters through the **KSBH** reverse proxy (Gateway API: `HTTPRoute`s on the Gateway `web`; the Ingress class `ksbh` only remains for `wildcard-certificates`);
 VM services (Forgejo, Harbor, Garage, Authentik...) are fronted by **Caddy** (`proxmox/vms/caddy/`,
 routes in `caddy.http_routes` of the tfvars). Identity is **Authentik** (OIDC for apps, LDAP for VM
 logins); private access is **NetBird**.
@@ -162,7 +162,7 @@ changes what those jobs run after the next image build.
 
 | Question | Look at |
 | --- | --- |
-| How does app X get exposed/protected? | `flux/<x>/ingress*.yaml`, `flux/ksbh/modules/`, skill `publish-app` |
+| How does app X get exposed/protected? | `flux/<x>/http-route*.yaml` (or `ingress.yaml`), `flux/ksbh/modules/`, skill `publish-app` |
 | Who can reach what from where? | `NetworkPolicy` in `flux/<x>/network.yaml`; router firewall `proxmox/vms/router/firewall.nix` |
 | A VM's services | `proxmox/vms/<role>/`; shared bits in `proxmox/nix/service-vm.nix` |
 | Operations runbook (reinstall, upgrades, backups) | `proxmox/docs/operations.md` |

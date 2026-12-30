@@ -1,6 +1,6 @@
 ---
 name: publish-app
-description: Add a new application to the Kubernetes cluster through Flux (namespace, Deployment, Service, PVC, Ingress via KSBH, NetworkPolicy, image automation, secrets by reference). Use when asked to deploy, publish, host or add an app/service/website to the cluster.
+description: Add a new application to the Kubernetes cluster through Flux (namespace, Deployment, Service, PVC, HTTPRoute via KSBH (Gateway API), NetworkPolicy, image automation, secrets by reference). Use when asked to deploy, publish, host or add an app/service/website to the cluster.
 ---
 
 ## Hard rules for every skill (see AGENTS.md rule 7 and 7a)
@@ -37,7 +37,7 @@ flux/<app>/
   kustomization.yaml   namespace: <app>  + resources list (every file below)
   namespace.yaml       Namespace with label pod-security.kubernetes.io/enforce: restricted
   app.yaml             Deployment + Service (+ PVC)
-  ingress.yaml         see skill ksbh-access
+  http-route.yaml      see skill ksbh-access
   network.yaml         NetworkPolicy
   image.yaml           only for own images (step 5)
 ```
@@ -61,9 +61,8 @@ otherwise set it on every object (as ntfy does).
 
 ## 3. Expose it
 
-Follow skill `ksbh-access`: Ingress with `ingressClassName: ksbh`, TLS `secretName` of the wildcard
-certificate for the domain (`yannis-codes`, `kys-dog` or `ksbh-rs`; certs are reflected into every
-namespace by reflector). For names behind the SSO module the app name must also exist in `apps.names`
+Follow skill `ksbh-access`: an HTTPRoute on the Gateway `web`. Its listener for the domain uses the wildcard
+certificate (`yannis-codes`, `kys-dog` or `ksbh-rs`). For names behind the SSO module the app name must also exist in `apps.names`
 of the tfvars (user-owned, see ksbh-access).
 
 ## 4. NetworkPolicy

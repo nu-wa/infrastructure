@@ -105,25 +105,36 @@ spec:
       ports:
         - {protocol: TCP, port: 3000}
 ---
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: web-ui
   namespace: crowdsec
-  annotations:
-    ksbh.rs/modules: "sso-admins"
+  labels:
+    app.kubernetes.io/name: web-ui
 spec:
-  ingressClassName: ksbh
-  tls:
-    - hosts: [crowdsec.kys.dog]
-      secretName: kys-dog
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-kys-dog}
+  hostnames: [crowdsec.kys.dog]
   rules:
-    - host: crowdsec.kys.dog
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: web-ui
-                port: {number: 80}
+    - filters:
+        - type: ExtensionRef
+          extensionRef: {group: modules.ksbh.rs, kind: ModuleConfiguration, name: sso-admins}
+      backendRefs:
+        - {name: web-ui, port: 80}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: web-ui-https-redirect
+  namespace: crowdsec
+  labels:
+    app.kubernetes.io/name: web-ui
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [crowdsec.kys.dog]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}

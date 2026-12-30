@@ -61,19 +61,7 @@ spec:
         drop:
           - ALL
     ingress:
-      enabled: true
-      className: "ksbh"
-      annotations:
-        ksbh.rs/excluded-modules: "private-only"
-      hosts:
-        - host: 67mjelly.kys.dog
-          paths:
-            - path: /
-              pathType: ImplementationSpecific
-      tls:
-        - secretName: kys-dog
-          hosts:
-            - 67mjelly.kys.dog
+      enabled: false
     # Lets people sign in with their Authentik username and password. The settings are written once:
     # the plugin keeps its list of linked accounts in the same file.
     extraInitContainers:

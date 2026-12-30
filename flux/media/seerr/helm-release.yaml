@@ -54,16 +54,4 @@ spec:
             name: media-keys
             key: SEERR_API_KEY
     ingress:
-      enabled: true
-      ingressClassName: "ksbh"
-      annotations:
-        ksbh.rs/modules: "sso"
-      tls:
-        - hosts:
-            - seerr.kys.dog
-          secretName: kys-dog
-      hosts:
-        - host: seerr.kys.dog
-          paths:
-            - path: /
-              pathType: Prefix
+      enabled: false

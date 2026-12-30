@@ -4,6 +4,6 @@ namespace: nightshift
 resources:
   - ./namespace.yaml
   - ./app.yaml
-  - ./ingress.yaml
+  - ./http-route.yaml
   - ./image.yaml
   - ./network.yaml

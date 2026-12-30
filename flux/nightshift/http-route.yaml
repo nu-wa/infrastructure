@@ -1,0 +1,33 @@
+# Dashboard and downloads: NetBird only (global private-only). The nightshift server handles Authentik
+# OIDC login itself, so ksbh adds no SSO. Agents and desktop clients fetch /downloads and
+# /api/downloads non-interactively, which the same route serves.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: nightshift
+  namespace: nightshift
+  labels:
+    app.kubernetes.io/name: nightshift
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-yannis-codes}
+  hostnames: [nightshift.yannis.codes]
+  rules:
+    - backendRefs:
+        - {name: nightshift-server, port: 80}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: nightshift-https-redirect
+  namespace: nightshift
+  labels:
+    app.kubernetes.io/name: nightshift
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [nightshift.yannis.codes]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}

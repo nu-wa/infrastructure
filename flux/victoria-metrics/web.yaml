@@ -15,30 +15,39 @@ spec:
       port: 80
       targetPort: http
 ---
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: victoria-logs-web
   namespace: victoria-metrics
-  annotations:
-    ksbh.rs/modules: "sso-admins"
+  labels:
+    app.kubernetes.io/name: victoria-logs-web
 spec:
-  ingressClassName: ksbh
-  tls:
-    - hosts:
-        - vm-logs.kys.dog
-      secretName: kys-dog
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-kys-dog}
+  hostnames: [vm-logs.kys.dog]
   rules:
-    - host: vm-logs.kys.dog
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: victoria-logs-web
-                port:
-                  number: 80
+    - filters:
+        - type: ExtensionRef
+          extensionRef: {group: modules.ksbh.rs, kind: ModuleConfiguration, name: sso-admins}
+      backendRefs:
+        - {name: victoria-logs-web, port: 80}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: victoria-logs-web-https-redirect
+  namespace: victoria-metrics
+  labels:
+    app.kubernetes.io/name: victoria-logs-web
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [vm-logs.kys.dog]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}
 ---
 apiVersion: v1
 kind: Service
@@ -56,27 +65,175 @@ spec:
       port: 80
       targetPort: web
 ---
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: alertmanager-web
   namespace: victoria-metrics
-  annotations:
-    ksbh.rs/modules: "sso-admins"
+  labels:
+    app.kubernetes.io/name: alertmanager-web
 spec:
-  ingressClassName: ksbh
-  tls:
-    - hosts:
-        - vm-am.kys.dog
-      secretName: kys-dog
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-kys-dog}
+  hostnames: [vm-am.kys.dog]
   rules:
-    - host: vm-am.kys.dog
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: alertmanager-web
-                port:
-                  number: 80
+    - filters:
+        - type: ExtensionRef
+          extensionRef: {group: modules.ksbh.rs, kind: ModuleConfiguration, name: sso-admins}
+      backendRefs:
+        - {name: alertmanager-web, port: 80}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: alertmanager-web-https-redirect
+  namespace: victoria-metrics
+  labels:
+    app.kubernetes.io/name: alertmanager-web
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [vm-am.kys.dog]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}
+
+---
+# The Services below come from the Helm chart (helm-release.yaml, ingress disabled there), so only the
+# routes are here.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: vmsingle
+  namespace: victoria-metrics
+  labels:
+    app.kubernetes.io/name: vmsingle
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-kys-dog}
+  hostnames: [vm.kys.dog]
+  rules:
+    - filters:
+        - type: ExtensionRef
+          extensionRef: {group: modules.ksbh.rs, kind: ModuleConfiguration, name: sso-admins}
+      backendRefs:
+        - {name: vmsingle-victoria-metrics-k8s-stack, port: 8428}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: vmsingle-https-redirect
+  namespace: victoria-metrics
+  labels:
+    app.kubernetes.io/name: vmsingle
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [vm.kys.dog]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: vmalert
+  namespace: victoria-metrics
+  labels:
+    app.kubernetes.io/name: vmalert
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-kys-dog}
+  hostnames: [vm-al.kys.dog]
+  rules:
+    - filters:
+        - type: ExtensionRef
+          extensionRef: {group: modules.ksbh.rs, kind: ModuleConfiguration, name: sso-admins}
+      backendRefs:
+        - {name: vmalert-victoria-metrics-k8s-stack, port: 8080}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: vmalert-https-redirect
+  namespace: victoria-metrics
+  labels:
+    app.kubernetes.io/name: vmalert
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [vm-al.kys.dog]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: vmagent
+  namespace: victoria-metrics
+  labels:
+    app.kubernetes.io/name: vmagent
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-kys-dog}
+  hostnames: [vm-ag.kys.dog]
+  rules:
+    - filters:
+        - type: ExtensionRef
+          extensionRef: {group: modules.ksbh.rs, kind: ModuleConfiguration, name: sso-admins}
+      backendRefs:
+        - {name: vmagent-victoria-metrics-k8s-stack, port: 8429}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: vmagent-https-redirect
+  namespace: victoria-metrics
+  labels:
+    app.kubernetes.io/name: vmagent
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [vm-ag.kys.dog]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: grafana
+  namespace: victoria-metrics
+  labels:
+    app.kubernetes.io/name: grafana
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-kys-dog}
+  hostnames: [vm-gr.kys.dog]
+  rules:
+    - filters:
+        - type: ExtensionRef
+          extensionRef: {group: modules.ksbh.rs, kind: ModuleConfiguration, name: sso}
+      backendRefs:
+        - {name: victoria-metrics-k8s-stack-grafana, port: 80}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: grafana-https-redirect
+  namespace: victoria-metrics
+  labels:
+    app.kubernetes.io/name: grafana
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [vm-gr.kys.dog]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}

@@ -95,16 +95,7 @@ spec:
             name: grafana-oidc
             key: client_secret
       ingress:
-        enabled: true
-        ingressClassName: ksbh
-        annotations:
-          ksbh.rs/modules: "sso"
-        hosts:
-          - vm-gr.kys.dog
-        tls:
-          - hosts:
-              - vm-gr.kys.dog
-            secretName: kys-dog
+        enabled: false
       persistence:
         enabled: true
         type: pvc
@@ -169,32 +160,14 @@ spec:
             requests:
               storage: 16Gi
       ingress:
-        enabled: true
-        ingressClassName: ksbh
-        annotations:
-          ksbh.rs/modules: "sso-admins"
-        hosts:
-          - vm.kys.dog
-        tls:
-          - hosts:
-              - vm.kys.dog
-            secretName: kys-dog
+        enabled: false
     vmalert:
       enabled: true
       service:
         enabled: true
         type: ClusterIP
       ingress:
-        enabled: true
-        ingressClassName: ksbh
-        annotations:
-          ksbh.rs/modules: "sso-admins"
-        hosts:
-          - vm-al.kys.dog
-        tls:
-          - hosts:
-              - vm-al.kys.dog
-            secretName: kys-dog
+        enabled: false
     vmagent:
       enabled: true
       service:
@@ -401,16 +374,7 @@ spec:
               - source_labels: [__meta_kubernetes_pod_name]
                 target_label: pod
       ingress:
-        enabled: true
-        ingressClassName: ksbh
-        annotations:
-          ksbh.rs/modules: "sso-admins"
-        hosts:
-          - vm-ag.kys.dog
-        tls:
-          - hosts:
-              - vm-ag.kys.dog
-            secretName: kys-dog
+        enabled: false
     alertmanager:
       enabled: true
       service:

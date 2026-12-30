@@ -89,48 +89,55 @@ spec:
   ports:
     - {name: http, port: 80, targetPort: http}
 ---
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: ntfy
   namespace: ntfy
-  annotations:
-    ksbh.rs/modules: "sso-admins"
+  labels:
+    app.kubernetes.io/name: ntfy
 spec:
-  ingressClassName: ksbh
-  tls:
-    - hosts: [ntfy.kys.dog]
-      secretName: kys-dog
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-kys-dog}
+  hostnames: [ntfy.kys.dog]
   rules:
-    - host: ntfy.kys.dog
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: ntfy
-                port: {number: 80}
+    - filters:
+        - type: ExtensionRef
+          extensionRef: {group: modules.ksbh.rs, kind: ModuleConfiguration, name: sso-admins}
+      backendRefs:
+        - {name: ntfy, port: 80}
 ---
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: ntfy-https-redirect
+  namespace: ntfy
+  labels:
+    app.kubernetes.io/name: ntfy
+spec:
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: http}
+  hostnames: [ntfy.kys.dog]
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect: {scheme: https, statusCode: 301}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
 metadata:
   name: ntfy-topic
   namespace: ntfy
+  labels:
+    app.kubernetes.io/name: ntfy-topic
   annotations:
     ksbh.rs/excluded-modules: "private-only"
 spec:
-  ingressClassName: ksbh
-  tls:
-    - hosts: [ntfy.kys.dog]
-      secretName: kys-dog
+  parentRefs:
+    - {name: web, namespace: ksbh, sectionName: https-kys-dog}
+  hostnames: [ntfy.kys.dog]
   rules:
-    - host: ntfy.kys.dog
-      http:
-        paths:
-          - path: /alerts
-            pathType: Prefix
-            backend:
-              service:
-                name: ntfy
-                port: {number: 80}
+    - matches:
+        - path: {type: PathPrefix, value: /alerts}
+      backendRefs:
+        - {name: ntfy, port: 80}
