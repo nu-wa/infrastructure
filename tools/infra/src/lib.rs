@@ -1,9 +1,9 @@
-//! Library modules for the `infra` binary. Each module ports one Python tool
-//! from `proxmox/`; see `src/main.rs` for the subcommand wiring.
+//! Library modules for the `infra` binary: one module per feature area.
+//! `src/main.rs` holds the CLI definition and wires each subcommand to its module.
 
-pub mod backup;
 pub mod admin;
 pub mod apps;
+pub mod backup;
 pub mod broker;
 pub mod cilium;
 pub mod clusterupgrade;
@@ -23,14 +23,15 @@ pub mod monitoringsecrets;
 pub mod nightshiftsecret;
 pub mod ntfysecret;
 pub mod password;
-pub mod prodsecrets;
 pub mod plan;
+pub mod prodsecrets;
 pub mod pve;
 pub mod rebuild;
 pub mod rotate;
 pub mod secretfile;
 pub mod site;
 pub mod update;
+pub mod updatecheck;
 pub mod updaterisk;
 pub mod versions;
 pub mod volumes;

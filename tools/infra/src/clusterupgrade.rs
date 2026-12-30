@@ -219,7 +219,7 @@ impl Talos {
 }
 
 fn talos_version(output: &str) -> Option<Version> {
-    output.lines().filter_map(|line| line.trim().strip_prefix("Tag:").and_then(|tag| Version::parse(tag.trim()))).last()
+    output.lines().filter_map(|line| line.trim().strip_prefix("Tag:").and_then(|tag| Version::parse(tag.trim()))).next_back()
 }
 
 fn talos_running(talos: &Talos) -> Result<Version> {

@@ -23,7 +23,7 @@ metadata:
   name: ntfy
   namespace: ntfy
 stringData:
-  NTFY_AUTH_USERS: '{phone}'
+  NTFY_AUTH_USERS: 'smspl:{phone_hash}:user,alertmanager:{sender_hash}:user'
   NTFY_AUTH_TOKENS: 'alertmanager:{token}:alerts'
 ---
 apiVersion: v1
@@ -33,8 +33,7 @@ metadata:
   namespace: victoria-metrics
 stringData:
   token: '{token}'
-"#,
-        phone = format!("smspl:{phone_hash}:user,alertmanager:{sender_hash}:user"),
+"#
     )
 }
 

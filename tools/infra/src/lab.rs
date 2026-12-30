@@ -1,4 +1,4 @@
-//! Local lab artifact selection and access config — a port of `proxmox/lab.py`.
+//! Local lab artifact selection and access config (`infra lab`).
 //! Never applies Terraform or changes a guest directly.
 
 use anyhow::{bail, Context, Result};
@@ -23,7 +23,7 @@ fn run(args: &[&str]) -> Result<()> {
 }
 
 /// Append (never replace) a selected artifact; preserve start flags of
-/// existing selections. Mirrors lab.py select_artifact.
+/// existing selections. Used by `lab select`.
 pub fn select_artifact(
     provision: &mut Value,
     role: &str,
@@ -58,7 +58,7 @@ pub fn select_artifact(
     Ok(())
 }
 
-/// Content fingerprint of the Terraform sources plus lab inputs (lab.py plan_fingerprint).
+/// Content fingerprint of the Terraform sources plus lab inputs.
 pub fn plan_fingerprint() -> Result<String> {
     let listing = Command::new("git")
         .args(["ls-files", "--cached", "--others", "--exclude-standard", "-z", "proxmox"])
@@ -94,7 +94,7 @@ fn cache_dir() -> PathBuf {
     dir
 }
 
-/// lab.py access: generate the lab SSH config(s).
+/// `lab access`: generate the lab SSH config(s).
 pub fn access(workstation_mode: bool) -> Result<()> {
     let config = evaluate(&crate::labconfig::rendered_path(), "jsonencode(local.configuration)", &[])?;
     let via_workstation = workstation_mode;
@@ -201,7 +201,7 @@ fn home() -> String {
     std::env::var("HOME").unwrap_or_default()
 }
 
-/// lab.py check: evaluate the bootstrap NixOS systems and render the host bundle.
+/// `lab check`: evaluate the bootstrap NixOS systems and render the host bundle.
 pub fn check() -> Result<()> {
     let snapshot = export(&crate::labconfig::rendered_path(), false)?;
     let nix = ["nix", "--extra-experimental-features", "nix-command flakes"];
@@ -264,7 +264,7 @@ fn copy_tree(from: &Path, to: &Path) -> Result<()> {
     Ok(())
 }
 
-/// lab.py image ROLE: build one lab image and record its artifact metadata.
+/// `lab image ROLE`: build one lab image and record its artifact metadata.
 pub fn image(role: &str) -> Result<()> {
     let config = evaluate(&crate::labconfig::rendered_path(), "jsonencode(local.configuration)", &[])?;
     if !config["vms"].as_object().is_some_and(|v| v.contains_key(role)) {
@@ -301,7 +301,7 @@ pub fn image(role: &str) -> Result<()> {
     Ok(())
 }
 
-/// lab.py select ROLE: verify the artifact checksum and append the selection.
+/// `lab select ROLE`: verify the artifact checksum and append the selection.
 pub fn select(role: &str) -> Result<()> {
     let config = evaluate(&crate::labconfig::rendered_path(), "jsonencode(local.configuration)", &[])?;
     if !config["vms"].as_object().is_some_and(|v| v.contains_key(role)) {
@@ -340,7 +340,7 @@ pub fn select(role: &str) -> Result<()> {
     Ok(())
 }
 
-/// lab.py pin-images: pin metadata for existing selections without changing paths.
+/// `lab pin-images`: pin metadata for existing selections without changing paths.
 pub fn pin_images() -> Result<()> {
     let mut provision = crate::labconfig::read_provision()?;
     let entries: Vec<(String, Value)> = provision["nixos"]
@@ -368,7 +368,7 @@ pub fn pin_images() -> Result<()> {
     Ok(())
 }
 
-/// lab.py update ROLE: build the system closure and print guest update commands.
+/// `lab update ROLE`: build the system closure and print guest update commands.
 pub fn update(role: &str) -> Result<()> {
     let config = evaluate(&crate::labconfig::rendered_path(), "jsonencode(local.configuration)", &[])?;
     if !config["vms"].as_object().is_some_and(|v| v.contains_key(role)) {
@@ -404,6 +404,19 @@ pub fn update(role: &str) -> Result<()> {
     println!("scp -F {ssh_config} -r {} {destination}:/tmp/", snapshot.display());
     println!("ssh -t -F {ssh_config} {destination} sudo nixos-rebuild switch --flake path:{remote_source}#{role} --no-write-lock-file");
     Ok(())
+}
+
+
+/// The one-time command that gives a guest its own age key; sops-nix decrypts with it on
+/// every boot, so nothing has to be pushed again.
+fn secret_push_commands(role: &str, config: &Value, ssh_config: &str) -> Vec<String> {
+    if config["secrets"][role]["encrypted_file"].as_str().is_none() {
+        return Vec::new();
+    }
+    let home = std::env::var("HOME").unwrap_or_default();
+    vec![format!(
+        "ssh -F {ssh_config} lab-{role} 'sudo install -D -m 0400 /dev/stdin /var/lib/sops-nix/key.txt' < {home}/.config/proxmox-lab/vm-keys/{role}.txt"
+    )]
 }
 
 #[cfg(test)]
@@ -458,16 +471,4 @@ mod tests {
         .unwrap();
         assert_eq!(provision["nixos"]["router"]["image_path"], json!("/new.qcow2"));
     }
-}
-
-/// The one-time command that gives a guest its own age key; sops-nix decrypts with it on
-/// every boot, so nothing has to be pushed again.
-fn secret_push_commands(role: &str, config: &Value, ssh_config: &str) -> Vec<String> {
-    if config["secrets"][role]["encrypted_file"].as_str().is_none() {
-        return Vec::new();
-    }
-    let home = std::env::var("HOME").unwrap_or_default();
-    vec![format!(
-        "ssh -F {ssh_config} lab-{role} 'sudo install -D -m 0400 /dev/stdin /var/lib/sops-nix/key.txt' < {home}/.config/proxmox-lab/vm-keys/{role}.txt"
-    )]
 }

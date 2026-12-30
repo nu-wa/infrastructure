@@ -1,5 +1,4 @@
-//! Plan/apply with expiring PVE credentials, revoked on success or failure —
-//! a port of `proxmox/provision.py`.
+//! Plan/apply with expiring PVE credentials, revoked on success or failure.
 
 use anyhow::{bail, Context, Result};
 use serde_json::{json, Value};

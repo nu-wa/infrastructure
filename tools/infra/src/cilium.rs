@@ -82,6 +82,16 @@ pub fn install(kubeconfig: &Path) -> Result<()> {
     Ok(())
 }
 
+
+/// Entry point of `infra cilium-install`. Uses `kubeconfig`, or else the KUBECONFIG environment variable.
+pub fn run(kubeconfig: Option<&Path>) -> Result<()> {
+    let kubeconfig = match kubeconfig {
+        Some(path) => path.to_path_buf(),
+        None => std::env::var_os("KUBECONFIG").map(PathBuf::from).context("pass --kubeconfig or set KUBECONFIG")?,
+    };
+    install(&kubeconfig)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -93,13 +103,4 @@ mod tests {
         assert_eq!(field(&dir.join("helm-repo.yaml"), &["spec", "url"]).unwrap(), "https://helm.cilium.io");
         assert!(field(&dir.join("helm-release.yaml"), &["spec", "missing"]).is_err());
     }
-}
-
-/// Entry point of `infra cilium-install`. Uses `kubeconfig`, or else the KUBECONFIG environment variable.
-pub fn run(kubeconfig: Option<&Path>) -> Result<()> {
-    let kubeconfig = match kubeconfig {
-        Some(path) => path.to_path_buf(),
-        None => std::env::var_os("KUBECONFIG").map(PathBuf::from).context("pass --kubeconfig or set KUBECONFIG")?,
-    };
-    install(&kubeconfig)
 }

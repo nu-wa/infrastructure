@@ -3,7 +3,14 @@ use clap::{Args, Parser, Subcommand};
 use std::path::{Path, PathBuf};
 
 #[derive(Parser)]
-#[command(name = "infra", about = "Homelab infrastructure tooling (Proxmox/OpenTofu/Nix glue)")]
+#[command(
+    name = "infra",
+    about = "Homelab infrastructure tooling (Proxmox, OpenTofu, Nix, Talos and Flux glue)",
+    long_about = "Homelab infrastructure tooling in one static binary: provisioning with temporary Proxmox \
+credentials (plan, apply, check), production and lab setup (prod, lab-apps, lab-vm, lab-rebuild), \
+NixOS guest updates (update), secret generation and rotation, backups and upgrades, and CI helpers.\n\n\
+Run `infra <command> --help` for a command's flags. `prod` steps are safe to rerun."
+)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
@@ -18,7 +25,7 @@ struct Target {
     /// tfvars file, relative to proxmox/ unless absolute.
     #[arg(long, default_value = "infrastructure.tfvars")]
     tfvars: String,
-    /// Optional provisioning tfvars overlay.
+    /// Optional provisioning tfvars overlay (relative to proxmox/ unless absolute).
     #[arg(long)]
     provisioning_file: Option<String>,
 }
@@ -29,8 +36,10 @@ struct SshAccess {
     /// Your own account over NetBird instead of the recovery path (or INFRA_ADMIN=1).
     #[arg(long)]
     admin: bool,
+    /// SSH config with the host aliases to use (default: generated for the target).
     #[arg(long)]
     ssh_config: Option<String>,
+    /// SSH host alias of the PVE host, overriding the one in the SSH config.
     #[arg(long)]
     ssh_target: Option<String>,
 }
@@ -38,6 +47,7 @@ struct SshAccess {
 /// Lifetime of the temporary PVE credentials, in seconds.
 #[derive(Args, Clone)]
 struct Lease {
+    /// Seconds the temporary PVE credentials stay valid.
     #[arg(long, default_value_t = 3600)]
     ttl: u64,
 }
@@ -60,7 +70,9 @@ enum AppStep {
     },
     /// Turn a person off in Authentik and NetBird together (devices removed); `--undo` turns them back on.
     Offboard {
+        /// Authentik username of the person.
         username: String,
+        /// Turn the person back on instead of off.
         #[arg(long)]
         undo: bool,
     },
@@ -78,11 +90,15 @@ enum AppStep {
     Directory,
     /// SSH and sudo on the workstation as the Authentik test account.
     SudoTest {
+        /// Guest to test on.
         #[arg(default_value = "workstation")]
         role: String,
     },
     /// Directory login (Authentik password and code) on a guest.
-    Login { role: String },
+    Login {
+        /// Guest to sign in to.
+        role: String,
+    },
     /// Copy Caddy's current root CA into this machine's lab.yaml.
     PullCa,
     /// Lab: accounts in every Authentik group, and what each can reach (SSH, sudo, Kubernetes).
@@ -90,11 +106,20 @@ enum AppStep {
     /// Lab: bring up the single Talos node and its OIDC-enabled API server.
     Talos,
     /// Let the administrators group SSH to a NetBird-enrolled guest as the lab test user.
-    SshPolicy { role: String },
+    SshPolicy {
+        /// Enrolled guest to allow.
+        role: String,
+    },
     /// Rebuild one guest from the current configuration.
-    Switch { role: String },
+    Switch {
+        /// Guest to rebuild.
+        role: String,
+    },
     /// Join a guest to NetBird with its SSH server enabled.
-    Enroll { role: String },
+    Enroll {
+        /// Guest to join to NetBird.
+        role: String,
+    },
     /// NetBird SSH from Caddy to the workstation, signed in through Authentik.
     SshTest,
     /// From the PC, once: set the workstation up to run deployments.
@@ -119,8 +144,10 @@ enum ProdStep {
         /// Where the host answers, if not on its configured public address.
         #[arg(long)]
         address: Option<String>,
+        /// SSH port of the host.
         #[arg(long, default_value_t = 22)]
         port: u16,
+        /// Your SSH key, if it is not one of SSH's default files.
         #[arg(long)]
         ssh_key: Option<PathBuf>,
     },
@@ -130,6 +157,7 @@ enum ProdStep {
     ProxmoxLogin,
     /// Build VM images and list them (or Talos nodes) for `infra plan`.
     Select {
+        /// Image or Talos node names to build.
         #[arg(required = true)]
         names: Vec<String>,
     },
@@ -137,11 +165,15 @@ enum ProdStep {
     Upload,
     /// Give the named guests their age keys, so they decrypt their secrets at every boot.
     Secrets {
+        /// Guests to give their age keys.
         #[arg(required = true)]
         roles: Vec<String>,
     },
     /// Start a restored or new Compose service: caddy, garage, forgejo, harbor or runner.
-    Start { role: String },
+    Start {
+        /// Service to start.
+        role: String,
+    },
     /// Start the Authentik server, then its worker.
     Authentik,
     /// Start NetBird.
@@ -159,12 +191,20 @@ enum ProdStep {
     /// Make your account a NetBird administrator, after its first sign-in there.
     NetbirdAdmin,
     /// Directory login (Authentik password and code) on a guest.
-    Login { role: String },
+    Login {
+        /// Guest to sign in to.
+        role: String,
+    },
     /// Rebuild one guest from the current configuration.
-    Switch { role: String },
+    Switch {
+        /// Guest to rebuild.
+        role: String,
+    },
     /// Turn a person off in Authentik and NetBird together; `--undo` turns them back on.
     Offboard {
+        /// Authentik username of the person.
         username: String,
+        /// Turn the person back on instead of off.
         #[arg(long)]
         undo: bool,
     },
@@ -172,7 +212,9 @@ enum ProdStep {
     PveMetrics,
     /// Restart services on a guest, to apply a secret that changed while their units did not.
     Restart {
+        /// Guest to restart services on.
         role: String,
+        /// systemd units to restart.
         #[arg(required = true)]
         units: Vec<String>,
     },
@@ -191,9 +233,13 @@ enum ProdStep {
 #[derive(Subcommand)]
 enum RotateAction {
     /// Write the file to fill in (default: ~/.config/infrastructure/rotate.env).
-    Template { file: Option<PathBuf> },
+    Template {
+        /// File to write.
+        file: Option<PathBuf>,
+    },
     /// Change the secrets it names, in every encrypted file that holds them.
     Apply {
+        /// File with the new secrets (default: ~/.config/infrastructure/rotate.env).
         file: Option<PathBuf>,
         /// Check that everything can be changed, and write nothing.
         #[arg(long)]
@@ -203,13 +249,14 @@ enum RotateAction {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Replace secrets from a file.
+    /// Replace secrets from a file, in every encrypted file that holds them (`template`, then `apply`).
     Rotate {
         #[command(subcommand)]
         action: RotateAction,
     },
-    /// Set up production over SSH. Safe to rerun.
+    /// Set up production over SSH, one step at a time (see `infra prod --help`). Safe to rerun.
     Prod {
+        /// Production variables file.
         #[arg(long, default_value = "proxmox/infrastructure.tfvars")]
         tfvars: PathBuf,
         /// File holding the VMs' recovery password; otherwise INFRA_SUDO_PASSWORD, or it is asked for.
@@ -226,7 +273,7 @@ enum Commands {
         #[command(subcommand)]
         action: JobAction,
     },
-    /// Rebuild the whole lab from an empty disk and run every test, one `STEP` line per stage.
+    /// Rebuild the whole lab from an empty disk (wipes it) and run every test, one `STEP` line per stage.
     LabRebuild {
         /// Continue from this step (after a failure) instead of wiping and starting over.
         #[arg(long)]
@@ -242,9 +289,16 @@ enum Commands {
     },
     /// CI: comment on the open update pull requests with their risk and security fixes.
     UpdateRisk,
+    /// CI: check that the Flux manifests' ports, probes and network policies agree. Offline.
+    UpdateCheck {
+        /// The repository checkout.
+        #[arg(long, default_value = ".")]
+        root: PathBuf,
+    },
     /// Copy the versions of these VMs from the example variables file, which Renovate updates,
     /// into infrastructure.tfvars.
     SyncVersions {
+        /// VMs whose versions to copy.
         #[arg(required = true)]
         vms: Vec<String>,
     },
@@ -258,17 +312,22 @@ enum Commands {
     /// The hourly job next to VictoriaMetrics: nightly and weekly backups to Garage, and when the
     /// volume is nearly full, a last backup and then every metric deleted. Runs in the cluster.
     MetricsBackup {
+        /// VictoriaMetrics data directory.
         #[arg(long, default_value = "/victoria-metrics-data")]
         data: String,
+        /// VictoriaMetrics HTTP address.
         #[arg(long, default_value = "http://vmsingle-victoria-metrics-k8s-stack:8428")]
         vm_url: String,
+        /// Path of the vmbackup binary.
         #[arg(long, default_value = "/tools/vmbackup-prod")]
         vmbackup: String,
+        /// Garage bucket for the backups.
         #[arg(long, default_value = "vm-backups")]
         bucket: String,
         /// Garage's S3 address.
         #[arg(long, env = "S3_ENDPOINT")]
         endpoint: String,
+        /// Volume usage (percent) at which a last backup is made and the metrics are deleted.
         #[arg(long, default_value_t = 70)]
         limit_percent: u64,
         /// Hour (UTC) of the nightly backup.
@@ -314,6 +373,7 @@ enum Commands {
     MailDns,
     /// Dump every database now and copy the dumps to this machine. Asks for your password and a code.
     BackupPull {
+        /// Production variables file.
         #[arg(long, default_value = "proxmox/infrastructure.tfvars")]
         tfvars: PathBuf,
         /// Folder for the backups [default: ~/backups/infrastructure].
@@ -322,6 +382,7 @@ enum Commands {
     },
     /// Upgrade Forgejo one release at a time, with a full backup on this machine before each.
     ForgejoUpgrade {
+        /// Production variables file.
         #[arg(long, default_value = "proxmox/infrastructure.tfvars")]
         tfvars: PathBuf,
         /// Your own account over NetBird, asking for your password and code once per VM.
@@ -351,7 +412,7 @@ enum Commands {
         /// Kubernetes release to end on [default: the newest of the next minor version].
         #[arg(long)]
         kubernetes: Option<String>,
-        /// [default: ~/talos-cluster/talosconfig]
+        /// Talos client config [default: ~/talos-cluster/talosconfig].
         #[arg(long)]
         talosconfig: Option<PathBuf>,
         /// Folder for the backups [default: ~/backups/infrastructure/cluster].
@@ -394,16 +455,18 @@ enum Commands {
         #[arg(long)]
         plan: Option<PathBuf>,
     },
-    /// Evaluate tfvars without providers and publish a content-addressed Nix input snapshot.
     /// Migrate an existing tfvars file into the YAML source of truth (one-time).
     ConfigImport {
+        /// tfvars file to read.
         #[arg(long)]
         tfvars: PathBuf,
+        /// YAML file to write.
         #[arg(long)]
         out: PathBuf,
     },
     /// Migrate the provisioning overlay into proxmox/lab.yaml (one-time).
     ConfigImportProvision {
+        /// Provisioning tfvars overlay to read.
         #[arg(long)]
         overlay: PathBuf,
     },
@@ -415,12 +478,13 @@ enum Commands {
         #[arg(long)]
         from: PathBuf,
     },
+    /// Evaluate tfvars without providers and publish a content-addressed Nix input snapshot; prints its path.
     ConfigExport {
         /// tfvars file to evaluate (e.g. proxmox/lab.tfvars).
         #[arg(long)]
         tfvars: PathBuf,
     },
-    /// Plan with expiring scoped PVE credentials (port of provision.py).
+    /// OpenTofu plan with expiring, scoped PVE credentials; saves the plan for `apply`.
     Plan {
         #[command(flatten)]
         target: Target,
@@ -429,7 +493,7 @@ enum Commands {
         #[command(flatten)]
         lease: Lease,
     },
-    /// Apply a reviewed saved plan (see Plan).
+    /// Apply the reviewed saved plan from `plan`, with expiring scoped PVE credentials.
     Apply {
         #[command(flatten)]
         target: Target,
@@ -455,7 +519,7 @@ enum Commands {
         #[command(flatten)]
         target: Target,
     },
-    /// Lab artifact selection and access config (port of lab.py).
+    /// Lab image selection and SSH access config (check, image, select, update, access, pin-images).
     Lab {
         #[command(subcommand)]
         action: LabAction,
@@ -465,14 +529,17 @@ enum Commands {
         #[command(subcommand)]
         action: LabVmAction,
     },
-    /// PVE-root broker operations (installed on the PVE host).
+    /// PVE-root broker operations; runs on the PVE host, reads a JSON request on stdin.
     Broker {
+        /// Broker operation to run.
         action: String,
     },
-    /// Validate or deliver the recovery password hash (port of bootstrap-password.py).
+    /// Validate or deliver the recovery password hash to new guests.
     BootstrapPassword {
+        /// tfvars file to check (default: infrastructure.tfvars).
         #[arg(long)]
         tfvars: Option<String>,
+        /// Optional provisioning tfvars overlay.
         #[arg(long)]
         provisioning_file: Option<String>,
         /// Run one OpenTofu-managed bootstrap resource (reads INFRA_BOOTSTRAP_GUEST).
@@ -485,6 +552,7 @@ enum Commands {
 enum JobAction {
     /// Print where the job is: running, done, failed or stalled.
     Status {
+        /// Job log file.
         log: PathBuf,
         /// Seconds of silence after which a running job counts as stalled.
         #[arg(long, default_value_t = 300)]
@@ -492,7 +560,9 @@ enum JobAction {
     },
     /// Print each step as it starts; exit non-zero on failure or stall, zero only on success.
     Wait {
+        /// Job log file.
         log: PathBuf,
+        /// Seconds of silence after which a running job counts as stalled.
         #[arg(long, default_value_t = 300)]
         stall: u64,
     },
@@ -519,11 +589,13 @@ enum LabVmAction {
     },
     /// Send key presses to the running lab VM (QEMU qcodes, e.g. down ret ctrl-x).
     Keys {
+        /// QEMU qcodes, in order.
         #[arg(required = true)]
         keys: Vec<String>,
     },
     /// Save the running lab VM's screen as PNG.
     Screenshot {
+        /// PNG file to write.
         file: PathBuf,
     },
     /// Check the lab host over the recovery tunnel; fails and saves a screenshot if it does not answer.
@@ -541,11 +613,20 @@ enum LabAction {
     /// Validate lab inputs and evaluate bootstrap NixOS systems without contacting PVE.
     Check,
     /// Build one lab image and record its artifact metadata.
-    Image { role: String },
+    Image {
+        /// Guest role to build.
+        role: String,
+    },
     /// Append a built lab VM without removing earlier selections.
-    Select { role: String },
+    Select {
+        /// Guest role already built.
+        role: String,
+    },
     /// Build a system closure and print its guest update commands.
-    Update { role: String },
+    Update {
+        /// Guest role to build.
+        role: String,
+    },
     /// Generate SSH aliases for the PVE recovery tunnel and lab guests.
     Access {
         /// Generate guest DNS aliases through the workstation.
@@ -693,6 +774,7 @@ fn main() -> anyhow::Result<()> {
             infra::lease::run(provision_args("expire", target, SshAccess::default(), 3600))
         }
         Commands::UpdateRisk => infra::updaterisk::run(),
+        Commands::UpdateCheck { root } => infra::updatecheck::run(&root),
         Commands::SyncVersions { vms } => infra::versions::run(&vms),
         Commands::CiliumInstall { kubeconfig } => infra::cilium::run(kubeconfig.as_deref()),
         Commands::MetricsBackup { data, vm_url, vmbackup, bucket, endpoint, limit_percent, nightly_hour } => {
@@ -785,6 +867,7 @@ fn main() -> anyhow::Result<()> {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn update(
     roles: &[String],
     lab: bool,

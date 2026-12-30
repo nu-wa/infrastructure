@@ -1,5 +1,4 @@
-//! Audited permission mapping for the pinned VM/file resources — a port of
-//! `proxmox/permission-plan.py`. Pure functions over the evaluated config and
+//! Audited permission mapping for the pinned VM/file resources (`infra permission-plan`). Pure functions over the evaluated config and
 //! an optional `tofu show -json` plan; no I/O, no network.
 
 use anyhow::{bail, Context, Result};
@@ -16,7 +15,7 @@ fn privileges() -> &'static Value {
     })
 }
 
-/// PVE field group for a VM attribute, mirroring VM_GROUPS in the Python tool.
+/// PVE field group for a VM attribute, the audited VM_GROUPS table.
 fn vm_group(field: &str) -> Option<&'static str> {
     Some(match field {
         "cpu" => "vm_cpu",
@@ -46,7 +45,7 @@ fn is_local_field(field: &str) -> bool {
     )
 }
 
-/// JSON truthiness matching Python's (null/0/false/""/[]/{} are falsy).
+/// JSON truthiness (null/0/false/""/[]/{} are falsy).
 fn truthy(v: &Value) -> bool {
     match v {
         Value::Null => false,
@@ -58,7 +57,7 @@ fn truthy(v: &Value) -> bool {
     }
 }
 
-/// Map `.get` with missing == null, matching Python dict.get semantics.
+/// Map `.get` with missing == null, a missing key reads as null.
 fn get<'a>(map: &'a Value, key: &str) -> Option<&'a Value> {
     map.get(key).filter(|v| !v.is_null())
 }

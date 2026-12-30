@@ -5,6 +5,7 @@
 //!
 //! The release that runs on the VM decides where to start, so running it again goes on where it
 //! stopped.
+use crate::admin::quote;
 use anyhow::{bail, Context, Result};
 use regex::Regex;
 use std::fs::File;
@@ -98,10 +99,6 @@ fn set_image(file: &Path, version: Version) -> Result<()> {
     let text = std::fs::read_to_string(file).with_context(|| format!("read {}", file.display()))?;
     std::fs::write(file, retag(&text, version).with_context(|| file.display().to_string())?)?;
     Ok(())
-}
-
-fn quote(script: &str) -> String {
-    format!("'{}'", script.replace('\'', r"'\''"))
 }
 
 pub(crate) fn confirm(question: &str) -> Result<bool> {
@@ -412,9 +409,10 @@ pub fn run(to: Option<&str>, rollback: Option<&str>, skip_patches: bool, into: O
         }
     }
 
+    let image = Regex::new(IMAGE)?;
     for example in ["infrastructure.tfvars.example", "lab.tfvars.example", "lab.yaml.example", "lab.yaml"] {
         let file = site.file(example);
-        if file.is_file() && Regex::new(IMAGE)?.is_match(&std::fs::read_to_string(&file)?) {
+        if file.is_file() && image.is_match(&std::fs::read_to_string(&file)?) {
             set_image(&file, last)?;
         }
     }

@@ -1,4 +1,4 @@
-//! Port of `proxmox/bootstrap-password.py`: recovery-hash validation and guest-agent
+//! Recovery-hash validation and guest-agent
 //! delivery of the hash through the token-authenticated PVE guest API.
 
 use std::io::Write;
@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 use anyhow::{bail, Context, Result};
 use regex::Regex;
 use serde_json::{json, Value};
+use crate::pve::{truthy, urlencode};
 
 /// Owning secret string, zeroized on drop. (zeroize 1.9 removed its built-in
 /// `SecretString` type, so this newtype provides the same guarantee via
@@ -45,26 +46,13 @@ pub const HASH_PATTERN: &str =
     r"^\$6\$(?:rounds=[1-9][0-9]*\$)?[./0-9A-Za-z]{1,16}\$[./0-9A-Za-z]{86}$";
 
 /// Repository root (parent of `tools/infra`); relative hash paths resolve against
-/// `proxmox/` exactly like the Python original resolves against its own directory.
+/// `proxmox/`.
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .and_then(Path::parent)
         .expect("tools/infra lives two levels below the repository root")
         .to_path_buf()
-}
-
-/// Percent-encode every byte except the RFC 3986 unreserved set (`quote(s, safe='')`).
-fn urlencode(value: &str) -> String {
-    let mut out = String::with_capacity(value.len());
-    for byte in value.bytes() {
-        if byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'.' | b'-' | b'~') {
-            out.push(byte as char);
-        } else {
-            out.push_str(&format!("%{:02X}", byte));
-        }
-    }
-    out
 }
 
 /// POSIX single-quote escaping, matching `shlex.quote`: safe strings pass through
@@ -160,20 +148,9 @@ pub struct ApiError {
     pub resource: String,
 }
 
-/// JSON truthiness matching Python's `bool()` for the values PVE returns.
-fn truthy(value: Option<&Value>) -> bool {
-    match value {
-        None | Some(Value::Null) | Some(Value::Bool(false)) => false,
-        Some(Value::Bool(true)) => true,
-        Some(Value::Number(n)) => n.as_i64().map(|v| v != 0).or_else(|| n.as_f64().map(|v| v != 0.0)).unwrap_or(true),
-        Some(Value::String(s)) => !s.is_empty(),
-        Some(Value::Array(a)) => !a.is_empty(),
-        Some(Value::Object(o)) => !o.is_empty(),
-    }
-}
-
 /// Verify VM identity, wait for the guest agent, then deliver the hash over stdin and
 /// wait for activation. Progress is written to `out`; the hash never appears there.
+#[allow(clippy::too_many_arguments)]
 pub fn seed_guest_out(
     api: &dyn Agent,
     node: &str,
@@ -263,7 +240,7 @@ pub fn seed_guest(
     seed_guest_out(api, node, role, vm_id, name, destination, password_hash, &mut handle)
 }
 
-/// `bootstrap-password.py --check`: validate the local hash source and report
+/// `bootstrap-password` without `--guest`: validate the local hash source and report
 /// which started NixOS guests would receive it. Never contacts PVE.
 pub fn check_local(tfvars: &str, provisioning_file: Option<&str>) -> Result<()> {
     let tfvars_path = crate::config::proxmox_dir().join(tfvars);

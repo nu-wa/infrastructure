@@ -136,37 +136,6 @@ pub fn render_default() -> Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn nulls_are_dropped_recursively() {
-        let value = json!({"a": null, "b": {"c": null, "d": 1}, "e": [null, 2]});
-        assert_eq!(strip_nulls(&value).unwrap(), json!({"b": {"d": 1}, "e": [2]}));
-    }
-
-    #[test]
-    fn sops_metadata_is_detected() {
-        assert!(is_sops_file("public_domain: x\nsops:\n  version: 3.9\n"));
-        assert!(!is_sops_file("public_domain: x\n"));
-    }
-
-    #[test]
-    fn yaml_source_loads_through_config_crate() {
-        let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join("lab.yaml");
-        fs::write(&path, "public_domain: lab.test\ndns:\n  metrics_port: 4000\n").unwrap();
-        let settings = config::Config::builder()
-            .add_source(config::File::from(path.as_path()).format(config::FileFormat::Yaml))
-            .build()
-            .unwrap();
-        let value: Value = settings.try_deserialize().unwrap();
-        assert_eq!(value["dns"]["metrics_port"], 4000);
-        assert_eq!(value["public_domain"], "lab.test");
-    }
-}
 
 /// Read the provisioning selection (`provision`) from the YAML source.
 pub fn read_provision() -> Result<Value> {
@@ -200,4 +169,36 @@ pub fn import_provision(overlay: &Path) -> Result<()> {
         .context("read provision overlay")?;
     let value = wrapped.get("value").cloned().unwrap_or(Value::Null);
     write_provision(&value)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn nulls_are_dropped_recursively() {
+        let value = json!({"a": null, "b": {"c": null, "d": 1}, "e": [null, 2]});
+        assert_eq!(strip_nulls(&value).unwrap(), json!({"b": {"d": 1}, "e": [2]}));
+    }
+
+    #[test]
+    fn sops_metadata_is_detected() {
+        assert!(is_sops_file("public_domain: x\nsops:\n  version: 3.9\n"));
+        assert!(!is_sops_file("public_domain: x\n"));
+    }
+
+    #[test]
+    fn yaml_source_loads_through_config_crate() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("lab.yaml");
+        fs::write(&path, "public_domain: lab.test\ndns:\n  metrics_port: 4000\n").unwrap();
+        let settings = config::Config::builder()
+            .add_source(config::File::from(path.as_path()).format(config::FileFormat::Yaml))
+            .build()
+            .unwrap();
+        let value: Value = settings.try_deserialize().unwrap();
+        assert_eq!(value["dns"]["metrics_port"], 4000);
+        assert_eq!(value["public_domain"], "lab.test");
+    }
 }

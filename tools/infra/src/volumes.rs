@@ -269,7 +269,7 @@ fn renamed(fields: &Value) -> Option<Value> {
             changed = true;
         }
     }
-    changed.then(|| Value::Array(fields))
+    changed.then_some(Value::Array(fields))
 }
 
 fn keep_from_flux(namespace: &str, claim: &str) -> Result<()> {

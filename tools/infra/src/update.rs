@@ -13,6 +13,7 @@ use std::process::{Command, Stdio};
 use std::thread::sleep;
 use std::time::{Duration, Instant};
 
+use crate::admin::quote;
 use anyhow::{bail, Context, Result};
 
 /// Seconds for one ordinary command on a guest.
@@ -124,10 +125,6 @@ fn transient(unit: &str) -> bool {
     ["user@", "run-", "infra-", "session-", "getty@", "serial-getty@", "sshd@", "authentik-identity."]
         .iter()
         .any(|p| unit.starts_with(p))
-}
-
-fn quote(script: &str) -> String {
-    format!("'{}'", script.replace('\'', r"'\''"))
 }
 
 struct Guest<'a> {

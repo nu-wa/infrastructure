@@ -1,5 +1,4 @@
-//! PVE REST client plus the effective-ACL preflight check — a port of
-//! `proxmox/api-preflight.py`. Error messages deliberately never contain the
+//! PVE REST client plus the effective-ACL preflight check. Error messages deliberately never contain the
 //! request payload or response body: guest stdin can contain the recovery hash.
 
 use anyhow::{anyhow, bail, Context, Result};
@@ -69,8 +68,8 @@ pub fn http_error(status: u16, resource: &str) -> anyhow::Error {
     anyhow!("PVE HTTP {status} on {resource}; request failed")
 }
 
-/// JSON truthiness matching Python's (null/0/false/""/[]/{} are falsy).
-fn truthy(v: Option<&Value>) -> bool {
+/// JSON truthiness (null/0/false/""/[]/{} are falsy).
+pub(crate) fn truthy(v: Option<&Value>) -> bool {
     match v {
         None | Some(Value::Null) => false,
         Some(Value::Bool(b)) => *b,
@@ -372,9 +371,11 @@ mod tests {
         ]})
     }
 
+    type Response = (String, Vec<(String, String)>);
+
     struct MockPve {
         permissions: BTreeMap<String, BTreeMap<String, i64>>,
-        responses: RefCell<Vec<(String, Vec<(String, String)>)>>,
+        responses: RefCell<Vec<Response>>,
         status_override: Option<Value>,
     }
 

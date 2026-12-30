@@ -1,4 +1,4 @@
-//! Port of `proxmox/config-export.py`: provider-free tfvars evaluation via
+//! Provider-free tfvars evaluation via
 //! `tofu console`, a guard against exporting secret-like values, and
 //! content-addressed Nix input snapshots under `.cache/nix-inputs`.
 
@@ -72,8 +72,7 @@ pub fn evaluate_with_sink(
     for name in ["variables.tf", "configuration.tf"] {
         fs::copy(root.join(name), work.path().join(name))?;
     }
-    // tfvars paths are resolved against the caller's cwd, like the Python tool
-    // resolving them against proxmox/; the console runs with -chdir=<scratch>.
+    // tfvars paths are resolved against the caller's cwd, and the console runs with -chdir=<scratch>.
     let absolutize = |p: &Path| {
         if p.is_absolute() {
             p.to_path_buf()

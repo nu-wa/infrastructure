@@ -23,7 +23,8 @@ struct RootShell {
     output: BufReader<ChildStdout>,
 }
 
-fn quote(script: &str) -> String {
+/// Wrap a script in single quotes for a POSIX shell, escaping embedded quotes.
+pub(crate) fn quote(script: &str) -> String {
     format!("'{}'", script.replace('\'', r"'\''"))
 }
 

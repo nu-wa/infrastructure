@@ -1,5 +1,4 @@
-//! PVE-root broker for expiring, exact-path OpenTofu leases — a port of
-//! `proxmox/host/provision-access.py`. Installed on the PVE host as
+//! PVE-root broker for expiring, exact-path OpenTofu leases. Installed on the PVE host as
 //! `/usr/local/libexec/infrastructure/infra broker <action>`; performs no VM
 //! mutations and never prints token secrets.
 

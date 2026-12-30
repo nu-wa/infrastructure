@@ -30,8 +30,6 @@ const IMAGE_JOBS: usize = 3;
 enum Run {
     /// This binary on the PC with these arguments.
     Pc(Vec<String>),
-    /// This binary on the workstation with these arguments.
-    Workstation(Vec<String>),
     Code(fn() -> Result<()>),
 }
 
@@ -51,10 +49,6 @@ impl Step {
 
 fn pc(name: &str, args: &str) -> Step {
     Step { name: name.to_string(), run: Run::Pc(args.split_whitespace().map(str::to_string).collect()), retry: false }
-}
-
-fn ws(name: &str, args: &str) -> Step {
-    Step { name: name.to_string(), run: Run::Workstation(args.split_whitespace().map(str::to_string).collect()), retry: false }
 }
 
 fn code(name: &str, function: fn() -> Result<()>) -> Step {
@@ -147,7 +141,6 @@ pub fn run(from: Option<String>, list: bool) -> Result<()> {
             // The saved plan no longer matches the state: plan again before applying.
             let replan = match &step.run {
                 Run::Pc(_) => Some(Step { name: format!("{} (plan again)", step.name), run: Run::Pc(vec!["plan".into(), "--lab".into()]), retry: false }),
-                Run::Workstation(_) => Some(Step { name: format!("{} (plan again)", step.name), run: Run::Workstation(vec!["plan".into(), "--lab".into()]), retry: false }),
                 Run::Code(_) => None,
             };
             result = match replan {
@@ -205,15 +198,6 @@ fn execute(step: &Step) -> Result<()> {
             command.args(args);
             lab_env(&mut command)?;
             finish(command.status()?, &args.join(" "))
-        }
-        Run::Workstation(args) => {
-            let remote = format!(
-                "cd ~/dev/infrastructure && export PATH=$HOME/.local/share/mise/shims:$PATH SOPS_AGE_KEY_FILE=$HOME/.config/proxmox-lab/lab-only-age-key.txt PROXMOX_VE_INSECURE=true TF_CLI_ARGS_apply=-parallelism=4 MISE_QUIET=1 && unset PROXMOX_VE_API_TOKEN && tools/infra/target/release/infra {}",
-                args.join(" ")
-            );
-            let mut command = ssh(&["-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=40"])?;
-            command.arg("lab-workstation").arg(remote);
-            finish(command.status()?, &format!("on the workstation: {}", args.join(" ")))
         }
         Run::Code(function) => function(),
     }
@@ -368,10 +352,6 @@ fn wait_for(aliases: &[String]) -> Result<()> {
     }
 }
 
-fn wait_workstation() -> Result<()> {
-    wait_for(&["lab-workstation".to_string()])
-}
-
 fn wait_guests() -> Result<()> {
     let aliases: Vec<String> = FIRST_ROLES.iter().chain(SERVICE_ROLES.iter()).map(|r| format!("lab-{r}")).collect();
     wait_for(&aliases)
@@ -420,20 +400,4 @@ fn wsl_stop() -> Result<()> {
 fn reset_silent_guests() -> Result<()> {
     let script = "for v in $(qm list | awk 'NR>1 && $3==\"running\" {print $1}'); do qm agent $v ping >/dev/null 2>&1 || { echo \"resetting guest $v: its agent does not answer\"; qm reset $v; }; done; sleep 120";
     finish(ssh(&[])?.args(["lab-pve-recovery", script]).status()?, "resetting silent guests")
-}
-
-/// `link` and `enroll` ran on the workstation and stored a new NetBird API token there; the PC's
-/// real-device test needs the same file. (Lab data, encrypted with the lab key.)
-fn pull_netbird_secrets() -> Result<()> {
-    let relative = "proxmox/lab/secrets/netbird.sops.yaml";
-    let output = ssh(&[])?.args(["lab-workstation", &format!("cat ~/dev/infrastructure/{relative}")]).output()?;
-    if !output.status.success() || output.stdout.is_empty() {
-        bail!("could not read {relative} from the workstation");
-    }
-    let local = repo_root().join(relative);
-    if std::fs::read(&local).ok().as_deref() != Some(output.stdout.as_slice()) {
-        std::fs::write(&local, &output.stdout)?;
-        println!("copied {relative} from the workstation");
-    }
-    Ok(())
 }
