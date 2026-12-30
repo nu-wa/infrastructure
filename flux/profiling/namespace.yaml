@@ -1,0 +1,8 @@
+# Alloy profiles pods with eBPF, which needs hostPID and a privileged container. Only this namespace may
+# run such pods; keep nothing else here.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: profiling
+  labels:
+    pod-security.kubernetes.io/enforce: privileged

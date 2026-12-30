@@ -4,6 +4,7 @@ resources:
   - ./cilium
   - ./cert-manager
   - ./tools
+  - ./profiling
   - ./secrets-kustomization.yaml
   - ./certificates-kustomization.yaml
   - ./victoria-metrics

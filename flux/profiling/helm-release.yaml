@@ -1,0 +1,94 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: HelmChart
+metadata:
+  name: alloy
+  namespace: profiling
+spec:
+  interval: 10m
+  chart: alloy
+  sourceRef:
+    kind: HelmRepository
+    name: grafana
+  version: "1.4.0"
+---
+# One Alloy per node. It profiles, with eBPF, the pods of its node that carry the label
+# pyroscope_profiling=enabled, and pushes to Pyroscope in the namespace tools.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: alloy
+  namespace: profiling
+spec:
+  interval: 1m0s
+  chartRef:
+    kind: HelmChart
+    name: alloy
+    namespace: profiling
+  values:
+    # The monitoring CRDs already come from the VictoriaMetrics stack.
+    crds:
+      create: false
+    controller:
+      type: daemonset
+      hostPID: true
+    alloy:
+      securityContext:
+        privileged: true
+        runAsUser: 0
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+      # The chart sets HOSTNAME to the node name, which the node selector below uses.
+      configMap:
+        create: true
+        content: |
+          discovery.kubernetes "node_pods" {
+            role = "pod"
+            selectors {
+              role  = "pod"
+              field = "spec.nodeName=" + sys.env("HOSTNAME")
+            }
+          }
+
+          discovery.relabel "selected" {
+            targets = discovery.kubernetes.node_pods.targets
+
+            rule {
+              source_labels = ["__meta_kubernetes_pod_label_pyroscope_profiling"]
+              regex         = "enabled"
+              action        = "keep"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_container_name"]
+              separator     = "/"
+              regex         = "(.*)"
+              replacement   = "ebpf/$1"
+              target_label  = "service_name"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_namespace"]
+              target_label  = "namespace"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_pod_name"]
+              target_label  = "pod"
+            }
+            rule {
+              source_labels = ["__meta_kubernetes_pod_container_name"]
+              target_label  = "container"
+            }
+          }
+
+          pyroscope.ebpf "selected" {
+            forward_to = [pyroscope.write.local.receiver]
+            targets    = discovery.relabel.selected.output
+          }
+
+          pyroscope.write "local" {
+            endpoint {
+              url = "http://pyroscope.tools.svc.cluster.local:4040"
+            }
+          }
