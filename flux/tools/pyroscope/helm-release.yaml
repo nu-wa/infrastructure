@@ -23,8 +23,71 @@ spec:
     name: pyroscope
     namespace: tools
   values:
+    # eBPF profiling of the pods that carry the label pyroscope_profiling=enabled. Alloy runs once per node,
+    # privileged and in the host PID namespace (pyroscope.ebpf needs both), and sees only the pods of its node.
     alloy:
       enabled: true
+      controller:
+        type: daemonset
+        hostPID: true
+      alloy:
+        clustering:
+          enabled: false
+        securityContext:
+          privileged: true
+          runAsUser: 0
+        # The chart sets HOSTNAME to the node name, which the node selector below uses.
+        configMap:
+          create: true
+          name: alloy-config-pyroscope
+          content: |
+            discovery.kubernetes "node_pods" {
+              role = "pod"
+              selectors {
+                role  = "pod"
+                field = "spec.nodeName=" + sys.env("HOSTNAME")
+              }
+            }
+
+            discovery.relabel "selected" {
+              targets = discovery.kubernetes.node_pods.targets
+
+              rule {
+                source_labels = ["__meta_kubernetes_pod_label_pyroscope_profiling"]
+                regex         = "enabled"
+                action        = "keep"
+              }
+              rule {
+                source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_container_name"]
+                separator     = "/"
+                regex         = "(.*)"
+                replacement   = "ebpf/$1"
+                target_label  = "service_name"
+              }
+              rule {
+                source_labels = ["__meta_kubernetes_namespace"]
+                target_label  = "namespace"
+              }
+              rule {
+                source_labels = ["__meta_kubernetes_pod_name"]
+                target_label  = "pod"
+              }
+              rule {
+                source_labels = ["__meta_kubernetes_pod_container_name"]
+                target_label  = "container"
+              }
+            }
+
+            pyroscope.ebpf "selected" {
+              forward_to = [pyroscope.write.local.receiver]
+              targets    = discovery.relabel.selected.output
+            }
+
+            pyroscope.write "local" {
+              endpoint {
+                url = "http://pyroscope.tools.svc.cluster.local:4040"
+              }
+            }
     pyroscope:
       replicaCount: 1
       persistence:
