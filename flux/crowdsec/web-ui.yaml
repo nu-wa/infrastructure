@@ -46,7 +46,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: web-ui
-          image: ghcr.io/theduffman85/crowdsec-web-ui:2026.12.15-rootless
+          image: ghcr.io/theduffman85/crowdsec-web-ui:2026.12.16-rootless
           envFrom:
             - secretRef: {name: crowdsec-web-ui}
           env:
