@@ -35,7 +35,7 @@ spec:
                   topologyKey: kubernetes.io/hostname
           initContainers:
             - name: vmbackup
-              image: victoriametrics/vmbackup:v1.159.0
+              image: victoriametrics/vmbackup:v1.159.0@sha256:3e533e86008ef80153d987a22b6938975b820d1762bf17479018aa98c314ac19
               command: [cp, /vmbackup-prod, /tools/]
               volumeMounts:
                 - name: tools
