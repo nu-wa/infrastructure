@@ -7,7 +7,14 @@ let
   logReader = p.infra.monitoring.log_reader or null;
   forwards = p.publicForwards;
   targetPort = rule: if rule.destination_port == null then rule.port else rule.destination_port;
-  routerForwards = builtins.filter (rule: rule.destination == p.ip p.infra.networks.wan.address) forwards;
+  netbirdPeerForwards = builtins.filter (rule:
+    p.infra.netbird.public_candidate_ip != null &&
+    rule.destination == p.ip p.infra.networks.wan.address &&
+    rule.protocol == "udp" &&
+    rule.port == p.infra.netbird.peer_port &&
+    targetPort rule == p.infra.netbird.peer_port &&
+    publicAddress rule.public_ip == p.infra.netbird.public_candidate_ip
+  ) forwards;
   ingressAddress = role: p.ip p.publicIngressAddresses.${role};
   publicAddress = role:
     if role == "primary" then p.ip p.infra.host.public_address
@@ -62,10 +69,11 @@ in
           jump sources
           ct state invalid drop
           ct state established,related accept
-          # Forwards targeting the router itself arrive here after router-nat DNAT.
+          # Only the NetBird peer forward may terminate on the router itself.
+          # Established transfers were accepted above; rate-limit new flows only.
           ${lib.concatMapStringsSep "\n" (rule: ''
-          iifname "wan" ip daddr ${rule.destination} ${rule.protocol} dport ${toString (targetPort rule)} accept
-          '') routerForwards}
+          iifname "wan" ip daddr ${rule.destination} ${rule.protocol} dport ${toString (targetPort rule)} ct state new limit rate 20/second burst 40 packets accept
+          '') netbirdPeerForwards}
           ip protocol icmp icmp type { destination-unreachable, time-exceeded, parameter-problem } accept
           iifname != "wan" ip protocol icmp icmp type echo-request accept
           iifname "mgmt" ip saddr @ssh_admins tcp dport 22 accept
