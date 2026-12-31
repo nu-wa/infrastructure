@@ -31,7 +31,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: radarr
-          image: ghcr.io/hotio/radarr:release-7.1.2.11103@sha256:2dbc8a2859c37a1fb00834e63733bc9e54e72a9f60dc4273257b9316d8e9c4d0
+          image: ghcr.io/hotio/radarr:release-7.1.2.11103@sha256:20e980c1a815c55c3ea252c602f2927b78e98aee8420814a044c9e2d42ef6f2b
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
