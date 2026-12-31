@@ -29,9 +29,12 @@ pub(super) fn ingress_plan(rendered: &Value) -> Result<Vec<Ingress>> {
     for forward in router["public_forwards"].as_array().into_iter().flatten() {
         let role = forward["public_ip"].as_str().context("public forward without public_ip")?;
         let port = forward["port"].as_u64().context("public forward without port")? as u32;
-        if port + LISTEN_OFFSET > 65535 {
-            bail!("public forward port {port} is too high for the lab's internal port range");
-        }
+        // Keep lab-only listeners in the unprivileged range for high public ports too.
+        let internal_port = if port + LISTEN_OFFSET <= 65535 {
+            port + LISTEN_OFFSET
+        } else {
+            port - LISTEN_OFFSET
+        };
         let ingress = router["public_ingress_addresses"][role]
             .as_str()
             .with_context(|| format!("no ingress address for the public role {role}"))?;
@@ -39,7 +42,7 @@ pub(super) fn ingress_plan(rendered: &Value) -> Result<Vec<Ingress>> {
             loopback: loopback_for(role)?,
             protocol: forward["protocol"].as_str().context("public forward without protocol")?.to_string(),
             port: port as u16,
-            internal_port: (port + LISTEN_OFFSET) as u16,
+            internal_port: internal_port as u16,
             ingress_ip: ingress.split('/').next().unwrap_or_default().to_string(),
         });
     }
@@ -103,6 +106,23 @@ mod ingress_tests {
     fn every_port_is_also_opened_on_127_0_0_1_for_windows() {
         let args = passt_forward_args(&ingress_plan(&rendered()).unwrap());
         assert_eq!(args, ["-t", "127.0.0.3/443:20443", "-t", "127.0.0.1/443:20443", "-u", "127.0.0.3/3478:23478", "-u", "127.0.0.1/3478:23478"]);
+    }
+
+    #[test]
+    fn high_public_ports_use_a_valid_lab_listener() {
+        let mut value = rendered();
+        value["router"]["public_forwards"] = json!([
+            {"public_ip": "caddy", "protocol": "udp", "port": 51822}
+        ]);
+        let plan = ingress_plan(&value).unwrap();
+        assert_eq!(plan.len(), 1);
+        assert_eq!(plan[0].internal_port, 31822);
+        assert_eq!(
+            passt_forward_args(&plan),
+            ["-u", "127.0.0.3/51822:31822", "-u", "127.0.0.1/51822:31822"]
+        );
+        let text = ingress_rules(&plan, "10.0.2.15", "vmbr0");
+        assert!(text.contains("udp dport 31822 dnat to 10.54.254.4:51822"));
     }
 
     #[test]

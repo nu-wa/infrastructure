@@ -374,6 +374,73 @@ mod tests {
     }
 
     #[test]
+    fn netbird_candidate_and_peer_forward_are_generated() {
+        let value = evaluate(
+            &proxmox_dir().join("infrastructure.tfvars.example"),
+            "jsonencode(local.configuration)",
+            &[],
+        )
+        .unwrap();
+        assert_eq!(
+            value["netbird"]["public_candidate_ip"].as_str(),
+            Some("203.0.113.10")
+        );
+        let forwards = value["router"]["public_forwards"].as_array().unwrap();
+        let peer: Vec<_> = forwards
+            .iter()
+            .filter(|forward| {
+                forward["protocol"].as_str() == Some("udp")
+                    && forward["port"].as_u64() == Some(51822)
+            })
+            .collect();
+        assert_eq!(peer.len(), 1);
+        assert_eq!(peer[0]["public_ip"].as_str(), Some("caddy"));
+        assert_eq!(peer[0]["destination"].as_str(), Some("10.54.254.2"));
+        assert_eq!(peer[0]["destination_port"].as_u64(), Some(51822));
+    }
+
+    #[test]
+    fn netbird_conflicting_manual_peer_forward_is_rejected() {
+        let temp = tempfile::tempdir().unwrap();
+        let extra = temp.path().join("conflict.tfvars");
+        fs::write(&extra, r#"
+router = {
+  interface_order           = ["wan", "lan", "mgmt", "tech", "k8s", "services"]
+  upstream_gateway          = "10.54.254.1"
+  public_ingress_addresses  = { primary = "10.54.254.3/29", caddy = "10.54.254.4/29" }
+  bootstrap_admin_addresses = ["10.54.2.1"]
+  bgp_export_prefixes       = []
+  public_forwards = [
+    { public_ip = "caddy", protocol = "udp", port = 3478, destination = "10.54.10.17", destination_port = 3478 },
+    { public_ip = "caddy", protocol = "udp", port = 51822, destination = "10.54.10.17", destination_port = 51822 },
+  ]
+}
+"#).unwrap();
+        let result = evaluate(
+            &proxmox_dir().join("infrastructure.tfvars.example"),
+            "jsonencode(local.configuration)",
+            &[&extra],
+        );
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn netbird_candidate_is_disabled_without_a_stun_forward() {
+        let value = evaluate(
+            &proxmox_dir().join("lab.tfvars.example"),
+            "jsonencode(local.configuration)",
+            &[],
+        )
+        .unwrap();
+        assert!(value["netbird"]["public_candidate_ip"].is_null());
+        assert!(value["router"]["public_forwards"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|forward| forward["port"].as_u64() != Some(51822)));
+    }
+
+    #[test]
     fn assert_no_secrets_rejects_secret_like_keys_and_values() {
         assert!(assert_no_secrets(&json!({"bootstrap_password": "x"})).is_err());
         assert!(assert_no_secrets(&json!({"api_token": "x"})).is_err());

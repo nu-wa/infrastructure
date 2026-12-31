@@ -7,6 +7,7 @@ let
   logReader = p.infra.monitoring.log_reader or null;
   forwards = p.publicForwards;
   targetPort = rule: if rule.destination_port == null then rule.port else rule.destination_port;
+  routerForwards = builtins.filter (rule: rule.destination == p.ip p.infra.networks.wan.address) forwards;
   ingressAddress = role: p.ip p.publicIngressAddresses.${role};
   publicAddress = role:
     if role == "primary" then p.ip p.infra.host.public_address
@@ -61,6 +62,10 @@ in
           jump sources
           ct state invalid drop
           ct state established,related accept
+          # Forwards targeting the router itself arrive here after router-nat DNAT.
+          ${lib.concatMapStringsSep "\n" (rule: ''
+          iifname "wan" ip daddr ${rule.destination} ${rule.protocol} dport ${toString (targetPort rule)} accept
+          '') routerForwards}
           ip protocol icmp icmp type { destination-unreachable, time-exceeded, parameter-problem } accept
           iifname != "wan" ip protocol icmp icmp type echo-request accept
           iifname "mgmt" ip saddr @ssh_admins tcp dport 22 accept
