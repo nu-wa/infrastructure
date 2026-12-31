@@ -13,7 +13,9 @@ jobs:
     runs-on: docker
     timeout-minutes: 30
     container:
-      image: rust:1.101.0-bookworm@sha256:2c873f08f668851095c2df73442a1a3097ba696d5a3ad46b05b52b69cf6b2e19
+      # Our own runner image (~/dev/act-runners): Rust plus Node, which actions/checkout needs.
+      # The plain rust image has no node, so the checkout step failed with exit code 127.
+      image: harbor.internal.yannis.codes/registry/act-rust-node:latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - run: cargo build --release --locked --manifest-path tools/infra/Cargo.toml
