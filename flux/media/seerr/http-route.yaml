@@ -1,3 +1,5 @@
+# Public on the network (no NetBird needed): the route opts out of private-only, and sso still
+# asks for an Authentik login (friends and family groups).
 # Served through the Gateway API; the Helm chart's own Ingress is disabled in helm-release.yaml.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -6,6 +8,8 @@ metadata:
   namespace: media
   labels:
     app.kubernetes.io/name: seerr
+  annotations:
+    ksbh.rs/excluded-modules: "private-only"
 spec:
   parentRefs:
     - {name: web, namespace: ksbh, sectionName: https-kys-dog}
@@ -24,6 +28,8 @@ metadata:
   namespace: media
   labels:
     app.kubernetes.io/name: seerr
+  annotations:
+    ksbh.rs/excluded-modules: "private-only"
 spec:
   parentRefs:
     - {name: web, namespace: ksbh, sectionName: http}
