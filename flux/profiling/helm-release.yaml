@@ -9,7 +9,7 @@ spec:
   sourceRef:
     kind: HelmRepository
     name: grafana
-  version: "1.4.0"
+  version: "1.17.0"
 ---
 # One Alloy per node. It profiles, with eBPF, the pods of its node that carry the label
 # pyroscope_profiling=enabled, and pushes to Pyroscope in the namespace tools.
