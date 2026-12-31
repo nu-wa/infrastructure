@@ -48,10 +48,12 @@ in
   };
 
   # Job containers reach this VM for the Actions cache (8089, 8090) and for the containers their
-  # tests start: Docker publishes those on random or per-job ports of this host, and for traffic from
-  # docker0 that goes through the input chain. Jobs hold the Docker socket, so this gives them nothing
-  # they do not already have. The low ports, SSH among them, stay closed.
+  # tests start: Docker publishes those on random or per-job ports of this host, and for traffic
+  # arriving from the job networks — docker0 and the per-job bridges (br-*), the interfaces the
+  # runner's per-job networks get (compose.nix leaves container.network empty). Jobs hold the
+  # Docker socket, so this gives them nothing they do not already have. The low ports, SSH among
+  # them, stay closed.
   networking.firewall.extraInputRules = ''
-    iifname "docker0" tcp dport 1024-65535 accept
+    iifname { "docker0", "br-*" } tcp dport 1024-65535 accept
   '';
 }

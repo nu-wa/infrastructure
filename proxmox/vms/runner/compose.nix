@@ -19,7 +19,11 @@ let
       ];
     };
     container = {
-      network = "bridge";
+      # Empty: the runner creates a network per job, so the job and its service containers share
+      # it and Docker's DNS answers service names. "bridge" put jobs on the default bridge, where
+      # names resolve through the host's DNS instead — a service called `postgres` reached an
+      # internal VM rather than its service container.
+      network = "";
       docker_host = "unix:///run/docker.sock";
       force_pull = true;
       privileged = true;
