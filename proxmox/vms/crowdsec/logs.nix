@@ -28,8 +28,8 @@ in
       "crowdsecurity/http-cve"
       "firix/authentik"
     ];
-    # AI crawlers name themselves in the user agent. Only Caddy logs it: ksbh's request line has no
-    # user agent yet, so its requests are not matched here.
+    # AI crawlers name themselves in the user agent. Caddy and current ksbh log it; the parser also
+    # accepts older ksbh lines without the field.
     settings.scenarios = [{
       type = "trigger";
       name = "home/ai-crawler";
@@ -54,21 +54,48 @@ in
     ];
     settings.parsers.s01Parse = [{
       name = "home/ksbh-logs";
-      description = "ksbh's request log";
+      description = "ksbh's request log, with and without user_agent";
       filter = "evt.Parsed.program == 'ksbh'";
       onsuccess = "next_stage";
-      pattern_syntax.COLOUR = ''(?:\x1b\[[0-9;]*m)*'';
-      grok = {
-        pattern = lib.concatStringsSep "" [
-          "^${colour}%{TIMESTAMP_ISO8601:timestamp}.*request completed .*"
-          (field "method" ''"%{WORD:verb}" '') colour
-          (field "host" ''"%{DATA:target_fqdn}" '') colour
-          (field "path" ''"%{DATA:request}" '') colour
-          (field "status" "%{NUMBER:status}") ".*"
-          (field "client_ip" "%{IP:remote_addr}")
-        ];
-        apply_on = "message";
+      pattern_syntax = {
+        COLOUR = ''(?:\x1b\[[0-9;]*m)*'';
+        QUOTED_CONTENT = ''(?:\\.|[^"\\])*'';
       };
+      nodes = [
+        {
+          grok = {
+            pattern = lib.concatStringsSep "" [
+              "^${colour}%{TIMESTAMP_ISO8601:timestamp}.*request completed .*"
+              (field "method" ''"%{WORD:verb}" '') colour
+              (field "host" ''"%{QUOTED_CONTENT:target_fqdn}" '') colour
+              (field "path" ''"%{QUOTED_CONTENT:request}" '') colour
+              (field "user_agent" ''"%{QUOTED_CONTENT:user_agent}" '') colour
+              (field "status" "%{NUMBER:status}") ".*"
+              (field "client_ip" "%{IP:remote_addr}")
+            ];
+            apply_on = "message";
+            statics = [
+              { meta = "http_user_agent"; expression = "evt.Parsed.user_agent"; }
+            ];
+          };
+        }
+        {
+          grok = {
+            pattern = lib.concatStringsSep "" [
+              "^${colour}%{TIMESTAMP_ISO8601:timestamp}.*request completed .*"
+              (field "method" ''"%{WORD:verb}" '') colour
+              (field "host" ''"%{QUOTED_CONTENT:target_fqdn}" '') colour
+              (field "path" ''"%{QUOTED_CONTENT:request}" '') colour
+              (field "status" "%{NUMBER:status}") ".*"
+              (field "client_ip" "%{IP:remote_addr}")
+            ];
+            apply_on = "message";
+            statics = [
+              { meta = "http_user_agent"; value = ""; }
+            ];
+          };
+        }
+      ];
       statics = [
         { meta = "service"; value = "http"; }
         { meta = "log_type"; value = "http_access-log"; }
