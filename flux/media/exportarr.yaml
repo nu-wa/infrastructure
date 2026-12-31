@@ -24,7 +24,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: sonarr
-          image: ghcr.io/onedr0p/exportarr:v2.3.0
+          image: ghcr.io/onedr0p/exportarr:v2.3.0@sha256:af535d94061cf97a52e1661945ffba78c03f9443eae7c0da1a80a5a4be56b520
           args: [sonarr]
           env:
             - {name: PORT, value: "9707"}
@@ -42,7 +42,7 @@ spec:
             requests: {cpu: 5m, memory: 24Mi}
             limits: {memory: 128Mi}
         - name: radarr
-          image: ghcr.io/onedr0p/exportarr:v2.3.0
+          image: ghcr.io/onedr0p/exportarr:v2.3.0@sha256:af535d94061cf97a52e1661945ffba78c03f9443eae7c0da1a80a5a4be56b520
           args: [radarr]
           env:
             - {name: PORT, value: "9708"}
@@ -60,7 +60,7 @@ spec:
             requests: {cpu: 5m, memory: 24Mi}
             limits: {memory: 128Mi}
         - name: prowlarr
-          image: ghcr.io/onedr0p/exportarr:v2.3.0
+          image: ghcr.io/onedr0p/exportarr:v2.3.0@sha256:af535d94061cf97a52e1661945ffba78c03f9443eae7c0da1a80a5a4be56b520
           args: [prowlarr]
           env:
             - {name: PORT, value: "9709"}
@@ -78,7 +78,7 @@ spec:
             requests: {cpu: 5m, memory: 24Mi}
             limits: {memory: 128Mi}
         - name: bazarr
-          image: ghcr.io/onedr0p/exportarr:v2.3.0
+          image: ghcr.io/onedr0p/exportarr:v2.3.0@sha256:af535d94061cf97a52e1661945ffba78c03f9443eae7c0da1a80a5a4be56b520
           args: [bazarr]
           env:
             - {name: PORT, value: "9710"}
@@ -96,7 +96,7 @@ spec:
             requests: {cpu: 5m, memory: 24Mi}
             limits: {memory: 128Mi}
         - name: sabnzbd
-          image: ghcr.io/onedr0p/exportarr:v2.3.0
+          image: ghcr.io/onedr0p/exportarr:v2.3.0@sha256:af535d94061cf97a52e1661945ffba78c03f9443eae7c0da1a80a5a4be56b520
           args: [sabnzbd]
           env:
             - {name: PORT, value: "9711"}
