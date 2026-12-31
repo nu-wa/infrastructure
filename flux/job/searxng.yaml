@@ -25,7 +25,7 @@ spec:
       containers:
         - name: searxng
           # The version in the app's docker-compose.yml.
-          image: searxng/searxng:2026.12.6-410179429
+          image: searxng/searxng:2026.12.6-410179429@sha256:649ac027b32c7175cd21f7dfb52d2aac208a4366d8fdb5df9861320b8c377581
           ports:
             - name: http
               containerPort: 8080
