@@ -31,7 +31,7 @@ spec:
         fsGroupChangePolicy: OnRootMismatch
       containers:
         - name: bazarr
-          image: ghcr.io/hotio/bazarr:release-1.6.3@sha256:2bbe88525c1106df18adbe6180822b2388ecdba04e54e5e7615d218d708113bb
+          image: ghcr.io/hotio/bazarr:release-1.6.3@sha256:5be02b6a3d72bfd34d2cfa2eff628e9447d79f76c8af744fca4cfcae6217db5e
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
