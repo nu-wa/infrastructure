@@ -218,5 +218,6 @@ stays in English.
 
 It records and never blocks. It reads the logs of ksbh, Caddy and Authentik through the log reader in
 the cluster (`flux/victoria-metrics/log-reader.yaml`), which shows those three and nothing else; what
-is logged while CrowdSec is down is skipped. Alerts are on the *VM services* dashboard, and on the VM:
-`sudo cscli alerts list` and `sudo cscli metrics`.
+is logged while CrowdSec is down is skipped. Engine downtime, parser misses and scenario failures alert
+through Alertmanager. Detections are on the *VM services* dashboard, and on the VM: `sudo cscli alerts list`
+and `sudo cscli metrics`.

@@ -170,6 +170,42 @@ fn check(docs: &[(String, Value)]) -> Vec<String> {
                     }
                 }
             }
+            Some("VMRule") => {
+                for group in doc
+                    .get("spec")
+                    .and_then(|s| s.get("groups"))
+                    .and_then(Value::as_sequence)
+                    .into_iter()
+                    .flatten()
+                {
+                    for rule in group
+                        .get("rules")
+                        .and_then(Value::as_sequence)
+                        .into_iter()
+                        .flatten()
+                    {
+                        let name = text(rule, &["alert"])
+                            .or_else(|| text(rule, &["record"]))
+                            .unwrap_or("unnamed");
+                        if rule.get("alert").is_none() && rule.get("record").is_none() {
+                            problems.push(format!(
+                                "{file}: VMRule {name} has neither alert nor record"
+                            ));
+                        }
+                        if text(rule, &["expr"]).is_none() {
+                            problems.push(format!("{file}: VMRule {name} has no expr"));
+                        }
+                        if rule.get("alert").is_some() {
+                            if text(rule, &["labels", "severity"]).is_none() {
+                                problems.push(format!("{file}: VMRule {name} has no severity"));
+                            }
+                            if text(rule, &["annotations", "summary"]).is_none() {
+                                problems.push(format!("{file}: VMRule {name} has no summary"));
+                            }
+                        }
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -307,5 +343,37 @@ spec:
         std::fs::create_dir_all(dir.path().join("flux")).unwrap();
         std::fs::write(dir.path().join("flux/bad.yaml"), "a: [unclosed").unwrap();
         assert!(load(dir.path()).unwrap().1[0].contains("not valid YAML"));
+    }
+
+    #[test]
+    fn vmrule_shape_is_checked() {
+        let rule = r#"kind: VMRule
+metadata: {name: test, namespace: demo}
+spec:
+  groups:
+    - name: test
+      rules:
+        - alert: Test
+          expr: up == 0
+          labels: {severity: warning}
+          annotations: {summary: test}
+"#;
+        assert_eq!(check(&docs(rule)), Vec::<String>::new());
+
+        let incomplete = rule
+            .replace("          expr: up == 0\n", "")
+            .replace("          labels: {severity: warning}\n", "")
+            .replace("          annotations: {summary: test}\n", "");
+        let problems = check(&docs(&incomplete));
+        assert_eq!(problems.len(), 3, "{problems:?}");
+        assert!(problems.iter().any(|p| p.contains("has no expr")));
+        assert!(problems.iter().any(|p| p.contains("has no severity")));
+        assert!(problems.iter().any(|p| p.contains("has no summary")));
+
+        let recording = rule
+            .replace("alert: Test", "record: test:up")
+            .replace("          labels: {severity: warning}\n", "")
+            .replace("          annotations: {summary: test}\n", "");
+        assert_eq!(check(&docs(&recording)), Vec::<String>::new());
     }
 }

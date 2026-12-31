@@ -98,6 +98,25 @@ spec:
           labels: {severity: warning}
           annotations:
             summary: 'The Mailarr data volume is over 85% full'
+        - alert: CrowdSecDown
+          expr: 'up{job="crowdsec"} == 0'
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: 'CrowdSec is not answering'
+        # Parser misses can be unrelated log lines; tune this from the parser dashboard if noisy.
+        - alert: CrowdSecParserMisses
+          expr: 'sum by (source) (increase(cs_parser_hits_ko_total{job="crowdsec"}[15m])) > 0'
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: 'CrowdSec parser misses for {{ $labels.source }} logs'
+        - alert: CrowdSecScenarioFailures
+          expr: 'sum by (name) (increase(cs_node_hits_ko_total{job="crowdsec"}[15m])) > 0'
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: 'CrowdSec scenario {{ $labels.name }} is failing'
         - alert: SiteDown
           expr: 'probe_success == 0'
           for: 5m
