@@ -62,7 +62,7 @@ spec:
           - ALL
     ingress:
       enabled: false
-    # Lets people sign in with their Authentik username and password. The settings are written once:
+    # Lets people sign in with their Authentik username and password. The settings are written when missing:
     # the plugin keeps its list of linked accounts in the same file.
     extraInitContainers:
       - name: ldap-plugin
@@ -93,7 +93,9 @@ spec:
               cp -r /tmp/plugin "$plugins/LDAP Authentication_22.0.0.0"
             fi
             settings="$plugins/configurations/LDAP-Auth.xml"
-            if [ ! -s "$settings" ]; then
+            # Also when the plugin has reset the file to its sample settings (ldap-server.contoso.com),
+            # which it did after Jellyfin updated it to a new version.
+            if ! grep -q '<LdapServer>authentik.yannis.codes<' "$settings" 2>/dev/null; then
               mkdir -p "$plugins/configurations"
               base=dc=media,dc=yannis,dc=codes
               group() { echo "(memberOf=cn=$1,ou=groups,$base)"; }
