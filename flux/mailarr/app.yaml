@@ -44,7 +44,7 @@ spec:
       containers:
         - name: api
           # Tag updated by Flux ImageUpdateAutomation
-          image: harbor.internal.yannis.codes/registry/mailarr:2aec4ad753e4-20270101163451 # {"$imagepolicy": "mailarr:mailarr"}
+          image: harbor.internal.yannis.codes/registry/mailarr:21bdddf6cd04-20270101174923 # {"$imagepolicy": "mailarr:mailarr"}
           ports:
             - name: http
               containerPort: 8080
@@ -105,7 +105,7 @@ spec:
           volumeMounts: &mounts
             - {name: data, mountPath: /app/data}
         - name: jobs
-          image: harbor.internal.yannis.codes/registry/mailarr:2aec4ad753e4-20270101163451 # {"$imagepolicy": "mailarr:mailarr"}
+          image: harbor.internal.yannis.codes/registry/mailarr:21bdddf6cd04-20270101174923 # {"$imagepolicy": "mailarr:mailarr"}
           env:
             - name: MAILARR__ROLE
               value: jobs
