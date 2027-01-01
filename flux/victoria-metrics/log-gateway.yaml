@@ -54,9 +54,11 @@ spec:
           resources:
             requests:
               cpu: 20m
-              memory: 64Mi
+              memory: 128Mi
             limits:
-              memory: 256Mi
+              # A VM that reconnects after a reboot sends its whole journal at once. 256Mi was
+              # OOM-killed over and over (23 restarts in 38 h).
+              memory: 1Gi
           volumeMounts:
             - name: buffer
               mountPath: /buffer

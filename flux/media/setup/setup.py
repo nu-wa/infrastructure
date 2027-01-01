@@ -212,8 +212,9 @@ def bazarr():
             "movie_default_enabled": True, "movie_default_profile": profile["profileId"],
             # Picture subtitles make Jellyfin convert the film. Text ones are fetched instead.
             "use_embedded_subs": True, "ignore_pgs_subs": True, "ignore_vobsub_subs": True,
-            # How often the missing ones are searched for again, in hours. The default is 6.
-            "wanted_search_frequency": 1, "wanted_search_frequency_movie": 1,
+            # How often the missing ones are searched for again, in hours. Bazarr only takes 6, 12,
+            # 24, 168 or 876000, so 6 (the fastest) it is.
+            "wanted_search_frequency": 6, "wanted_search_frequency_movie": 6,
         },
         # How often new series, episodes and films are picked up from the apps, in minutes.
         "sonarr": {"ip": "sonarr", "port": 8989, "apikey": KEY["sonarr"], "series_sync": 5, "episodes_sync": 5},

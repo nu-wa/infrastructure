@@ -176,6 +176,10 @@ spec:
       spec:
         extraArgs:
           promscrape.dropOriginalLabels: "false"
+          # A pod with several declared ports is found once per port, all under the same address
+          # (Cilium, Longhorn, Flux). One scrape is kept; this stops the error logged for the rest,
+          # which fired TooManyScrapeErrors.
+          promscrape.suppressDuplicateScrapeTargetErrors: "true"
         # Mounted at /etc/vm/secrets/garage-metrics/token.
         secrets:
           - garage-metrics
