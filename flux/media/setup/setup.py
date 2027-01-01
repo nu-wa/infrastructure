@@ -157,8 +157,23 @@ def arr(app, base, folder, category_field):
     )
 
 
+# Lower is tried first (1 to 50). Radarr and Sonarr pick the higher priority when the same release
+# is on both indexers, so the one with the small daily download limit is only used when it is the
+# only one that has it. Prowlarr passes the priority on to both apps. Other indexers stay as they are.
+INDEXER_PRIORITY = {"nzbgeek": 10, "drunkenslug": 40}
+
+
+def indexer_priorities(call):
+    for indexer in call("GET", "/indexer"):
+        wanted = INDEXER_PRIORITY.get(indexer["name"].lower())
+        if wanted is not None and indexer.get("priority") != wanted:
+            call("PUT", f"/indexer/{indexer['id']}?forceSave=true", indexer | {"priority": wanted})
+            say(f"Prowlarr: {indexer['name']} priority is now {wanted}")
+
+
 def prowlarr():
     call = api("prowlarr", f"{PROWLARR}/api/v1")
+    indexer_priorities(call)
     for app, base in (("radarr", RADARR), ("sonarr", SONARR)):
         named(
             call,
