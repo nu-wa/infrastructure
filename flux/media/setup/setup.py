@@ -222,6 +222,10 @@ def bazarr():
     settings = call("GET", "/system/settings")
     for section, values in wanted.items():
         for key, value in values.items():
+            # A setting this version of Bazarr does not have is left out: the others still apply.
+            if key not in settings[section]:
+                say(f"Bazarr: no setting {section}.{key} in this version, skipped")
+                continue
             if str(settings[section][key]) != str(value):
                 form.append((f"settings-{section}-{key}", str(value).lower() if isinstance(value, bool) else value))
     if not settings["general"]["enabled_providers"]:
