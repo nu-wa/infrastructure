@@ -29,7 +29,10 @@ description: How the Forgejo Actions runner VM and the CI workflows in this repo
 
 ## Cleanup (automatic, in `vms/runner/configuration.nix`)
 
-- `virtualisation.docker.autoPrune`: weekly, removes images unused for a week; volumes stay.
+- `docker-keep-lean` systemd timer (every 15 min): removes untagged images, stopped containers older than 1h, build cache
+  older than 24h, and every older tag of an image (only the newest of each repository stays). At 80% disk it also removes
+  every unused image and all build cache. Volumes stay. (A weekly `autoPrune` with `until=168h` used to be here: `until` is
+  the image's build age, so it kept a week of rebuilt CI images and filled the disk.)
 - `remove-test-leftovers` systemd timer (every 30 min): removes testcontainers older than 4h that cancelled jobs left
   behind. Change both in the NixOS module and deploy with `infra update runner` (user runs it).
 - If the runner disk is full: prefer fixing the policy above (and `disk_size_gib` in the tfvars; disks only grow

@@ -22,11 +22,39 @@ in
     '';
   };
 
-  # Job images pile up otherwise. Only what no container has used for a week goes; volumes stay.
-  virtualisation.docker.autoPrune = {
-    enable = true;
-    dates = "weekly";
-    flags = [ "--all" "--filter" "until=168h" ];
+  # Job images and build cache pile up otherwise. The CI images are rebuilt every few days, and a
+  # weekly prune that kept a week of them found five copies of each (14 GB apiece): the disk was 93%
+  # full. So every 15 minutes this keeps only the newest image of each repository, and when the disk
+  # passes 80% it drops everything that no container uses. Volumes stay. A job that needs an image that
+  # is gone pulls it again from Harbor. The one risk is a prune between a job's pull and the start of
+  # its container, which only the 80% step can hit; the job fails with "no such image" and a re-run
+  # works.
+  systemd.services.docker-keep-lean = {
+    path = [ pkgs.docker pkgs.coreutils pkgs.gawk pkgs.gnugrep ];
+    serviceConfig.Type = "oneshot";
+    script = ''
+      used() { df --output=pcent / | tail -1 | tr -dc 0-9; }
+      docker container prune -f --filter until=1h > /dev/null
+      # Untagged: what a newer build of the same tag replaced.
+      docker image prune -f > /dev/null
+      # Older tags of the same image. An image that a container uses cannot be removed, and stays.
+      docker image ls --format '{{.Repository}} {{.Tag}}' | grep -v '<none>' | while read -r repo tag; do
+        printf '%s %s %s\n' "$repo" "$(docker image inspect --format '{{.Created}}' "$repo:$tag")" "$tag"
+      done | sort -k1,1 -k2,2r | awk '$1 == last { print $1 ":" $3 } { last = $1 }' | while read -r ref; do
+        docker rmi "$ref" > /dev/null 2>&1 || true
+      done
+      docker builder prune -f --filter until=24h > /dev/null
+      if [ "$(used)" -ge 80 ]; then
+        echo "disk at $(used)%: removing every unused image and all build cache"
+        docker image prune -a -f > /dev/null
+        docker builder prune -a -f > /dev/null
+      fi
+      echo "disk at $(used)% after the cleanup"
+    '';
+  };
+  systemd.timers.docker-keep-lean = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = { OnBootSec = "5m"; OnUnitActiveSec = "15m"; };
   };
 
   # A cancelled job cannot remove the containers its tests started, and they keep running. None can
