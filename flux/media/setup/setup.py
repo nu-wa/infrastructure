@@ -212,9 +212,12 @@ def bazarr():
             "movie_default_enabled": True, "movie_default_profile": profile["profileId"],
             # Picture subtitles make Jellyfin convert the film. Text ones are fetched instead.
             "use_embedded_subs": True, "ignore_pgs_subs": True, "ignore_vobsub_subs": True,
+            # How often the missing ones are searched for again, in hours. The default is 6.
+            "wanted_search_frequency": 1, "wanted_search_frequency_movie": 1,
         },
-        "sonarr": {"ip": "sonarr", "port": 8989, "apikey": KEY["sonarr"]},
-        "radarr": {"ip": "radarr", "port": 7878, "apikey": KEY["radarr"]},
+        # How often new series, episodes and films are picked up from the apps, in minutes.
+        "sonarr": {"ip": "sonarr", "port": 8989, "apikey": KEY["sonarr"], "series_sync": 5, "episodes_sync": 5},
+        "radarr": {"ip": "radarr", "port": 7878, "apikey": KEY["radarr"], "movies_sync": 5},
     }
     settings = call("GET", "/system/settings")
     for section, values in wanted.items():
@@ -226,6 +229,32 @@ def bazarr():
     if form:
         call("POST", "/system/settings", form=form)
         say("Bazarr: updated")
+
+
+# The default profile only applies to series and films Bazarr learns about from now on. Those it
+# already has without a profile never get subtitles, so they get the French one, and the search for
+# missing subtitles runs at once instead of at its next hour.
+def bazarr_profiles():
+    call = api("bazarr", BAZARR + "/api")
+    profile = next((p for p in call("GET", "/system/languages/profiles") if p["name"] == "French, else English"), None)
+    if profile is None:
+        return
+    changed = False
+    for path, id_key, form_key, task in (
+        ("series", "sonarrSeriesId", "seriesid", "wanted_search_missing_subtitles_series"),
+        ("movies", "radarrId", "radarrid", "wanted_search_missing_subtitles_movies"),
+    ):
+        items = call("GET", f"/{path}?start=0&length=-1")["data"]
+        form = []
+        for item in items:
+            if item.get("profileId") is None:
+                form += [(form_key, item[id_key]), ("profileid", profile["profileId"])]
+        if form:
+            call("POST", f"/{path}", form=form)
+            call("POST", "/system/tasks", form=[("taskid", task)])
+            say(f"Bazarr: {len(form) // 2} {path} now have the French profile")
+            changed = True
+    return changed
 
 
 def seerr():
@@ -359,6 +388,7 @@ def main():
         "HEVC": lambda: [prefer_hevc("radarr", RADARR), prefer_hevc("sonarr", SONARR)],
         "Prowlarr": prowlarr,
         "Bazarr": bazarr,
+        "Bazarr profiles": bazarr_profiles,
         "Seerr": seerr,
         # Last: the indexers are set up by then, and a failed search must not stop the steps above.
         "Missing films": lambda: search_missing(
