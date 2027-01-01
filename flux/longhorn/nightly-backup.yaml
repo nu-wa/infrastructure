@@ -16,3 +16,25 @@ spec:
   retain: 7
   concurrency: 2
   labels: {}
+---
+# For volumes that must stay out of the nightly backup, such as Nightshift's files in transit.
+# Longhorn puts any volume without a recurring job into the "default" group, which is the backup
+# above: an empty recurringJobSelector in the storage class does not prevent that. A volume that has
+# this job is no longer "without one". The PVC needs both labels:
+#   recurring-job.longhorn.io/source: enabled
+#   recurring-job.longhorn.io/trim-weekly: enabled
+# The trim also gives back the blocks of deleted files, which a volume of transient files needs.
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: trim-weekly
+  namespace: longhorn-system
+spec:
+  name: trim-weekly
+  task: filesystem-trim
+  # UTC, Sunday.
+  cron: "0 3 * * 0"
+  groups: []
+  retain: 1
+  concurrency: 1
+  labels: {}

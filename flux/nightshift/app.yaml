@@ -37,6 +37,11 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: nightshift-data
+  labels:
+    # Out of the nightly backup (flux/longhorn/nightly-backup.yaml explains how): the files here are
+    # in transit, and the backups of this volume once filled Garage's disk.
+    recurring-job.longhorn.io/source: enabled
+    recurring-job.longhorn.io/trim-weekly: enabled
   annotations:
     # Uploaded files and engine binaries: kept even when this file goes.
     kustomize.toolkit.fluxcd.io/prune: disabled
