@@ -50,6 +50,14 @@ spec:
           labels: {severity: warning}
           annotations:
             summary: '{{ $labels.instance }} {{ $labels.mountpoint }} is over 90% full'
+        # The alert above comes at 90%, which on a disk that fills fast is a day before it is
+        # full. This one looks at the rate of the last 6 hours and says so while there is time.
+        - alert: FilesystemFillingUp
+          expr: 'predict_linear(node_filesystem_avail_bytes{fstype=~"ext4|xfs|zfs",mountpoint!~"/nix/store|/boot.*"}[6h], 3 * 86400) < 0 and node_filesystem_avail_bytes{fstype=~"ext4|xfs|zfs",mountpoint!~"/nix/store|/boot.*"} / node_filesystem_size_bytes{fstype=~"ext4|xfs|zfs",mountpoint!~"/nix/store|/boot.*"} < 0.5'
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: '{{ $labels.instance }} {{ $labels.mountpoint }} will be full within 3 days at the rate of the last 6 hours'
         - alert: VolumeDegraded
           expr: 'longhorn_volume_robustness{state=~"degraded|faulted"} == 1'
           for: 15m
