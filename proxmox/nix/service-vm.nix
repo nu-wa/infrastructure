@@ -73,6 +73,14 @@ in
   services.journald.settings.Journal.SystemMaxUse = "500M";
 
   virtualisation.docker.enable = builtins.elem role dockerRoles;
+  # Every image version bump leaves the old image behind (Caddy: 6 GB of them). Weekly, the images no
+  # container uses are removed; the running ones stay. The runner cleans up by itself, more often
+  # (proxmox/vms/runner/configuration.nix).
+  virtualisation.docker.autoPrune = lib.mkIf (builtins.elem role dockerRoles && role != "runner") {
+    enable = true;
+    dates = "weekly";
+    flags = [ "--all" ];
+  };
   systemd.tmpfiles.rules = lib.optionals (composeDir != null) [
     "d ${composeDir} 0750 root root -"
     "d /var/lib/infrastructure 0700 root root -"
