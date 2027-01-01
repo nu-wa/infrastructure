@@ -1,9 +1,10 @@
-"""Connects the media apps to each other. Runs every night after Recyclarr, and is safe to repeat.
+"""Connects the media apps to each other. Runs every 30 minutes after Recyclarr, and is safe to repeat.
 
 It sets only what is listed here. Usenet logins, indexers and subtitle accounts are entered in the
 apps, and stay as they are.
 """
 
+import datetime
 import json
 import os
 import socket
@@ -266,17 +267,30 @@ def prefer_hevc(app, base):
 
 
 # Requests made while no indexer worked were searched once, found nothing, and are never searched
-# again (the RSS feed only shows new releases). Every night the ones that are still missing get a
-# search. A cap keeps the indexers' daily limits safe; the ones searched longest ago go first.
-SEARCHES_PER_NIGHT = 15
+# again (the RSS feed only shows new releases). The ones that are still missing get a search, but
+# none twice in a day and only a few per run, so the indexers' daily limits stay safe. The ones
+# searched longest ago go first.
+SEARCHES_PER_RUN = 15
+SEARCH_AGAIN_AFTER = 24 * 3600
+
+
+def searched_lately(item):
+    when = item.get("lastSearchTime")
+    if not when:
+        return False
+    try:
+        then = datetime.datetime.fromisoformat(when.replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return False
+    return time.time() - then < SEARCH_AGAIN_AFTER
 
 
 def search_missing(app, base, command, ids_key, skip):
     call = api(app, f"{base}/api/v3")
     page = call("GET", "/wanted/missing?page=1&pageSize=250&monitored=true")
-    missing = [item for item in page.get("records", []) if not skip(item)]
+    missing = [item for item in page.get("records", []) if not skip(item) and not searched_lately(item)]
     missing.sort(key=lambda item: item.get("lastSearchTime") or "")
-    chosen = [item["id"] for item in missing[:SEARCHES_PER_NIGHT]]
+    chosen = [item["id"] for item in missing[:SEARCHES_PER_RUN]]
     if chosen:
         call("POST", "/command", {"name": command, ids_key: chosen})
     say(f"{app}: searching {len(chosen)} of {len(missing)} missing")

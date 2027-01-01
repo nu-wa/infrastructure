@@ -1,4 +1,4 @@
-# Applies the quality profiles, then connects the apps. Run it at once with:
+# Applies the quality profiles, then connects the apps, every 30 minutes. Run it at once with:
 # kubectl -n media create job --from=cronjob/media-setup media-setup-now
 apiVersion: batch/v1
 kind: CronJob
@@ -6,8 +6,7 @@ metadata:
   name: media-setup
   namespace: media
 spec:
-  schedule: "0 4 * * *"
-  timeZone: Europe/Berlin
+  schedule: "*/30 * * * *"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3

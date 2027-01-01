@@ -1,4 +1,4 @@
-# Quality profiles for Radarr and Sonarr, rewritten every night by the media-setup job. Change them here, not in the
+# Quality profiles for Radarr and Sonarr, rewritten every 30 minutes by the media-setup job. Change them here, not in the
 # apps. Films default to 4K HDR and series to 1080p; Seerr's defaults point at these names.
 # Made for LG TVs that play the file as it is: HEVC with Dolby Digital (Plus) or AAC, at most 5.1.
 # HEVC is preferred (the media-setup job adds that rule); H.264 and 7.1 are converted by Tdarr. DTS and
