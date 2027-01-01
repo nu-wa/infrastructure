@@ -265,6 +265,23 @@ def prefer_hevc(app, base):
             say(f"{app}: {profile['name']} now prefers HEVC")
 
 
+# Requests made while no indexer worked were searched once, found nothing, and are never searched
+# again (the RSS feed only shows new releases). Every night the ones that are still missing get a
+# search. A cap keeps the indexers' daily limits safe; the ones searched longest ago go first.
+SEARCHES_PER_NIGHT = 15
+
+
+def search_missing(app, base, command, ids_key, skip):
+    call = api(app, f"{base}/api/v3")
+    page = call("GET", "/wanted/missing?page=1&pageSize=250&monitored=true")
+    missing = [item for item in page.get("records", []) if not skip(item)]
+    missing.sort(key=lambda item: item.get("lastSearchTime") or "")
+    chosen = [item["id"] for item in missing[:SEARCHES_PER_NIGHT]]
+    if chosen:
+        call("POST", "/command", {"name": command, ids_key: chosen})
+    say(f"{app}: searching {len(chosen)} of {len(missing)} missing")
+
+
 def main():
     failed = []
     steps = {
@@ -276,6 +293,11 @@ def main():
         "Prowlarr": prowlarr,
         "Bazarr": bazarr,
         "Seerr": seerr,
+        # Last: the indexers are set up by then, and a failed search must not stop the steps above.
+        "Missing films": lambda: search_missing(
+            "radarr", RADARR, "MoviesSearch", "movieIds", lambda movie: movie.get("isAvailable") is False),
+        "Missing episodes": lambda: search_missing(
+            "sonarr", SONARR, "EpisodeSearch", "episodeIds", lambda episode: False),
     }
     for name, step in steps.items():
         # An app may be restarting. The others are still set up when one stays away.
