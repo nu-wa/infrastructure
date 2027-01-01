@@ -282,9 +282,47 @@ def search_missing(app, base, command, ids_key, skip):
     say(f"{app}: searching {len(chosen)} of {len(missing)} missing")
 
 
+# Radarr and Sonarr refuse to import a finished download they matched to the film or series only by
+# the ID of the search that fetched it (the release title differs from the library title, for
+# example a missing year). Files we asked for are safe to import, so this does what "Manual
+# Import" in the queue does: it repeats the import with what the search already decided. Only
+# files with a film or episodes and no rejection are imported. The rest stay in the queue.
+def import_blocked(app, base, owner, ids):
+    call = api(app, f"{base}/api/v3")
+    queue = call("GET", "/queue?page=1&pageSize=200&includeUnknownMovieItems=false").get("records", [])
+    blocked = {
+        item["downloadId"]
+        for item in queue
+        if item.get("trackedDownloadState") == "importBlocked" and item.get("downloadId")
+        and any("by ID" in text for note in item.get("statusMessages", []) for text in note.get("messages", []))
+    }
+    for download in sorted(blocked):
+        quoted = urllib.parse.quote(download)
+        files = []
+        for entry in call("GET", f"/manualimport?downloadId={quoted}&downloadIds={quoted}&filterExistingFiles=true"):
+            target = entry.get(owner)
+            found = [target["id"]] if owner == "movie" and target else [e["id"] for e in entry.get("episodes") or []]
+            if not found or entry.get("rejections"):
+                say(f"{app}: {entry.get('path', '?').rsplit('/', 1)[-1]} left in the queue")
+                continue
+            files.append({
+                "path": entry["path"], ids: found[0] if owner == "movie" else found,
+                "quality": entry["quality"], "languages": entry.get("languages", []),
+                "releaseGroup": entry.get("releaseGroup"), "downloadId": download,
+            } | ({} if owner == "movie" else {"seriesId": target["id"]}))
+        if files:
+            call("POST", "/command", {"name": "ManualImport", "importMode": "auto", "files": files})
+            say(f"{app}: importing {len(files)} file(s) the search had matched by ID")
+
+
 def main():
-    failed = []
-    steps = {
+    if sys.argv[1:] == ["import"]:
+        steps = {
+            "Radarr imports": lambda: import_blocked("radarr", RADARR, "movie", "movieId"),
+            "Sonarr imports": lambda: import_blocked("sonarr", SONARR, "series", "episodeIds"),
+        }
+        return run(steps)
+    run({
         "folders": folders,
         "SABnzbd": sabnzbd,
         "Radarr": lambda: arr("radarr", RADARR, FILMS["folder"], "movieCategory"),
@@ -298,7 +336,11 @@ def main():
             "radarr", RADARR, "MoviesSearch", "movieIds", lambda movie: movie.get("isAvailable") is False),
         "Missing episodes": lambda: search_missing(
             "sonarr", SONARR, "EpisodeSearch", "episodeIds", lambda episode: False),
-    }
+    })
+
+
+def run(steps):
+    failed = []
     for name, step in steps.items():
         # An app may be restarting. The others are still set up when one stays away.
         for attempt in range(3):
