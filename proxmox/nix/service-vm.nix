@@ -59,6 +59,18 @@ in
     ++ lib.optionals (builtins.elem role dockerRoles) [ docker-compose ]
     ++ lib.optionals (role == "crowdsec") [ crowdsec ];
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  # Every `infra update` leaves the old system behind in the Nix store, and nothing ever removed it.
+  # Weekly, everything older than two weeks goes (older system generations, so a rollback reaches
+  # back two weeks); identical files in the store are stored once.
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 14d";
+    persistent = true;
+  };
+  nix.optimise.automatic = true;
+  # The journal is otherwise capped at 10% of the disk. VictoriaLogs has the long-term copy.
+  services.journald.settings.Journal.SystemMaxUse = "500M";
 
   virtualisation.docker.enable = builtins.elem role dockerRoles;
   systemd.tmpfiles.rules = lib.optionals (composeDir != null) [
