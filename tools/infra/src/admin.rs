@@ -108,6 +108,25 @@ pub fn ask(label: &str) -> Result<String> {
     Ok(String::from_utf8(output.stdout)?)
 }
 
+/// The most the two clocks may differ before a one-time code is refused.
+const MAX_CLOCK_SKEW: i64 = 10;
+
+/// Fail when this computer's clock differs from the guest's (`guest` is its `date +%s`).
+fn check_clock(alias: &str, guest: &str) -> Result<()> {
+    let guest: i64 = guest.trim().parse().with_context(|| format!("{alias}: the guest's clock is unreadable"))?;
+    let here = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs() as i64;
+    let skew = here - guest;
+    if skew.abs() > MAX_CLOCK_SKEW {
+        bail!(
+            "{alias}: this computer's clock is {} seconds {} the guest's, so the one-time code would be refused. \
+             Correct the clock first (in WSL: sudo date -s \"@$(( $(date +%s) - ({skew}) ))\").",
+            skew.abs(),
+            if skew > 0 { "ahead of" } else { "behind" }
+        );
+    }
+    Ok(())
+}
+
 /// Do something with the root shell behind the SSH alias, opening it on first use. `ssh` makes the
 /// command up to and including the alias.
 fn with_shell<T>(
@@ -120,9 +139,12 @@ fn with_shell<T>(
         Some(shell) => shell,
         None => {
             // Reach the guest first: a code typed for an unreachable one would be wasted.
-            if !ssh().arg("true").stdin(Stdio::null()).status()?.success() {
+            let reply = ssh().arg("date +%s").stdin(Stdio::null()).output()?;
+            if !reply.status.success() {
                 bail!("{alias}: no SSH connection: is NetBird connected and your key loaded?");
             }
+            // A one-time code is made from the clock, so a clock that is off makes every code wrong.
+            check_clock(alias, &String::from_utf8_lossy(&reply.stdout))?;
             let password = ask(&format!("{alias}: your Authentik password;one-time code (a new code each time): "))?;
             let mut command = ssh();
             command.arg(format!("sudo -k -S -p '' bash -c 'echo {READY}; exec bash -s'"));
@@ -156,6 +178,17 @@ pub fn root_into(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clock_skew_is_refused_before_a_code_is_asked_for() {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs();
+        assert!(check_clock("guest", &format!("{now}\n")).is_ok());
+        assert!(check_clock("guest", &format!("{}\n", now - 3)).is_ok());
+        let ahead = check_clock("guest", &format!("{}\n", now - 38)).unwrap_err().to_string();
+        assert!(ahead.contains("ahead of"), "{ahead}");
+        assert!(check_clock("guest", &format!("{}\n", now + 38)).unwrap_err().to_string().contains("behind"));
+        assert!(check_clock("guest", "not a number").is_err());
+    }
 
     fn shell(password: &str) -> Result<RootShell> {
         let mut command = Command::new("bash");
