@@ -6,6 +6,8 @@ bgpControlPlane:
   enabled: true
 operator:
   replicas: 1
+  prometheus:
+    enabled: true
 cgroup:
   autoMount:
     enabled: false
@@ -19,3 +21,8 @@ securityContext:
 encryption:
   enabled: true
   type: wireguard
+# Metrics for the monitoring (flux/victoria-metrics): the pods carry the prometheus.io annotations
+# that its "k8s-pods" job looks for. Policy drops (cilium_drop_count_total) are what shows a
+# NetworkPolicy that refuses traffic it should not.
+prometheus:
+  enabled: true

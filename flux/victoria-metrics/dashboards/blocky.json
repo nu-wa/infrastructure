@@ -199,72 +199,6 @@
    "description": "Current DNS queries per second across all selected instances."
   },
   {
-   "id": 4,
-   "type": "stat",
-   "title": "Blocked",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "gridPos": {
-    "h": 4,
-    "w": 4,
-    "x": 8,
-    "y": 1
-   },
-   "fieldConfig": {
-    "defaults": {
-     "color": {
-      "mode": "thresholds"
-     },
-     "unit": "percentunit",
-     "mappings": [],
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "blue",
-        "value": null
-       }
-      ]
-     },
-     "decimals": 1
-    },
-    "overrides": []
-   },
-   "options": {
-    "reduceOptions": {
-     "calcs": [
-      "lastNotNull"
-     ],
-     "fields": "",
-     "values": false
-    },
-    "orientation": "auto",
-    "textMode": "auto",
-    "colorMode": "value",
-    "graphMode": "none",
-    "justifyMode": "auto",
-    "wideLayout": true,
-    "showPercentChange": false,
-    "percentChangeColorMode": "standard"
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "editorMode": "code",
-     "expr": "sum(increase(blocky_response_total{response_type=\"BLOCKED\", job=~\"$job\", instance=~\"$instance\"}[$__range])) / sum(increase(blocky_query_total{job=~\"$job\", instance=~\"$instance\"}[$__range]))",
-     "refId": "A",
-     "range": false,
-     "instant": true
-    }
-   ],
-   "description": "Share of queries answered as BLOCKED over the dashboard time range."
-  },
-  {
    "id": 5,
    "type": "stat",
    "title": "p95 latency",
@@ -615,71 +549,6 @@
     }
    ],
    "description": "Time since the (longest running) blocky process started."
-  },
-  {
-   "id": 10,
-   "type": "stat",
-   "title": "Denylist entries",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "gridPos": {
-    "h": 4,
-    "w": 3,
-    "x": 6,
-    "y": 5
-   },
-   "fieldConfig": {
-    "defaults": {
-     "color": {
-      "mode": "thresholds"
-     },
-     "unit": "short",
-     "mappings": [],
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "blue",
-        "value": null
-       }
-      ]
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "reduceOptions": {
-     "calcs": [
-      "lastNotNull"
-     ],
-     "fields": "",
-     "values": false
-    },
-    "orientation": "auto",
-    "textMode": "auto",
-    "colorMode": "value",
-    "graphMode": "none",
-    "justifyMode": "auto",
-    "wideLayout": true,
-    "showPercentChange": false,
-    "percentChangeColorMode": "standard"
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "editorMode": "code",
-     "expr": "sum(blocky_denylist_cache_entries{job=~\"$job\", instance=~\"$instance\"})",
-     "refId": "A",
-     "range": false,
-     "instant": true
-    }
-   ],
-   "description": "Total domains in all denylist groups (summed over instances)."
   },
   {
    "id": 11,
@@ -1556,7 +1425,7 @@
      "legendFormat": "{{type}}"
     }
    ],
-   "description": "DNS record types requested (A, AAAA, PTR, \u2026)."
+   "description": "DNS record types requested (A, AAAA, PTR, …)."
   },
   {
    "id": 20,
@@ -1629,7 +1498,7 @@
      "legendFormat": "{{response_code}}"
     }
    ],
-   "description": "DNS response codes returned to clients (NOERROR, NXDOMAIN, SERVFAIL, \u2026)."
+   "description": "DNS response codes returned to clients (NOERROR, NXDOMAIN, SERVFAIL, …)."
   },
   {
    "id": 21,
@@ -2186,7 +2055,7 @@
      "legendFormat": "{{response_type}}"
     }
    ],
-   "description": "p95 duration per response type \u2014 cached answers should be microseconds, RESOLVED reflects upstream latency."
+   "description": "p95 duration per response type — cached answers should be microseconds, RESOLVED reflects upstream latency."
   },
   {
    "id": 26,
@@ -2293,382 +2162,7 @@
      "legendFormat": "blocking"
     }
    ],
-   "description": "History of the blocking switch \u2014 shows when blocking was temporarily disabled."
-  },
-  {
-   "id": 28,
-   "type": "timeseries",
-   "title": "Blocked queries",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "gridPos": {
-    "h": 8,
-    "w": 12,
-    "x": 0,
-    "y": 58
-   },
-   "fieldConfig": {
-    "defaults": {
-     "color": {
-      "mode": "palette-classic"
-     },
-     "unit": "reqps",
-     "custom": {
-      "drawStyle": "line",
-      "lineInterpolation": "smooth",
-      "lineWidth": 2,
-      "fillOpacity": 20,
-      "gradientMode": "opacity",
-      "showPoints": "never",
-      "pointSize": 5,
-      "spanNulls": false,
-      "insertNulls": false,
-      "axisPlacement": "auto",
-      "axisLabel": "",
-      "axisColorMode": "text",
-      "axisBorderShow": false,
-      "axisCenteredZero": false,
-      "axisSoftMin": 0,
-      "barAlignment": 0,
-      "barWidthFactor": 0.6,
-      "scaleDistribution": {
-       "type": "linear"
-      },
-      "stacking": {
-       "mode": "none",
-       "group": "A"
-      },
-      "hideFrom": {
-       "legend": false,
-       "tooltip": false,
-       "viz": false
-      },
-      "thresholdsStyle": {
-       "mode": "off"
-      }
-     },
-     "mappings": [],
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "green",
-        "value": null
-       }
-      ]
-     }
-    },
-    "overrides": [
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "blocked/s"
-      },
-      "properties": [
-       {
-        "id": "color",
-        "value": {
-         "mode": "fixed",
-         "fixedColor": "red"
-        }
-       }
-      ]
-     },
-     {
-      "matcher": {
-       "id": "byName",
-       "options": "blocked %"
-      },
-      "properties": [
-       {
-        "id": "unit",
-        "value": "percentunit"
-       },
-       {
-        "id": "custom.axisPlacement",
-        "value": "right"
-       },
-       {
-        "id": "custom.fillOpacity",
-        "value": 0
-       },
-       {
-        "id": "color",
-        "value": {
-         "mode": "fixed",
-         "fixedColor": "orange"
-        }
-       },
-       {
-        "id": "max",
-        "value": 1
-       }
-      ]
-     }
-    ]
-   },
-   "options": {
-    "legend": {
-     "calcs": [
-      "mean",
-      "max",
-      "lastNotNull"
-     ],
-     "displayMode": "table",
-     "placement": "bottom",
-     "showLegend": true
-    },
-    "tooltip": {
-     "mode": "multi",
-     "sort": "desc"
-    }
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "editorMode": "code",
-     "expr": "sum(rate(blocky_response_total{response_type=\"BLOCKED\", job=~\"$job\", instance=~\"$instance\"}[$__rate_interval]))",
-     "refId": "A",
-     "range": true,
-     "instant": false,
-     "legendFormat": "blocked/s"
-    },
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "editorMode": "code",
-     "expr": "sum(rate(blocky_response_total{response_type=\"BLOCKED\", job=~\"$job\", instance=~\"$instance\"}[$__rate_interval])) / sum(rate(blocky_query_total{job=~\"$job\", instance=~\"$instance\"}[$__rate_interval]))",
-     "refId": "B",
-     "range": true,
-     "instant": false,
-     "legendFormat": "blocked %"
-    }
-   ],
-   "description": "Rate of blocked queries (left axis) and blocked share of all queries (right axis)."
-  },
-  {
-   "id": 29,
-   "type": "bargauge",
-   "title": "Top block reasons",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "gridPos": {
-    "h": 8,
-    "w": 12,
-    "x": 12,
-    "y": 58
-   },
-   "fieldConfig": {
-    "defaults": {
-     "color": {
-      "mode": "continuous-BlPu"
-     },
-     "unit": "short",
-     "mappings": [],
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "red",
-        "value": null
-       }
-      ]
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "displayMode": "gradient",
-    "orientation": "horizontal",
-    "valueMode": "color",
-    "showUnfilled": true,
-    "minVizHeight": 16,
-    "minVizWidth": 8,
-    "maxVizHeight": 300,
-    "sizing": "auto",
-    "namePlacement": "auto",
-    "reduceOptions": {
-     "calcs": [
-      "lastNotNull"
-     ],
-     "fields": "",
-     "values": false
-    },
-    "legend": {
-     "calcs": [],
-     "displayMode": "list",
-     "placement": "bottom",
-     "showLegend": false
-    }
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "editorMode": "code",
-     "expr": "topk(10, sum by (reason) (ceil(increase(blocky_response_total{response_type=\"BLOCKED\", job=~\"$job\", instance=~\"$instance\"}[$__range]))))",
-     "refId": "A",
-     "range": false,
-     "instant": true,
-     "legendFormat": "{{reason}}"
-    }
-   ],
-   "description": "Which denylist groups blocked the most queries in the dashboard time range."
-  },
-  {
-   "id": 30,
-   "type": "bargauge",
-   "title": "Denylist entries by group",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "gridPos": {
-    "h": 7,
-    "w": 8,
-    "x": 0,
-    "y": 66
-   },
-   "fieldConfig": {
-    "defaults": {
-     "color": {
-      "mode": "continuous-BlPu"
-     },
-     "unit": "short",
-     "mappings": [],
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "blue",
-        "value": null
-       }
-      ]
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "displayMode": "gradient",
-    "orientation": "horizontal",
-    "valueMode": "color",
-    "showUnfilled": true,
-    "minVizHeight": 16,
-    "minVizWidth": 8,
-    "maxVizHeight": 300,
-    "sizing": "auto",
-    "namePlacement": "auto",
-    "reduceOptions": {
-     "calcs": [
-      "lastNotNull"
-     ],
-     "fields": "",
-     "values": false
-    },
-    "legend": {
-     "calcs": [],
-     "displayMode": "list",
-     "placement": "bottom",
-     "showLegend": false
-    }
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "editorMode": "code",
-     "expr": "sum by (group) (blocky_denylist_cache_entries{job=~\"$job\", instance=~\"$instance\"})",
-     "refId": "A",
-     "range": false,
-     "instant": true,
-     "legendFormat": "{{group}}"
-    }
-   ]
-  },
-  {
-   "id": 31,
-   "type": "bargauge",
-   "title": "Allowlist entries by group",
-   "datasource": {
-    "type": "prometheus",
-    "uid": "${datasource}"
-   },
-   "gridPos": {
-    "h": 7,
-    "w": 8,
-    "x": 8,
-    "y": 66
-   },
-   "fieldConfig": {
-    "defaults": {
-     "color": {
-      "mode": "continuous-BlPu"
-     },
-     "unit": "short",
-     "mappings": [],
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "blue",
-        "value": null
-       }
-      ]
-     }
-    },
-    "overrides": []
-   },
-   "options": {
-    "displayMode": "gradient",
-    "orientation": "horizontal",
-    "valueMode": "color",
-    "showUnfilled": true,
-    "minVizHeight": 16,
-    "minVizWidth": 8,
-    "maxVizHeight": 300,
-    "sizing": "auto",
-    "namePlacement": "auto",
-    "reduceOptions": {
-     "calcs": [
-      "lastNotNull"
-     ],
-     "fields": "",
-     "values": false
-    },
-    "legend": {
-     "calcs": [],
-     "displayMode": "list",
-     "placement": "bottom",
-     "showLegend": false
-    }
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "${datasource}"
-     },
-     "editorMode": "code",
-     "expr": "sum by (group) (blocky_allowlist_cache_entries{job=~\"$job\", instance=~\"$instance\"})",
-     "refId": "A",
-     "range": false,
-     "instant": true,
-     "legendFormat": "{{group}}"
-    }
-   ]
+   "description": "History of the blocking switch — shows when blocking was temporarily disabled."
   },
   {
    "id": 32,
@@ -2781,7 +2275,7 @@
      "legendFormat": "failures"
     }
    ],
-   "description": "List download failures over time \u2014 investigate sustained failures (lists go stale)."
+   "description": "List download failures over time — investigate sustained failures (lists go stale)."
   },
   {
    "id": 33,
@@ -3827,7 +3321,7 @@
        "legendFormat": "buckets"
       }
      ],
-     "description": "Token buckets (\u2248 distinct clients) currently tracked in memory."
+     "description": "Token buckets (≈ distinct clients) currently tracked in memory."
     },
     {
      "id": 44,
@@ -3942,7 +3436,7 @@
        "legendFormat": "drops/s"
       }
      ],
-     "description": "Queries dropped because the bucket store hit its size cap \u2014 consider raising the cap if this fires under normal load."
+     "description": "Queries dropped because the bucket store hit its size cap — consider raising the cap if this fires under normal load."
     }
    ]
   },

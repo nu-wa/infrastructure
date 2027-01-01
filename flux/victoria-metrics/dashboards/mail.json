@@ -255,7 +255,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "rate({__name__=~\"stalwart_.*_connection_start_total\"}[5m])",
+     "expr": "sum by (__name__) (rate({__name__=~\"stalwart_.*_connection_start_total\"}[5m]))",
      "legendFormat": "{{__name__}}"
     }
    ],
@@ -301,7 +301,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "topk(12, rate({__name__=~\"stalwart_(smtp|delivery|queue|incoming|spam|message|auth|security).*_total\"}[5m]) > 0)",
+     "expr": "topk(12, sum by (__name__) (rate({__name__=~\"stalwart_(smtp|delivery|queue|incoming|spam|message|auth|security).*_total\"}[5m])) > 0)",
      "legendFormat": "{{__name__}}"
     }
    ],
@@ -347,7 +347,7 @@
       "type": "prometheus",
       "uid": "${datasource}"
      },
-     "expr": "rate({__name__=~\"stalwart_.*error.*_total\"}[5m])",
+     "expr": "sum by (__name__) (rate({__name__=~\"stalwart_.*error.*_total\"}[5m]))",
      "legendFormat": "{{__name__}}"
     }
    ],

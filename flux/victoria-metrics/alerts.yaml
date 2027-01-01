@@ -129,3 +129,87 @@ spec:
           labels: {severity: warning}
           annotations:
             summary: 'The certificate of {{ $labels.instance }} expires within 14 days'
+    # The monitoring watching itself. A silent log path looked like a quiet week until someone
+    # opened a dashboard: these are what says so.
+    - name: monitoring
+      rules:
+        - alert: VmLogsStopped
+          expr: 'sum(increase(vl_http_requests_total{job="k8s-pods",namespace="victoria-metrics",pod=~"log-gateway.*",path="/insert/journald/upload"}[30m])) == 0'
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: 'No journal has reached the log gateway for 45 minutes: check flux/victoria-metrics/network.yaml and the router'
+        - alert: VmLogsGatewayMissing
+          expr: 'absent(up{job="k8s-pods",namespace="victoria-metrics",pod=~"log-gateway.*"})'
+          for: 10m
+          labels: {severity: warning}
+          annotations:
+            summary: 'The log gateway is not running or not scraped'
+        - alert: LogsStopped
+          expr: 'sum(increase(vl_rows_ingested_total{job="victoria-logs"}[30m])) == 0 or absent(vl_rows_ingested_total{job="victoria-logs"})'
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: 'VictoriaLogs has stored no log line for 45 minutes, or is not scraped'
+        - alert: LogsVolumeAlmostFull
+          expr: '1 - kubelet_volume_stats_available_bytes{namespace="victoria-metrics",persistentvolumeclaim=~".*victoria-logs.*"} / kubelet_volume_stats_capacity_bytes{namespace="victoria-metrics",persistentvolumeclaim=~".*victoria-logs.*"} > 0.85'
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: 'The logs volume is over 85% full: VictoriaLogs drops the oldest logs at its disk limit'
+        # Traffic Cilium refused because of a NetworkPolicy. Some is expected (scanners reaching a
+        # closed service), so this only shows in Grafana; the Monitoring dashboard lists where to.
+        - alert: NetworkPolicyDrops
+          expr: 'sum by (instance) (rate(cilium_drop_count_total{reason="Policy denied"}[15m])) > 1'
+          for: 30m
+          labels: {severity: info}
+          annotations:
+            summary: 'Cilium on {{ $labels.instance }} refuses over 1 connection a second by NetworkPolicy'
+    - name: cluster
+      rules:
+        - alert: FluxReconcileErrors
+          expr: 'sum by (controller) (increase(controller_runtime_reconcile_errors_total{namespace="flux-system"}[15m])) > 0'
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: 'Flux {{ $labels.controller }} has failed to reconcile for half an hour'
+        - alert: CertificateNotReady
+          expr: 'certmanager_certificate_ready_status{condition="False"} == 1'
+          for: 30m
+          labels: {severity: warning}
+          annotations:
+            summary: 'Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} is not ready'
+        - alert: KsbhProxyErrors
+          expr: 'sum by (source) (rate(ksbh_proxy_errors_total{source="upstream"}[15m])) > 0.2'
+          for: 15m
+          labels: {severity: warning}
+          annotations:
+            summary: 'KSBH gets errors from the apps behind it (over 0.2 a second)'
+        - alert: KsbhDown
+          expr: 'up{job="ksbh-metrics"} == 0 or absent(up{job="ksbh-metrics"})'
+          for: 5m
+          labels: {severity: critical}
+          annotations:
+            summary: 'KSBH, the proxy in front of every site, is not answering its metrics'
+    - name: media
+      rules:
+        # The apps report their own warnings and errors, with the text: the indexer and
+        # download-client failures that stop downloads without anything else looking wrong.
+        - alert: MediaAppHealth
+          expr: 'max by (instance, message) ({__name__=~"(radarr|sonarr|prowlarr|bazarr)_system_health_issues",type="error"}) > 0'
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: '{{ $labels.instance }}: {{ $labels.message }}'
+        - alert: IndexerUnavailable
+          expr: 'max by (instance, message) ({__name__=~"(radarr|sonarr)_system_health_issues",source=~"Indexer.*Check"}) > 0'
+          for: 6h
+          labels: {severity: warning}
+          annotations:
+            summary: '{{ $labels.instance }}: {{ $labels.message }}'
+        - alert: DownloadQueueStuck
+          expr: 'sabnzbd_queue_length > 0 and sabnzbd_speed_bps == 0 and sabnzbd_paused == 0'
+          for: 1h
+          labels: {severity: warning}
+          annotations:
+            summary: 'SABnzbd has a queue but has downloaded nothing for an hour'

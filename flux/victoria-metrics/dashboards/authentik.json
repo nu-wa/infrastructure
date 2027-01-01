@@ -203,24 +203,24 @@
    "targets": [
     {
      "exemplar": true,
-     "expr": "sum(authentik_system_tasks{namespace=~\"$namespace\",status=\"TaskResultStatus.ERROR\"})",
+     "expr": "sum(authentik_tasks_queued)",
      "format": "time_series",
      "instant": true,
      "interval": "",
-     "legendFormat": "Failed",
+     "legendFormat": "Queued",
      "refId": "A"
     },
     {
      "exemplar": true,
-     "expr": "sum(authentik_system_tasks{namespace=~\"$namespace\",status=\"TaskResultStatus.SUCCESSFUL\"})",
+     "expr": "sum(authentik_tasks_in_progress)",
      "hide": false,
      "instant": true,
      "interval": "",
-     "legendFormat": "Successful",
+     "legendFormat": "Running",
      "refId": "B"
     }
    ],
-   "title": "Task status",
+   "title": "Tasks",
    "transparent": true,
    "type": "piechart"
   },
@@ -363,15 +363,6 @@
      "interval": "",
      "legendFormat": "Cached policies",
      "refId": "A"
-    },
-    {
-     "exemplar": true,
-     "expr": "sum(authentik_models{namespace=~\"$namespace\",app=\"authentik_policies\", model_name=\"policy\"}) - authentik_policies_cached",
-     "hide": false,
-     "instant": true,
-     "interval": "",
-     "legendFormat": "Total policies",
-     "refId": "B"
     }
    ],
    "title": "Cached policies",
@@ -493,16 +484,16 @@
    "targets": [
     {
      "exemplar": true,
-     "expr": "avg by (task_name) (authentik_system_tasks{namespace=~\"$namespace\"})",
+     "expr": "avg by (actor_name) (rate(authentik_tasks_duration_milliseconds_sum[1h]) / rate(authentik_tasks_duration_milliseconds_count[1h]) / 1000)",
      "instant": true,
      "interval": "",
-     "legendFormat": "{{ task_name }}",
+     "legendFormat": "{{ actor_name }}",
      "refId": "A"
     }
    ],
    "timeFrom": null,
    "timeShift": null,
-   "title": "System task duration",
+   "title": "Task duration",
    "transparent": true,
    "type": "bargauge"
   },

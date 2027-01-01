@@ -27,6 +27,10 @@ configMapGenerator:
     files: [ksbh-versions.json]
   - name: dashboard-vm-logs
     files: [vm-logs.json]
+  - name: dashboard-cluster-logs
+    files: [cluster-logs.json]
+  - name: dashboard-monitoring
+    files: [monitoring.json]
   - name: dashboard-homelab-overview
     files: [homelab-overview.json]
   - name: dashboard-web-security

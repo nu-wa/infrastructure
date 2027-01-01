@@ -2055,7 +2055,7 @@
        },
        "editorMode": "code",
        "exemplar": false,
-       "expr": "up{job=\"sabnzbd\"}",
+       "expr": "up{job=\"exportarr\",instance=\"sabnzbd\"}",
        "instant": true,
        "legendFormat": "Status",
        "range": false,

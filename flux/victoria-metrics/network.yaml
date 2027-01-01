@@ -28,6 +28,9 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from:
+        # The service VMs (tech) and the Proxmox host (mgmt): the same two networks the router lets
+        # through to this port (proxmox/vms/router/firewall.nix).
         - ipBlock: {cidr: 10.54.10.0/24}
+        - ipBlock: {cidr: 10.54.2.0/24}
       ports:
         - {protocol: TCP, port: 9429}

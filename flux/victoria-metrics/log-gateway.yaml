@@ -74,6 +74,10 @@ metadata:
     lbipam.cilium.io/ips: "10.54.25.121"
 spec:
   type: LoadBalancer
+  # Keeps the sender's address, which the NetworkPolicy goes by (network.yaml). With "Cluster",
+  # kube-proxy passes the connection on under a node's address and the policy refuses every VM:
+  # that is how the journals stopped arriving on 2026-12-28, when the policy was added.
+  externalTrafficPolicy: Local
   selector:
     app.kubernetes.io/name: log-gateway
   ports:

@@ -308,13 +308,13 @@ spec:
           - job_name: harbor
             static_configs:
               - targets: ["10.54.10.12:9090"]
-                labels: {instance: harbor, comp: exporter}
+                labels: {instance: harbor, comp: exporter, service: harbor-exporter}
               - targets: ["10.54.10.12:9090"]
-                labels: {instance: harbor, comp: core, __param_comp: core}
+                labels: {instance: harbor, comp: core, service: harbor-core, __param_comp: core}
               - targets: ["10.54.10.12:9090"]
-                labels: {instance: harbor, comp: registry, __param_comp: registry}
+                labels: {instance: harbor, comp: registry, service: harbor-registry, __param_comp: registry}
               - targets: ["10.54.10.12:9090"]
-                labels: {instance: harbor, comp: jobservice, __param_comp: jobservice}
+                labels: {instance: harbor, comp: jobservice, service: harbor-jobservice, __param_comp: jobservice}
           - job_name: forgejo
             static_configs:
               - targets: ["10.54.10.220:3000"]
@@ -329,6 +329,12 @@ spec:
             static_configs:
               - targets: ["pve-exporter.victoria-metrics.svc:9221"]
                 labels: {instance: proxmox}
+          # The log database itself: what it stored and how full it is. The gateway's and the
+          # collectors' own figures come from the annotated pods (k8s-pods).
+          - job_name: victoria-logs
+            static_configs:
+              - targets: ["victoria-logs-single-server.victoria-metrics.svc:9428"]
+                labels: {instance: victoria-logs}
           - job_name: stalwart
             metrics_path: /metrics/prometheus
             static_configs:
@@ -455,7 +461,10 @@ spec:
     coreDns:
       enabled: true
     kubeEtcd:
-      enabled: true
+      # Talos runs etcd outside Kubernetes and listens for metrics on localhost only: the chart's
+      # Service would have no endpoints, and ScrapePoolHasNoTargets would fire for ever. To scrape
+      # it, set cluster.etcd.extraArgs listen-metrics-urls in the Talos config and add a job.
+      enabled: false
     kubeScheduler:
       enabled: true
       # Talos gives these a certificate of their own, made for localhost: it cannot be checked
