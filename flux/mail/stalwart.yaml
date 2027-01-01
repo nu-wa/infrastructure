@@ -146,8 +146,10 @@ metadata:
   namespace: mail
   labels:
     app.kubernetes.io/name: jmap
+  # rate-limit is excluded: Mailarr and other apps in the cluster reach this host through one shared address,
+  # so the global per-address limit answers them 429. Stalwart throttles failed sign-ins itself.
   annotations:
-    ksbh.rs/excluded-modules: "private-only"
+    ksbh.rs/excluded-modules: "private-only,rate-limit"
 spec:
   parentRefs:
     - {name: web, namespace: ksbh, sectionName: https-yannis-codes}
