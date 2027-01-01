@@ -2,7 +2,7 @@
 # apps. Films default to 4K HDR and series to 1080p; Seerr's defaults point at these names.
 # Made for LG TVs that play the file as it is: HEVC with Dolby Digital (Plus) or AAC, at most 5.1.
 # HEVC is preferred (the media-setup job adds that rule); H.264 and 7.1 are converted by Tdarr. DTS and
-# TrueHD are refused, because many LG TVs cannot play them. Subtitles come from Bazarr, as text.
+# TrueHD are refused, because many LG TVs cannot play them (FLAC too, except in the "Anime" profile). Subtitles come from Bazarr, as text.
 # The IDs are rules of https://trash-guides.info, whose own score applies where none is given.
 apiVersion: v1
 kind: ConfigMap
@@ -60,6 +60,16 @@ data:
             qualities:
               - {name: HD, qualities: [Bluray-1080p, WEBDL-1080p, WEBRip-1080p]}
               - {name: Bluray-720p}
+          # For anime and other films whose best releases carry FLAC audio. Same as "1080p", but FLAC
+          # and PCM are allowed. Pick it per request in Seerr (Advanced).
+          - name: Anime
+            min_format_score: 0
+            reset_unmatched_scores: {enabled: true, except: [HEVC]}
+            upgrade: {allowed: true, until_quality: HD, until_score: 10000}
+            quality_sort: top
+            qualities:
+              - {name: HD, qualities: [Bluray-1080p, WEBDL-1080p, WEBRip-1080p]}
+              - {name: Bluray-720p}
 
         custom_formats:
           # Known good groups, and fixed releases.
@@ -91,10 +101,10 @@ data:
               - 185f1dd7264c4562b9022d963ac37424 # DD+
               - 240770601cc226190c367ef59aba7463 # AAC
               - c2998bd0d90ed5621d8df281e839436e # DD
-            assign_scores_to: [{name: 4K HDR}, {name: 4K}, {name: 1080p}]
+            assign_scores_to: [{name: 4K HDR}, {name: 4K}, {name: 1080p}, {name: Anime}]
           - trash_ids:
               - 77ff61788dfe1097194fd8743d7b4524 # 5.1 Surround
-            assign_scores_to: [{name: 4K HDR, score: 500}, {name: 4K, score: 500}, {name: 1080p, score: 500}]
+            assign_scores_to: [{name: 4K HDR, score: 500}, {name: 4K, score: 500}, {name: 1080p, score: 500}, {name: Anime, score: 500}]
           - trash_ids:
               - 1c1a4c5e823891c75bc50380a6866f73 # DTS
               - f9f847ac70a0af62ea4a08280b859636 # DTS-ES
@@ -103,6 +113,9 @@ data:
               - 2f22d89048b01681dde8afe203bf2e95 # DTS X
               - 3cafb66171b47f226146a0770576870f # TrueHD
               - 496f355514737f7d83bf7aa4d24f8169 # TrueHD ATMOS
+            assign_scores_to: [{name: 4K HDR, score: -10000}, {name: 4K, score: -10000}, {name: 1080p, score: -10000}, {name: Anime, score: -10000}]
+          # Lossless stereo and 5.1 that many LG TVs cannot play: refused everywhere but for anime.
+          - trash_ids:
               - a570d4a0e56a2874b64e5bfa55202a1b # FLAC
               - e7c2fcae07cbada050a0af3357491d7b # PCM
             assign_scores_to: [{name: 4K HDR, score: -10000}, {name: 4K, score: -10000}, {name: 1080p, score: -10000}]
@@ -165,6 +178,18 @@ data:
               - {name: WEB 2160p, qualities: [WEBDL-2160p, WEBRip-2160p]}
               - {name: WEB 1080p, qualities: [WEBDL-1080p, WEBRip-1080p]}
               - {name: Bluray-1080p}
+          # For anime and other series whose best releases carry FLAC audio. Same as "1080p", but FLAC
+          # and PCM are allowed. Pick it per request in Seerr (Advanced).
+          - name: Anime
+            min_format_score: 0
+            reset_unmatched_scores: {enabled: true, except: [HEVC]}
+            upgrade: {allowed: true, until_quality: WEB 1080p, until_score: 10000}
+            quality_sort: top
+            qualities:
+              - {name: WEB 1080p, qualities: [WEBDL-1080p, WEBRip-1080p]}
+              - {name: Bluray-1080p}
+              - {name: HDTV-1080p}
+              - {name: HD 720p, qualities: [WEBDL-720p, WEBRip-720p, Bluray-720p]}
 
           - name: 4K
             min_format_score: 0
@@ -199,10 +224,10 @@ data:
               - 63487786a8b01b7f20dd2bc90dd4a477 # DD+
               - a50b8a0c62274a7c38b09a9619ba9d86 # AAC
               - dbe00161b08a25ac6154c55f95e6318d # DD
-            assign_scores_to: [{name: 1080p}, {name: 4K}, {name: 4K HDR}]
+            assign_scores_to: [{name: 1080p}, {name: 4K}, {name: 4K HDR}, {name: Anime}]
           - trash_ids:
               - 3fbafa924f361e66fbc6187af82dfa85 # 5.1 Surround
-            assign_scores_to: [{name: 1080p, score: 500}, {name: 4K, score: 500}, {name: 4K HDR, score: 500}]
+            assign_scores_to: [{name: 1080p, score: 500}, {name: 4K, score: 500}, {name: 4K HDR, score: 500}, {name: Anime, score: 500}]
           - trash_ids:
               - 5964f2a8b3be407d083498e4459d05d0 # DTS
               - c1a25cd67b5d2e08287c957b1eb903ec # DTS-ES
@@ -211,6 +236,9 @@ data:
               - 9d00418ba386a083fbf4d58235fc37ef # DTS X
               - 1808e4b9cee74e064dfae3f1db99dbfe # TrueHD
               - 0d7824bb924701997f874e7ff7d4844a # TrueHD ATMOS
+            assign_scores_to: [{name: 1080p, score: -10000}, {name: 4K, score: -10000}, {name: 4K HDR, score: -10000}, {name: Anime, score: -10000}]
+          # Lossless audio that many LG TVs cannot play: refused everywhere but for anime.
+          - trash_ids:
               - 851bd64e04c9374c51102be3dd9ae4cc # FLAC
               - 30f70576671ca933adbdcfc736a69718 # PCM
             assign_scores_to: [{name: 1080p, score: -10000}, {name: 4K, score: -10000}, {name: 4K HDR, score: -10000}]

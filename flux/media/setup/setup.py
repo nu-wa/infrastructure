@@ -289,7 +289,7 @@ HEVC = {
         "fields": [{"name": "value", "value": r"\b(x265|h[ ._-]?265|hevc)\b"}],
     }],
 }
-PROFILES = ("4K HDR", "4K", "1080p")
+PROFILES = ("4K HDR", "4K", "1080p", "Anime")
 # More than any release group is worth, so HEVC wins within a quality.
 HEVC_SCORE = 3000
 
