@@ -54,19 +54,19 @@ spec:
       postgresUrlSecret:
         name: ksbh-postgres
         key: postgres-url
-      # Profiles are pushed only by the dev betas, which are built with the profiling-pyroscope feature.
-      # A release image ignores this and logs a warning.
-      pyroscopeUrl: http://pyroscope.tools.svc.cluster.local:4040
+      # Profiling is off while a hang in the beta is investigated: without pyroscopeUrl the Pyroscope
+      # agent does not start. To turn it back on, set pyroscopeUrl to the Pyroscope service (flux/tools/pyroscope).
       listeners:
-        # Heap profile, served only by the dev betas. Not published by a Service: use
-        # kubectl port-forward to reach it.
-        profiling: 8082
+        # The heap profile port (8082 while profiling was on) is closed for the same reason.
+        profiling: null
     persistence:
       enabled: true
       claimName: "ksbh-data"
       mountPath: /app/data
     configEnv:
       KSBH__WASM__OUTBOUND_HTTP_TIMEOUT: 5s
+      # Turns off jemalloc's heap sampler at runtime (the beta is built with it on, for the heap profile).
+      MALLOC_CONF: "prof:false"
     volumes:
       - name: private-networks
         configMap:
